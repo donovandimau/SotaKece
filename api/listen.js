@@ -73,9 +73,9 @@ function serePage(job,name,url){
   const video=ourVideo(job.output_video_url),poster=ourVideo(job.output_poster_url)||OG_IMAGE;
   const who=name||'A friend',caption=String(job.caption||'').trim().slice(0,140);
   const title=`${who} made a photo sing 🎤`;
-  return page({title:`${title} · Sota Kece`,description:caption||'Tap to watch. Made with Sere on Sota Kece.',url,image:poster,video,
+  return page({title:`${title} · Sota Kece`,description:caption||'Tap to watch. Made with Photo Sing on Sota Kece.',url,image:poster,video,
     body:`<article class="card"><video controls playsinline preload="metadata" poster="${esc(poster)}" src="${esc(video)}"></video>
-<div class="words"><h1>${esc(title)}</h1><p>${esc(caption||'Made with Sere on Sota Kece.')}</p></div></article>
+<div class="words"><h1>${esc(title)}</h1><p>${esc(caption||'Made with Photo Sing on Sota Kece.')}</p></div></article>
 <a class="cta" href="https://sere.sotakece.com/">Make your own photo sing ↗</a>`});
 }
 function trackPage(track){
