@@ -23,7 +23,7 @@
     { view: 'music', find: ['#view h1', '#view'], title: 'Your island soundtrack',
       text: 'Pick a song and it keeps playing while you move around Sota Kece. Set one on your page so visitors hear it too.' },
     { view: 'pulse', find: ['[data-tw="sere"]'], title: 'Make a photo sing',
-      text: 'Sere turns a photo and a short recording into a singing clip for the wall. You can make five a day.',
+      text: 'Photo Sing turns a photo and a short recording into a singing clip for the wall. You can make five a day.',
       need: function () { return !!window.SotaSere; } },
     { view: 'room', find: ['#view h1', '#view'], title: 'My space',
       text: 'Your room, your rules. Choose a Fiji-first skin, add your photos and pick the song people hear when they visit.' }

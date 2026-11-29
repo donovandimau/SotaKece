@@ -619,3 +619,13 @@ body.sx-member #app.sx-app[data-world-page="pulse"] #view>.sk-home-side>[data-sk
  #app .sx-native-photo-heading>img:first-child{float:none;width:100%;height:auto;aspect-ratio:2.35;object-fit:cover;margin:0 0 14px}
  #app[data-front-page="connect"] .bv-connect-header:before{background-image:url('/assets/page-scenes-nov27/connect-640.webp')}
 }
+
+/* Sere songs: the live Sere song library from Dimau Studios, inside the Music card (29 Nov 2026). */
+.sx-sere-songs{grid-column:1/-1;margin-top:16px;padding:16px;border:1px solid var(--sx-line,#d9e2df);border-radius:14px;background:#fff;color:var(--sx-ink,#173e4b)}
+.sx-sere-songs h3{margin:4px 0}
+.sx-sere-songs p{margin:0 0 12px;color:var(--sx-muted,#576c70)}
+.sx-sere-songs-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sx-sere-songs-actions button{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:var(--accent,#086779);color:#fff;font:700 15px/1.2 inherit;cursor:pointer}
+.sx-sere-songs-actions button[hidden]{display:none}
+.sx-sere-songs-actions a{min-height:44px;display:inline-flex;align-items:center;color:var(--accent,#086779);font-weight:700}
+.sx-sere-songs-frame{display:block;box-sizing:border-box;width:100%;height:min(80vh,760px);margin-top:12px;border:1px solid var(--sx-line,#d9e2df);border-radius:12px;background:#fff}

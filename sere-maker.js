@@ -335,7 +335,7 @@
   }
   function sheet() {
     return '<div class="sere-sheet glass card" role="dialog" aria-modal="true" aria-label="Make a photo sing">' +
-      '<div class="sere-head"><h2>🎤 Sere</h2><button type="button" class="sere-close" data-sere="close" aria-label="Close">✕</button></div>' +
+      '<div class="sere-head"><h2>🎤 Photo Sing</h2><button type="button" class="sere-close" data-sere="close" aria-label="Close">✕</button></div>' +
       (st.step === 'working' ? workingStep() : st.step === 'done' ? doneStep() : pickStep()) + '</div>';
   }
   function paint() {
