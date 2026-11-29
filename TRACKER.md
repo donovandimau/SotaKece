@@ -1,3 +1,7 @@
+## 2026-11-29 — Migration check sends the check key (29 Nov, Claude)
+
+Supabase security sweep (Donovan: "Fix all three", 29 Nov). `scripts/check-migrations.cjs` replaced with the new shared copy from Dimau-Ops-Room (the master and its tests live there). It now calls `ops_objects_missing(names, check_key)`: the old one-argument call let anyone with the public key test whether any table, function or column exists. The two-argument version is live on both databases (Ireland and Sydney). The old call keeps answering until every copy is merged, then it is closed. Checks: byte-identical to the master; the master run against live reports everything present.
+
 ## 2026-11-28 — Record deck and equaliser
 
 The default visualiser shows a rotating vinyl record, tonearm and 24 frequency bands. The feed follows the active wall song, displays its title and restores the playlist source after it pauses. Verified the 316-pixel render and 51 focused checks.
