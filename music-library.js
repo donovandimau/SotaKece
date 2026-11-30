@@ -183,8 +183,8 @@ function chip(text,key,n){const c=btn('','sk-lib-chip',()=>setView(key));c.datas
 function draw(){
 const focused=nav.contains(doc.activeElement);
 const choices=entries();
-nav.replaceChildren(...choices.map(({name,key,count})=>chip(name,key,count)));
-playlistPicker.replaceChildren(...choices.map(({name,key,count})=>{const option=el('option',name+' · '+count);option.value=key;return option;}));
+nav.textContent='';nav.append(...choices.map(({name,key,count})=>chip(name,key,count)));
+playlistPicker.textContent='';playlistPicker.append(...choices.map(({name,key,count})=>{const option=el('option',name+' · '+count);option.value=key;return option;}));
 playlistPicker.value=choices.some(entry=>entry.key===view)?view:'mix';
 if(!nav.isConnected)bar.append(nav,playlistPicker);
 if(focused)nav.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});

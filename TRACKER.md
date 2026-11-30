@@ -1,5 +1,7 @@
 ## 2026-11-22 — Roll out the responsive shared playlist menu
 
+30 Nov (Claude): DONE — merged main in (87 behind). Kept main's Up Next queue and record deck alongside the menu; replaceChildren swapped for older phones; release sota-kece-shell-20261130-v228-playlist-menu. Tests: same 5 failing as main, no new ones.
+
 Codex claimed Ops task 1410. Deploy the verified Museum playlist sidebar and phone picker, song search, My mixes and Go to song. Browsing keeps the playing queue intact. Only the flag spins at 33 1/3 RPM during playback. This player keeps the app’s existing catalogue and personal library.
 ## 2026-11-29 — Photo Sing rename; live Sere songs in Music (29 Nov, Claude)
 
