@@ -4,3 +4,9 @@ node_modules/
 
 dist/
 .wrangler/
+
+# Keep secrets out of git (Creator Watch, 29 Nov 2026)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

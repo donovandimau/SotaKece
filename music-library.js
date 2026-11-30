@@ -73,12 +73,12 @@ function ended(){
 const s=api.selected();
 if(prefs.repeat==='one'&&s){audio.currentTime=0;return api.playTrack(api.index());}
 if(!prefs.autoplay)return api.say('Finished · '+(s?.title||'')+'. Auto-play is off — tap Next for another song.');
-const t=next(1,true);if(t<0)return api.say('End of the list. Turn on Repeat to keep the music going.');
-api.playTrack(t);
+api.move(1,true);
 }
 function start(){
 if(api.live())return api.pause();
 if(api.selected()&&api.index()>=0)return api.playTrack(api.index());
+if(api.queueEdited())return api.move(1);
 const songs=items();
 if(!songs.length)return api.say('This list is empty. Add songs to it first.');
 api.playKey(songs[prefs.shuffle?Math.floor(Math.random()*songs.length):0].key);
@@ -96,9 +96,9 @@ seek.addEventListener('input',()=>{seeking=true;tick();});
 seek.addEventListener('change',()=>{const d=audio.duration;if(Number.isFinite(d))audio.currentTime=Number(seek.value)/1000*d;seeking=false;tick();});
 time.append(elapsed,seek,total);
 const main=el('div','','sk-deck-main');
-const shuffleBtn=ib('sk-deck-mode','Shuffle',ICON.shuffle,()=>{prefs.shuffle=!prefs.shuffle;if(prefs.shuffle)shuffled();keep();api.say(prefs.shuffle?'Shuffle on · songs play in a random order.':'Shuffle off · songs play in list order.');});
+const shuffleBtn=ib('sk-deck-mode','Shuffle',ICON.shuffle,()=>{prefs.shuffle=!prefs.shuffle;if(prefs.shuffle)shuffled();api.resetOrder();keep();api.say(prefs.shuffle?'Shuffle on · songs play in a random order.':'Shuffle off · songs play in list order.');});
 const playBtn=ib('sk-deck-play','Play',ICON.play,start);
-const repeatBtn=ib('sk-deck-mode sk-deck-repeat','Repeat',ICON.repeat,()=>{prefs.repeat={off:'all',all:'one',one:'off'}[prefs.repeat];keep();api.say(prefs.repeat==='one'?'Repeat on · this song plays again.':prefs.repeat==='all'?'Repeat on · the list starts again at the end.':'Repeat off.');});
+const repeatBtn=ib('sk-deck-mode sk-deck-repeat','Repeat',ICON.repeat,()=>{prefs.repeat={off:'all',all:'one',one:'off'}[prefs.repeat];api.resetOrder();keep();api.say(prefs.repeat==='one'?'Repeat on · this song plays again.':prefs.repeat==='all'?'Repeat on · the list starts again at the end.':'Repeat off.');});
 main.append(ib('sk-deck-skip','Previous song',ICON.prev,back),playBtn,ib('sk-deck-skip','Next song',ICON.next,()=>api.move(1)));
 const extra=el('div','','sk-deck-extra'),sw=el('label','','sk-deck-switch'),auto=el('input');auto.type='checkbox';auto.setAttribute('role','switch');
 auto.addEventListener('change',()=>{prefs.autoplay=auto.checked;keep();api.say(prefs.autoplay?'Auto-play on · the next song starts by itself.':'Auto-play off · music stops after each song.');});
@@ -110,7 +110,8 @@ vol.addEventListener('input',()=>{prefs.volume=Number(vol.value)/100;prefs.muted
 sound.append(mute,vol);
 const options=el('div','','sk-deck-options');options.append(shuffleBtn,repeatBtn,sw);
 const share=ib('sk-deck-share','Share this song',ICON.share,shareSong);share.append(el('span','Share music'));
-extra.append(sound,share);deck.append(time,main,options,extra);
+const scratchStory=ib('sk-deck-share','Make a Song Scratch story with this song','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 18c3-2 4-6 7-7s3 4 6 2 2-6 3-8"/><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/></svg>',()=>{const s=api.selected();root.location.href='/song-scratch.html'+(s?.key?.startsWith('mix:')?'?song='+encodeURIComponent(s.id):'');});scratchStory.append(el('span','Scratch story'));
+extra.append(sound,share,scratchStory);deck.append(time,main,options,extra);
 function loud(){audio.volume=prefs.volume;audio.muted=prefs.muted;}
 function modes(){
 shuffleBtn.setAttribute('aria-pressed',String(prefs.shuffle));label(shuffleBtn,prefs.shuffle?'Shuffle on':'Shuffle off');
@@ -129,10 +130,28 @@ for(const e of ['timeupdate','loadedmetadata','durationchange'])audio.addEventLi
 api.dialog.querySelector('.sk-playlist-transport')?.setAttribute('hidden','');
 audio.controls=false;audio.hidden=true;
 api.dialog.querySelector('.sk-playlist-hero').after(deck);
-if(!doc.querySelector('link[data-sk-deck]')){const l=el('link');l.rel='stylesheet';l.href='/music-controls.css?v=20261122-playlist-menu';l.dataset.skDeck='1';doc.head.append(l);}
+if(!doc.querySelector('link[data-sk-deck]')){const l=el('link');l.rel='stylesheet';l.href='/music-controls.css?v=20261130-playlist-menu';l.dataset.skDeck='1';doc.head.append(l);}
 const session=navigator.mediaSession,set=(a,h)=>{try{session.setActionHandler(a,h);}catch(_){}};
 if(session){set('play',()=>{if(!api.live())start();});set('pause',api.pause);set('previoustrack',back);set('nexttrack',()=>api.move(1));set('seekto',d=>{if(Number.isFinite(d?.seekTime))audio.currentTime=d.seekTime;});}
 loud();modes();tick();
+// The visual layouts are loaded only when the existing player is opened.
+let display=null, loadingDisplay=false;
+async function openDisplay(){
+  if(!api.dialog.open || display || loadingDisplay)return;
+  loadingDisplay=true;
+  try{
+    const {mountDisplays}=await import('/music-displays.mjs?v=20261122-phone1');
+    display=mountDisplays({api,deck,main,time,clock,queue});
+    display.sync();
+    watchDisplay.disconnect();
+  }catch(_){/* The original deck stays usable offline. */}
+  finally{loadingDisplay=false;}
+}
+function queue(limit=3){
+  return api.upcoming().slice(0,limit).map(track=>({track,pick:()=>api.playUpcoming(track)}));
+}
+const watchDisplay=new MutationObserver(openDisplay);
+watchDisplay.observe(api.dialog,{attributes:true,attributeFilter:['open']});openDisplay();
 function setView(next){view=entries().some(entry=>entry.key===next)?next:'mix';write(VIEW,view);menuFor='';form='';api.clear();draw();api.render();}
 function save(){if(!write(LISTS,lists)){api.say('This browser could not save playlists. Check it is not in private mode.');return false;}return true;}
 function make(name,first){
@@ -216,8 +235,8 @@ li.append(menu);
 root.addEventListener('sota-music-change',loadDevice);
 draw();loadDevice();
 return {
-next,ended,
-sync(s,playing){modes();playBtn.innerHTML=playing?ICON.pause:ICON.play;label(playBtn,playing?'Pause':'Play');tick();
+next,ended,queueModes:()=>prefs,
+sync(s,playing){modes();playBtn.innerHTML=playing?ICON.pause:ICON.play;label(playBtn,playing?'Pause':'Play');tick();display?.sync();
 if(session&&s)try{if(root.MediaMetadata&&session.metadata?.title!==s.title)session.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Sota Kece'});session.playbackState=playing?'playing':'paused';}catch(_){}},
 loaded(){if(!entries().some(entry=>entry.key===view))setView('mix');else draw();if(!pendingSong)return;const t=api.catalogue().find(x=>x.id===pendingSong);pendingSong='';if(t&&!api.live()){setView('mix');api.select(t.key);api.say('Shared with you · '+t.title+'. Tap Play to listen.');}},
 items:()=>items(),

@@ -282,7 +282,7 @@ html body.sx-enabled #app.sx-app #sk-music-playlist .sk-playlist-songs>li>button
 .sx-side-card{background:linear-gradient(135deg,#fbd4e8,#e6d7ff);border-color:#cba8e1}.sx-side-card h2{color:#542775}.sx-side-card p{color:#634b72}
 .sx-enabled .sx-panel .bv-circle-feature{background:linear-gradient(145deg,#412479,#a33a74);border:1px solid #d6a9de}
 .sx-create-more[open] .sx-create-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:1100px){body.sx-enabled #app.sx-app .sx-hero{grid-template-columns:1fr 1.1fr;gap:20px;padding:36px 4% 52px}.sx-hero h1{font-size:48px}.sx-hero-room .bv-preview-columns{grid-template-columns:1fr!important}.sx-hero-room .bv-preview-wall{display:none}.sx-hero-room .bv-photo-friends{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
+@media(max-width:1100px){body.sx-enabled #app.sx-app .sx-hero{grid-template-columns:1fr 1.1fr;gap:20px;padding:36px 4% 52px}.sx-hero h1{font-size:48px}.sx-hero-room .bv-preview-columns{grid-template-columns:1fr!important}.sx-hero-room .bv-photo-friends{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
 /* Computers: the welcome title at the size the shared Dimau heading cap gives it (dimau-consistency.js sets page
    titles to 44px / 1.15 on screens 700px and wider, inline, once it loads). Drawn at that size from the start, the
    fast-paint welcome no longer jumps when the script runs (desktop layout shift, 15 Nov 2026). Phones: premium-finish.css. */
@@ -320,11 +320,41 @@ body:has(.sx-mini-player:not([hidden])) #sota-update{bottom:104px}
 @media(max-width:600px){#sota-update{width:calc(100vw - 24px);max-width:none;flex-wrap:wrap;gap:8px;padding:16px}#sota-update p{flex-basis:100%;margin-bottom:4px}#sota-update button{flex:1}}
 @media(forced-colors:active){#sota-update{background:Canvas;color:CanvasText;border-color:CanvasText}#sota-update button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
 
-/* Owner's social photograph stays inside the existing split welcome layout. */
-.sx-hero-social{display:block;width:100%;margin:22px 0 0;border:1px solid #fff6;border-radius:14px;overflow:hidden;box-shadow:0 8px 26px #25103233;background:#593a40}
-.sx-hero-social>img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}
-@media(max-width:760px){.sx-hero-social{margin-top:20px;border-radius:12px}}
-
+/* Guest welcome: the photograph leads, with a solid reading surface for the controls. */
+body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero {
+  background: #103e40;
+  padding: clamp(18px, 2.5vw, 38px) !important;
+  gap: clamp(18px, 2.5vw, 38px);
+  align-items: center;
+}
+body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero::before {
+  background: linear-gradient(150deg, #195255, #103e40 52%, #0c3234);
+}
+.sx-hero-copy { display: flex; flex-direction: column; align-items: flex-start; }
+.sx-hero-social {
+  order: -1;
+  display: block;
+  width: 100%;
+  margin: 0 0 clamp(18px, 2vw, 28px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #204748;
+}
+.sx-hero-social > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center 38%;
+}
+.sx-hero-copy .sx-actions { width: 100%; }
+.sx-hero-room { transform: none; }
+.sx-hero-caption { display: none; }
+@media (max-width:760px) {
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero { padding: 14px 14px 22px !important; }
+  .sx-hero-social { border-radius: 8px; }
+  .sx-hero-copy h1 { margin-block: 12px; }
+}
 
 /* Feature photographs carry their headings; music stays behind an explicit action. */
 .sx-discover-card.sx-photo-card{display:flex;flex-direction:column;justify-content:flex-end;min-height:310px;padding:26px;isolation:isolate;color:#fff!important;background:#30263a!important;border:1px solid #ffffff80;box-shadow:0 8px 24px #3e235326;transition:box-shadow .2s,border-color .2s,transform .2s}
@@ -395,7 +425,7 @@ body.sx-enabled #app.sx-app .sx-photo-wide h3 {
 
 /* Signed-in Home uses its own feed and social cards. Keep their native actions. */
 body.sx-member #app.sx-app[data-world-page="pulse"] {
-  --sx-feed-photo: url('/assets/social-sunset-20261104/friends-guitar-clean-1536.webp');
+  --sx-feed-photo: url('/assets/page-scenes-nov27/pulse-1200.webp');
 }
 body.sx-member #app.sx-app[data-world-page="pulse"] .sx-member-world-heading .sx-world-hero {
   display: block;
@@ -478,7 +508,7 @@ body.sx-member #app.sx-app[data-world-page="pulse"] :is(
 }
 @media (max-width: 760px) {
   body.sx-member #app.sx-app[data-world-page="pulse"] {
-    --sx-feed-photo: url('/assets/social-sunset-20261104/friends-guitar-clean-768.webp');
+    --sx-feed-photo: url('/assets/page-scenes-nov27/pulse-640.webp');
   }
   body.sx-member #app.sx-app[data-world-page="pulse"] .sx-member-world-heading .sx-world-hero {
     display: flex;
@@ -536,3 +566,62 @@ body.sx-enabled #app.sx-app[data-space-designed] :is(.sx-mini-skip,.sx-mini-ligh
 @media(max-width:380px){.sx-mini-lights{display:none!important}}
 @media(prefers-reduced-motion:reduce){.sx-mini-player.is-playing .sx-mini-icon{animation:none}.sx-mini-progress i{transition:none}}
 @media(forced-colors:active){.sx-mini-controls button{border:1px solid ButtonText!important}.sx-mini-progress i{background:Highlight}.sx-mini-lights[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* The public welcome keeps a short masthead. Members retain their full app shell. */
+body.sx-guest:has(.sx-guest-bar) { background: #102828 !important; }
+body.sx-guest #app.sx-app:has(.sx-guest-bar) { padding: 0 !important; }
+.sx-guest-tools[hidden] { display: none !important; }
+.sx-guest-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1220px; margin: 0 auto; padding: 10px clamp(16px,3vw,40px);
+  color: #fff7e9; background: #102828;
+}
+.sx-guest-bar a, .sx-guest-bar button {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: inherit; text-decoration: none; font: 800 15px/1.2 Nunito,system-ui,sans-serif;
+}
+.sx-guest-bar a { gap: 10px; font-size: 20px; }
+.sx-guest-bar button { border: 1px solid #758f89; border-radius: 8px; padding: 0 15px; background: transparent; cursor: pointer; }
+/* App Share button (Dimau standard): first of the header's right-hand buttons, 44px tall; icon + Share on desktop, icon-only 44x44 on phones. */
+.sx-guest-actions { display: flex; align-items: center; gap: 8px; }
+.sx-guest-bar .sx-header-share { gap: 6px; height: 44px; padding: 0 14px; white-space: nowrap; }
+.sx-guest-bar .sx-header-share svg { flex: none; }
+@media (max-width: 767.98px) { .sx-guest-bar .sx-header-share { width: 44px; padding: 0; justify-content: center; } .sx-guest-bar .sx-share-label { display: none; } }
+body.sx-guest #app.sx-app .sx-content { max-width: 1220px; margin-inline: auto; }
+body.sx-guest .sx-hero-room .sx-room-track { padding: 16px; background: #301d31; color: #fff4ea; border-radius: 12px; }
+body.sx-guest .sx-hero-room .sx-room-track h3 { color: #fff4ea; font-size: 19px; margin: 8px 0 4px; }
+body.sx-guest .sx-room-track small { color: #f2c6ae; letter-spacing: .09em; font-size: 10px; }
+body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; margin: 0 0 12px; }
+.sx-room-track audio { display: block; width: 100%; min-width: 0; height: 44px; }
+@media (max-width: 760px) {
+  body.sx-guest #app.sx-app .sx-hero-room .bv-preview-columns { grid-template-columns: minmax(0,1fr) !important; }
+  body.sx-guest #app.sx-app .sx-hero-room .bv-preview-wall { display: block; }
+  body.sx-guest #app.sx-app .sx-hero-room .bv-photo-note p { font-size: 14px !important; line-height: 1.45 !important; }
+  body.sx-guest #app.sx-app .sx-hero-room .bv-photo-friends { grid-template-columns: repeat(8,minmax(0,1fr)) !important; }
+}
+
+/* Default desktop frame around the member's canvas. Saved room palettes supply their own colours. */
+@media (min-width:761px) {
+  body.sx-member #app.sx-app:not([data-space-designed]) > .sx-top {
+    --dimau-header-bg: #102828; --dimau-header-ink: #fff7e9; --dimau-header-line: #36524d;
+  }
+  body.sx-member #app.sx-app:not([data-space-designed]) .sx-rail {
+    --sx-ink: #fff7e9; --sx-muted: #c8dbd6; color: #fff7e9; background: #102828; border-color: #36524d;
+  }
+  body.sx-member #app.sx-app:not([data-space-designed]) .sx-rail :is(.sx-rail-caption,.sx-rail-bottom,.sx-world-rail-links button) { color: #dcebe5; }
+  body.sx-member #app.sx-app:not([data-space-designed]) .sx-nav :is(a,button):hover { color: #fff; background: #29534e; }
+}
+.bv-guest-theme, .bv-guest-jumps { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
+.bv-guest-theme select { max-width:100%; min-width:0; }
+[data-guest-demo] :is(button,select) { min-height:44px; }
+.bv-guest-circle { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.bv-guest-circle li { display:grid; justify-items:center; align-content:start; text-align:center; }
+.bv-guest-circle li small { font-size:11px; }
+.bv-guest-wave { height:32px; display:flex; align-items:center; gap:1px; margin-block:8px; }
+.bv-guest-wave i { flex:1; border-radius:2px; background:#987e93; }
+.bv-guest-wave .played { background:#ffcf83; }
+@media(max-width:760px) {
+  body.sx-guest #app .sx-room-example [data-guest-demo] .bv-preview-columns { display:grid; grid-template-columns:minmax(0,1fr)!important; }
+  body.sx-guest #app .sx-room-example [data-guest-demo] .bv-preview-wall { display:block; }
+}
+.bv-guest-circle .sk-photo { width:100%; max-width:48px; aspect-ratio:1; border-radius:50%; }

@@ -32,6 +32,16 @@ npm install
 npx cap sync
 ```
 
+## Live updates without a store release: verdict (PoC, 30 Nov 2026)
+
+Tried `@capgo/capacitor-updater` 8.54.2 in the shell as a proof of concept (Ops task 1713, branch `agent/claude/capacitor-updater-live-update-poc/1`) so a JS fix could reach already-installed apps without waiting on store review. The wiring worked; the takeover does not, and it cannot in this architecture:
+
+- The plugin downloaded the delivered zip, verified its sha256 checksum and set it as the next bundle — all green in logcat (`Setting active bundle → Reloading: /data/.../versions/...`).
+- But after `set()` the shell's reload goes straight back to `server.url` (the live site). The delivered bundle never runs, `notifyAppReady()` never fires from it, and after the plugin's timeout it rolls back cleanly: `Built-in bundle is active → Failed bundle deleted`. Capgo's own Java also logs `AutoUpdate is automatic disabled when serverUrl is set.` — with `server.url` configured the takeover path can only load `AppUrl`-hosted paths, which the live domain ignores.
+- The safety net (rollback + delete) is real and worked end to end.
+
+So for the Dimau shells — which every site deploy updates through `server.url` already — the plugin adds nothing, and the branch was reverted (`50595ff`) rather than merged. What this protects against: any future session re-adding it and waiting on a takeover that cannot happen. Two practical notes if it is ever revisited: plugin v8 requires a sha256 `checksum` on every `download()`, and the only content a hosted shell could ever deliver live is its own offline page, which a site deploy already keeps fresh for later installs. Real store-review-free updates would need a different mechanism entirely (e.g. native-side JS injection).
+
 ## Android (Google Play)
 
 Android Studio 2026.2 ships Java 25, which Gradle 8.14.3 (Capacitor 8) can't run ("Unsupported class file major version 69"). Use a Java 21 JDK: in Android Studio, Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK. On Donovan's PC it is `D:\Android\jdk-21`, and the SDK is `D:\Android\Sdk`.

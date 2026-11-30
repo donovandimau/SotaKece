@@ -73,9 +73,9 @@ function serePage(job,name,url){
   const video=ourVideo(job.output_video_url),poster=ourVideo(job.output_poster_url)||OG_IMAGE;
   const who=name||'A friend',caption=String(job.caption||'').trim().slice(0,140);
   const title=`${who} made a photo sing 🎤`;
-  return page({title:`${title} · Sota Kece`,description:caption||'Tap to watch. Made with Sere on Sota Kece.',url,image:poster,video,
+  return page({title:`${title} · Sota Kece`,description:caption||'Tap to watch. Made with Photo Sing on Sota Kece.',url,image:poster,video,
     body:`<article class="card"><video controls playsinline preload="metadata" poster="${esc(poster)}" src="${esc(video)}"></video>
-<div class="words"><h1>${esc(title)}</h1><p>${esc(caption||'Made with Sere on Sota Kece.')}</p></div></article>
+<div class="words"><h1>${esc(title)}</h1><p>${esc(caption||'Made with Photo Sing on Sota Kece.')}</p></div></article>
 <a class="cta" href="https://sere.sotakece.com/">Make your own photo sing ↗</a>`});
 }
 function trackPage(track){
@@ -94,10 +94,14 @@ function gone(what){
 
 async function readSere(env,id,fetcher){
   const headers=svcHeaders(env);
-  const r=await fetcher(`${SERVICE_URL}/rest/v1/bv_sere_media_generations?id=eq.${id}&status=eq.completed&select=id,user_id,caption,output_video_url,output_poster_url`,{headers,signal:AbortSignal.timeout(5000)});
+  const base=`${SERVICE_URL}/rest/v1/bv_sere_media_generations?id=eq.${id}&status=eq.completed&select=id,user_id,caption,output_video_url,output_poster_url`;
+  // A sere its maker took off the wall is private, so its old links stop working. Before the visibility column
+  // exists the first query is refused and the old query is used.
+  let r=await fetcher(base+',visibility',{headers,signal:AbortSignal.timeout(5000)});
+  if(!r.ok&&r.status===400)r=await fetcher(base,{headers,signal:AbortSignal.timeout(5000)});   // 400 = no such column yet; any other error must not serve a sere
   if(!r.ok)throw Error('db');
   const job=(await r.json())[0];
-  if(!job||!ourVideo(job.output_video_url))return null;
+  if(!job||job.visibility==='private'||!ourVideo(job.output_video_url))return null;
   let name='';
   try{
     const p=await fetcher(`${SERVICE_URL}/rest/v1/bv_profiles?id=eq.${job.user_id}&select=display_name,handle`,{headers,signal:AbortSignal.timeout(4000)});

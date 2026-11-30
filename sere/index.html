@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sere — make a photo sing</title>
-<meta name="description" content="Sere: pick a photo, pick a sound or type your words, and the photo sings. By Sota Kece.">
-<meta property="og:title" content="Sere — make a photo sing">
+<title>Photo Sing — make a photo sing</title>
+<meta name="description" content="Photo Sing: pick a photo, pick a sound or type your words, and the photo sings. By Sota Kece.">
+<meta property="og:title" content="Photo Sing — make a photo sing">
 <meta property="og:description" content="Pick a photo, pick a sound or type your words, and the photo sings.">
 <meta property="og:image" content="https://sere.sotakece.com/sere/icons/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -59,16 +59,17 @@
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0b2a4a;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:70;box-shadow:0 10px 30px rgba(11,42,74,.3)}
   @media (max-width:720px){.hero{grid-template-columns:1fr;padding:18px}.hero video,.hero img{max-height:360px;object-fit:cover}}
 </style>
+<script src="/session-messages.js"></script>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="/sere/icons/icon-192.png" alt="Sere"><div>Sere<small>make a photo sing</small></div></div>
+  <div class="brand"><img src="/sere/icons/icon-192.png" alt="Photo Sing"><div>Photo Sing<small>make a photo sing</small></div></div>
   <div id="who" class="row"></div>
 </header>
 <main id="app"></main>
-<footer><img src="/sere/icons/icon-192.png" alt="Sere">Dimau Group · <a href="https://sotakece.com" style="color:inherit">Sota Kece</a> · <a href="https://sotakece.com/privacy.html" style="color:inherit">Privacy</a> · <a href="https://sotakece.com/terms.html" style="color:inherit">Terms</a> · <a href="https://sotakece.com/data-deletion.html" style="color:inherit">Delete my data</a></footer>
+<footer><img src="/sere/icons/icon-192.png" alt="Photo Sing">Dimau Group · <a href="https://sotakece.com" style="color:inherit">Sota Kece</a> · <a href="https://sotakece.com/privacy.html" style="color:inherit">Privacy</a> · <a href="https://sotakece.com/terms.html" style="color:inherit">Terms</a> · <a href="https://sotakece.com/data-deletion.html" style="color:inherit">Delete my data</a></footer>
 
-<script src="/sere-maker.js?v=20261119-songs-1"></script>
+<script src="/sere-maker.js?v=20261129-photo-sing"></script>
 <script>
 (function(){
   'use strict';
@@ -110,7 +111,7 @@
   async function home(){
     app.innerHTML=`<section class="glass hero">
         <div><h1>Your photo. Your song.<br>Thirty seconds to make it sing.</h1>
-          <p>Pick a face, pick a sound or type a few words, and watch it come alive. Posts go to the Talanoa Wall on Sota Kece.</p>
+          <p>Pick a face, pick a sound or type a few words, and watch it come alive. Seres stay private until you post them to the Talanoa Wall on Sota Kece.</p>
           <div class="row"><button type="button" class="btn" id="make">🎤 Make a photo sing</button><a class="btn ghost" href="https://sotakece.com">Open Sota Kece</a></div></div>
         <img src="/assets/social-sunset-20261104/beach-singalong-768.webp" alt="">
       </section>
@@ -130,10 +131,10 @@
     if(!session){who.innerHTML='';return renderAuth();}
     S.user=session.user;
     const {data:me}=await sb.from('bv_profiles').select('*').eq('id',S.user.id).maybeSingle();
-    if(!me){app.innerHTML=`<section class="glass auth"><h2 style="margin-top:0">One more step</h2><p>Your account exists but has no room yet. Create it on Sota Kece (30 seconds), then come back.</p><a class="btn" href="https://sotakece.com">Create my room</a> <button type="button" class="btn ghost sm" id="out">Sign out</button></section>`;document.getElementById('out').onclick=()=>sb.auth.signOut().then(()=>location.reload());return;}
+    if(!me){app.innerHTML=`<section class="glass auth"><h2 style="margin-top:0">One more step</h2><p>Your account exists but has no room yet. Create it on Sota Kece (30 seconds), then come back.</p><a class="btn" href="https://sotakece.com">Create my room</a> <button type="button" class="btn ghost sm" id="out">Sign out</button></section>`;document.getElementById('out').onclick=()=>confirmSotaSignOut(sb, 'Photo Sing');return;}
     S.me=me;
     who.innerHTML=`<span style="font-size:14px;color:var(--ink-soft)">@${esc(me.handle)}</span> <button type="button" class="btn sm ghost" id="out">Sign out</button>`;
-    document.getElementById('out').onclick=()=>sb.auth.signOut().then(()=>location.reload());
+    document.getElementById('out').onclick=()=>confirmSotaSignOut(sb, 'Photo Sing');
     window.SotaSere.init({client:sb,state:S,toast,esc,go:()=>home()});
     home();
   }

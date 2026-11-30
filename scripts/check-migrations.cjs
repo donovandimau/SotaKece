@@ -11,7 +11,9 @@
 // the schema the file selects with "set search_path" (or "defaultSchema", or public).
 //
 // It only asks "does this exist" through public.ops_objects_missing, with the public (anon) key that
-// the site itself already ships. It reads no rows and needs no secret.
+// the site itself already ships plus the check key below. It reads no rows. The check key only lets a
+// caller ask that question; it lives in this script, which is kept in private repos only, so the public
+// key alone can no longer map the database (security sweep, 29 Nov 2026).
 //
 // On a pull request a gap is a warning (the migration is normally applied when the PR merges).
 // On main a gap fails the run: something is merged and live without its database change.
@@ -131,10 +133,11 @@ async function missingIn(database, names) {
   }
   throw lastError;
 }
+const CHECK_KEY = 'mc_ab15b0350eaf315dc3ca22c60bae886e68d40ea3e35d6345';
 async function askOnce(database, names) {
   const response = await fetch(database.url.replace(/\/$/, '') + '/rest/v1/rpc/ops_objects_missing', {
     method: 'POST', headers: { apikey: database.key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_names: names }), signal: AbortSignal.timeout(30000)
+    body: JSON.stringify({ p_names: names, p_check_key: database.checkKey || CHECK_KEY }), signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw new Error(database.name + ' answered HTTP ' + response.status);
   const result = await response.json();

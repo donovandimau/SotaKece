@@ -128,7 +128,7 @@
   function sereBox(sr) {
     if (!sr || !sr.video) return '';
     return '<div class="tw-sere" data-scene="' + esc(sr.scene || 'none') + '">' +
-      '<div class="tw-sere-meta"><span>🎤 Sere</span>' + (sr.seconds ? '<span>' + num(sr.seconds) + 's</span>' : '') + (sr.remix_of ? '<span>🔁 remix</span>' : '') + '</div>' +
+      '<div class="tw-sere-meta"><span>🎤 Photo Sing</span>' + (sr.seconds ? '<span>' + num(sr.seconds) + 's</span>' : '') + (sr.remix_of ? '<span>🔁 remix</span>' : '') + '</div>' +
       '<video data-sere="' + esc(sr.id) + '" controls playsinline preload="none"' + (sr.poster ? ' poster="' + esc(sr.poster) + '"' : '') + ' src="' + esc(sr.video) + '"></video></div>';
   }
   /* ---------------------------------------------------------------- voice notes */
@@ -497,7 +497,7 @@
   /** One small player for the three songs: tap to play, tap again to stop, one at a time. */
   function playTrack(btn) {
     if (window.SotaNowPlaying) {
-      window.SotaNowPlaying.play(btn.dataset.src, { id: 'track:' + btn.dataset.id, title: btn.dataset.title, credit: btn.dataset.credit, kind: 'track' })
+      window.SotaNowPlaying.play(btn.dataset.src, { id: 'track:' + btn.dataset.id, title: btn.dataset.title, credit: btn.dataset.credit, kind: 'track', analyse: true })
         .then(function (r) { if (r === false) toast('That song could not start. Check your signal.'); syncTracks(); });
       syncTracks();
       return;
