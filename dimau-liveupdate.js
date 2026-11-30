@@ -13,7 +13,8 @@
  *
  * There is no Capgo cloud and no build step: the zip and manifest are plain files on this site
  * (live-updates/), served by the same Cloudflare Worker. Manual mode means we decide when to
- * download; the manifest is fetched with cache: 'no-store' so it always revalidates.
+ * download; the manifest is fetched with cache: 'no-store' so it always revalidates. The manifest
+ * carries the zip's sha256 checksum — the plugin requires it and verifies the download before use.
  *
  * The shell only re-applies what its own storage has not seen, so manifest versions must be unique
  * (use dates or build numbers, e.g. 20261130-1). A native store update starts fresh (resetWhenUpdate
@@ -39,13 +40,14 @@
     try { return (JSON.parse(localStorage.getItem(KEY) || '{}').version) || ''; } catch (e) { return ''; }
   }
   function check() {
-    fetch('/live-updates/manifest.json', { cache: 'no-store' }).then(function (r) {
+    var BASE = 'https://raw.githubusercontent.com/donovandimau/SotaKece/agent/claude/capacitor-updater-live-update-poc/1/'; // TEST BUILD ONLY — reverted after the emulator run
+    fetch(BASE + 'live-updates/manifest.json', { cache: 'no-store' }).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (m) {
-      if (!m || !m.version || !m.url) return log('no manifest');
+      if (!m || !m.version || !m.url || !m.checksum) return log('no manifest');
       if (m.version === applied()) return log('up to date', m.version);
       log('downloading', m.version);
-      return plugin.download({ url: new URL(m.url, location.origin).href, version: String(m.version) }).then(function (bundle) {
+      return plugin.download({ url: new URL(m.url, BASE).href, version: String(m.version), checksum: String(m.checksum) }).then(function (bundle) {
         try { localStorage.setItem(KEY, JSON.stringify({ version: String(m.version), at: Date.now() })); } catch (e) {}
         log('applying', m.version);
         return plugin.set(bundle); // reloads the app into the delivered bundle
