@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sota Kece 1.0.1</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#FCF3E2; color:#12354b; font:16px/1.5 Arial,Helvetica,sans-serif; text-align:center; padding:24px; box-sizing:border-box; }
+  .card { max-width:520px; }
+  h1 { font-size:22px; margin:.2em 0; letter-spacing:-.01em; }
+  .tick { font-size:56px; line-height:1; }
+  p { color:#24506e; }
+  code { background:rgba(30,144,255,.14); padding:2px 7px; border-radius:8px; }
+  button { margin-top:14px; min-height:48px; padding:12px 22px; font:700 15px Arial,Helvetica,sans-serif; color:#fff; background:linear-gradient(135deg,#012169,#1f8fbf); border:0; border-radius:14px; cursor:pointer; }
+  .st { min-height:22px; color:#62728b; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="tick">🌊</div>
+  <h1>Sota Kece 1.0.1 — live update applied</h1>
+  <p>This screen came from a bundle downloaded inside the app, and it never went through a store review.</p>
+  <p>Delivered from <code>sotakece.com/live-updates/sota-kece-1.0.1.zip</code>.</p>
+  <div class="st" id="st">confirming…</div>
+  <button type="button" onclick="goLive()">Open the live site</button>
+</div>
+<script>
+  (function () {
+    var st = document.getElementById('st');
+    var plugin = null;
+    try { plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater; } catch (e) {}
+    if (plugin && plugin.notifyAppReady) {
+      Promise.resolve(plugin.notifyAppReady()).then(function () { st.textContent = 'bundle confirmed — it stays until the next native update'; }, function () { st.textContent = 'confirm failed — the app would roll back to the live site'; });
+    } else {
+      st.textContent = 'opened outside the app';
+    }
+  })();
+  function goLive() { try { location.href = 'https://sotakece.com/'; } catch (e) {} }
+</script>
+</body>
+</html>

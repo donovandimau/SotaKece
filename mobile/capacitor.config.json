@@ -11,5 +11,11 @@
   "appendUserAgent": "DimauApp/1 (com.sotakece.app)",
   "backgroundColor": "#FCF3E2",
   "android": { "allowMixedContent": false },
-  "ios": { "contentInset": "never" }
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "resetWhenUpdate": true
+    }
+  }
 }
