@@ -1,8 +1,0 @@
-{
-  "app": "sota-kece",
-  "version": "1.0.1",
-  "url": "/live-updates/sota-kece-1.0.1.zip",
-  "checksum": "3acee02516088c76a4709b1a636a887da9d1fa3bd3972ce33cef802b853ddf4f",
-  "notes": "PoC live update: shell bundle delivered without a store release",
-  "published": "2026-11-30"
-}
