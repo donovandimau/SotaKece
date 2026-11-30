@@ -342,3 +342,4 @@ Do not carry over the prototype's dark theme, its invented village content or it
 _Seeded 2026-11-02 from the Ops Room. From here on, this file is the record for this project._
 
 - 2026-11-13 — Claude — Switched links to sister apps from *.vercel.app to their dimau-fintech.com addresses (security rules keep both).
+- 2026-11-30 — claude — Live update PoC: @capgo/capacitor-updater cannot take over a server.url hosted shell (verified in emulator: download, checksum verify, rollback + delete all work; takeover rolls back), so the wiring was reverted on branch agent/claude/capacitor-updater-live-update-poc/1. Site deploys remain the update path (docs/APP_STORES.md). Co-Authored-By: Claude <noreply@anthropic.com>
