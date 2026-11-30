@@ -1,3 +1,8 @@
+## 2026-11-22 — Roll out the responsive shared playlist menu
+
+30 Nov (Claude): DONE — merged main in (87 behind). Kept main's Up Next queue and record deck alongside the menu; replaceChildren swapped for older phones; release sota-kece-shell-20261130-v228-playlist-menu. Tests: same 5 failing as main, no new ones.
+
+Codex claimed Ops task 1410. Deploy the verified Museum playlist sidebar and phone picker, song search, My mixes and Go to song. Browsing keeps the playing queue intact. Only the flag spins at 33 1/3 RPM during playback. This player keeps the app’s existing catalogue and personal library.
 ## 2026-11-29 — Photo Sing rename; live Sere songs in Music (29 Nov, Claude)
 
 Owner (Ops task 1704): Sere lives in Dimau Studios and must update in Sota Kece automatically, and the photo feature is renamed so the two are not confused. (1) The "make a photo sing" feature is now called **Photo Sing** everywhere a member sees it: maker sheet title, wall card label, tour, share page captions, sere.sotakece.com page, privacy, terms and data-deletion pages. Code names, tables, buckets, the sere.sotakece.com address and the database's default caption (still hidden on the wall) are unchanged. (2) The Music card has a new "Sere songs" section that shows the live Sere song library from https://sere.dimau-fintech.com/ (loads only when tapped; also an "Open in a new tab" link), so every change published to Sere appears here at once. Tests: same failures as main, none new. Browser: section checked at 1280 px and 375 px (no sideways scroll, 44 px controls), frame loads.
