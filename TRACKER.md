@@ -1,5 +1,5 @@
 ## 2026-12-01 — Talanoa strip: real-looking kava photo (1 Dec, Claude)
-- Done. Donovan: "the talanoa image is too fake". Talanoa strip now uses a candid, film-style Midjourney photo of young friends at a daytime kava session (iTaukei-led, Indo-Fijian, Chinese-Fijian and European friends). Files: assets/page-scenes-dec01e/talanoa-real-*.webp, sota-pulse.css.
+- Done. Donovan: "the talanoa image is too fake". Talanoa strip now uses a candid, film-style Midjourney photo of young friends at a daytime kava session (iTaukei-led, Indo-Fijian, Chinese-Fijian and European friends). Files: assets/page-scenes-dec01e/talanoa-real-*.webp, sota-pulse.css. Also re-cropped the phone Home banner (young-phone-640.webp) so faces sit in frame.
 
 ## 2026-12-01 — Home banner: young Fijian friends photo (1 Dec, Claude)
 - Done. Donovan said the kava gathering photo was "a bunch of old people". Banner now uses young friends (18-25) on a jetty with ukulele and phone, iTaukei-led with Indo-Fijian, Chinese-Fijian and European friends. Files: assets/page-scenes-dec01e/young-*.webp; old gathering/feed files removed.
