@@ -1,3 +1,6 @@
+## 2026-12-01 — Home banner: young Fijian friends photo (1 Dec, Claude)
+- Done. Donovan said the kava gathering photo was "a bunch of old people". Banner now uses young friends (18-25) on a jetty with ukulele and phone, iTaukei-led with Indo-Fijian, Chinese-Fijian and European friends. Files: assets/page-scenes-dec01e/young-*.webp; old gathering/feed files removed.
+
 ## 2026-12-01 — Home banner: Fijian kava gathering photo (1 Dec, Claude)
 - Done. Welcome back banner uses a Midjourney kava-circle gathering on a beach veranda (iTaukei-led, with Indo-Fijian, Chinese-Fijian and European friends), group on the right, sea behind the words. Files: assets/page-scenes-dec01e/gathering-*.webp, sota-experience.css. Replaces the close-up selfie from PR 583.
 
