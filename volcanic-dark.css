@@ -11,7 +11,7 @@
   border: 1px solid #376663;
   border-radius: 12px;
   background: linear-gradient(90deg, #112325 18%, #112325d9 48%, transparent),
-    url('/assets/social-sunset-20261104/friends-guitar-clean-768.webp') right 44% / cover;
+    url('/assets/social-sunset-dec01/friends-guitar-clean-768.webp') right 44% / cover;
   color: #f5f6f2;
   text-align: left;
   font-weight: 800;
@@ -98,11 +98,11 @@ body.sx-enabled #app.sx-app[data-space-palette="volcanic"] .sk-group :is(.sx-hom
 #app.sx-app[data-space-palette="volcanic"] dimau-music-visualiser[compact]::part(caption) { color: #bceee4; }
 #app.sx-app[data-space-palette="volcanic"] dimau-music-visualiser[compact]::part(canvas) { height: 132px; }
 #app.sx-app[data-space-palette="volcanic"] .tw-track {
-  --local-sleeve: url('/assets/feature-scenes/courtyard-guitars-20261105-720.webp');
+  --local-sleeve: url('/assets/feature-scenes-dec01/courtyard-guitars-20261105-720.webp');
   background: transparent; border-bottom: 1px solid var(--v-edge); padding: 6px 0;
 }
-#app.sx-app[data-space-palette="volcanic"] .tw-track:nth-of-type(3n+2) { --local-sleeve: url('/assets/feature-scenes/moments-studio-20261105-880.webp'); }
-#app.sx-app[data-space-palette="volcanic"] .tw-track:nth-of-type(3n) { --local-sleeve: url('/assets/feature-scenes/live-band-768.webp'); }
+#app.sx-app[data-space-palette="volcanic"] .tw-track:nth-of-type(3n+2) { --local-sleeve: url('/assets/feature-scenes-dec01/moments-studio-20261105-880.webp'); }
+#app.sx-app[data-space-palette="volcanic"] .tw-track:nth-of-type(3n) { --local-sleeve: url('/assets/feature-scenes-dec01/live-band-768.webp'); }
 body.sx-enabled #app.sx-app[data-space-palette="volcanic"] .tw-track-play {
   width: 48px; height: 48px; min-width: 48px; border: 1px solid #607771;
   border-radius: 8px; color: white !important; background: linear-gradient(#06141230,#06141270),var(--photo,var(--local-sleeve)) center / cover !important;
