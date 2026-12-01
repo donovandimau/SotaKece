@@ -1,6 +1,6 @@
 ## 2026-12-01 — Home banner and Talanoa strip crops (1 Dec, Claude)
 
-Donovan: "fix this" (screenshots: Home banner cut faces off at the top; Talanoa strip showed only a dark roof). Then (Donovan: "use midjourney") made banner-shaped Midjourney photos (7:2 beach selfie, 6:1 kava circle, people of every background) in place of crops in `assets/page-scenes-dec01c/`: `pulse-wide-1600.webp` (whole faces, beach selfie) for the signed-in Home banner on desktop, `talanoa-strip-1600/800.webp` (mixed kava circle, faces in frame, brightened) for the Talanoa strip. Release v231-photo-crops.
+Donovan: "fix this" (screenshots: Home banner cut faces off at the top; Talanoa strip showed only a dark roof). Then (Donovan: "use midjourney") made banner-shaped Midjourney photos (7:2 beach selfie, 6:1 kava circle, people of every background) in place of crops, in `assets/page-scenes-dec01d/`, release v232-photo-banners in `assets/page-scenes-dec01c/`: `pulse-wide-1600.webp` (whole faces, beach selfie) for the signed-in Home banner on desktop, `talanoa-strip-1600/800.webp` (mixed kava circle, faces in frame, brightened) for the Talanoa strip. Release v231-photo-crops.
 
 ## 2026-12-01 — More Midjourney photos, people of every background (1 Dec, Claude)
 
