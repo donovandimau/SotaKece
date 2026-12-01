@@ -1,3 +1,7 @@
+## 2026-12-01 — Midjourney photos for eight pages (1 Dec, Claude)
+
+Donovan: "create photo realistic images for sota kece" then "go". Eight new photorealistic Midjourney scenes made in his own account replace the page pictures for Village (circles: families on mats under a mango tree), Friends (veranda with phones and guitar), Music (string band by lantern on the beach), Communications (London family video-calling grandma in Fiji), Crews (village celebration with meke), Wallet (masi-wrapped gift), World (lagoon islet from the air) and Skins (Taveuni waterfall). Home banner and Talanoa kava photo kept as he asked. All scenes now load from `assets/page-scenes-dec01/` (unchanged ones copied across) so returning visitors get the new pictures; old folder kept. Release v229-mj-photos. Tests: same 5 failures as main, none new.
+
 ## 2026-11-22 — Roll out the responsive shared playlist menu
 
 30 Nov (Claude): DONE — merged main in (87 behind). Kept main's Up Next queue and record deck alongside the menu; replaceChildren swapped for older phones; release sota-kece-shell-20261130-v228-playlist-menu. Tests: same 5 failing as main, no new ones.

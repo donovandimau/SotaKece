@@ -85,7 +85,7 @@
   const symbol=key=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[({pulse:'home',friends:'people',room:'profile',crews:'talanoa',circles:'talanoa',connections:'world'})[key]||key]||symbols.home}"/></svg>`;
   function heroVisual(w,key){
     const scene=key==='room'?'profile':key;
-    const path='/assets/page-scenes-nov27/'+scene;
+    const path='/assets/page-scenes-dec01/'+scene;
     const wide=scene==='home'?1536:1200;
     return `<img src="${path}-640.webp" srcset="${path}-640.webp 640w, ${path}-${wide}.webp ${wide}w" sizes="(max-width:760px) calc(100vw - 48px), 500px" width="640" height="427" alt="" decoding="async">`;
   }
