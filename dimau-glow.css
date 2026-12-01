@@ -4,7 +4,8 @@
    [data-dg-frame]  the photo's own box, clips the growth so it never spills over neighbours
    .dg-bg           a moving copy of a photo-card background (.pc boxes keep their words on top)
    [data-dg-glow]   a card, panel or box: lights up with a sky-blue glow on hover or keyboard focus
-   .dg-box          the glass lightbox that shows a photo full size */
+   .dg-box          the glass lightbox that shows a photo full size
+   [data-dg-glass]  a pop-up box (dialog, modal, popover, tooltip, menu, drawer) in frosted glass (2 Dec 2026) */
 
 [data-dg-frame]{overflow:hidden}
 [data-dg]{transition:scale .7s cubic-bezier(.2,.7,.2,1),filter .45s ease;transform-origin:50% 50%;will-change:transform;cursor:zoom-in;animation:dg-drift 16s ease-in-out infinite alternate}
@@ -34,6 +35,12 @@
 .dg-box figcaption{color:#fff;font:500 15px/1.4 system-ui,sans-serif;padding:10px 6px 2px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 html body .dg-box button.dg-x{position:absolute;padding:0!important;display:grid;place-items:center;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.2);color:#fff!important;font-size:26px!important;line-height:1;cursor:pointer;border-radius:50%!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 html body .dg-box button.dg-x:hover,html body .dg-box button.dg-x:focus-visible{background:rgba(255,255,255,.35);box-shadow:0 0 18px rgba(125,211,252,.7)}
+
+/* Glass pop-ups: dimau-glow.js sets the box's own colour see-through (inline); this adds the frosted blur, a light edge and depth. */
+[data-dg-glass]{-webkit-backdrop-filter:blur(18px) saturate(1.6)!important;backdrop-filter:blur(18px) saturate(1.6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px rgba(255,255,255,.22),0 18px 48px -12px rgba(2,12,30,.38)!important}
+[data-dg-glass=dark]{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 1px rgba(255,255,255,.12),0 18px 48px -12px rgba(0,0,0,.55)!important}
+dialog[data-dg-glass]::backdrop{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 
 @media (prefers-reduced-motion:reduce){
   [data-dg],.dg-bg{animation:none!important;transition:filter .3s ease;scale:1!important}
