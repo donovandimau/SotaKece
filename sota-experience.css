@@ -434,7 +434,7 @@ body.sx-member #app.sx-app[data-world-page="pulse"] .sx-member-world-heading .sx
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #121820ee, #121820a3 54%, #12182026), var(--sx-feed-photo) center 30% / cover;
+  background: linear-gradient(90deg, #121820ee, #121820a3 54%, #12182026), var(--sx-feed-photo) center / cover;
   pointer-events: none;
 }
 body.sx-member #app.sx-app[data-world-page="pulse"] .sx-world-hero-copy { max-width: 34rem; color: white; }
