@@ -431,7 +431,7 @@
     return '<button type="button" class="tw-pill" data-tw="new" hidden aria-live="polite">' + pillText(st.pending) + '</button>';
   }
   function list(posts) {
-    if (!posts.length) return '<div class="tw-empty"><img src="/assets/feature-scenes/pulse-cafe-20261105-880.webp" alt="" loading="lazy" decoding="async"><p>Start the Talanoa: say bula, share a song or answer today\'s Spark. Today\'s island songs are just below.</p></div>';
+    if (!posts.length) return '<div class="tw-empty"><img src="/assets/feature-scenes-dec01/pulse-cafe-20261105-880.webp" alt="" loading="lazy" decoding="async"><p>Start the Talanoa: say bula, share a song or answer today\'s Spark. Today\'s island songs are just below.</p></div>';
     return posts.map(function (p) { return card(p); }).join('');
   }
   function endMark() {

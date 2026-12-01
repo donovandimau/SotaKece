@@ -425,7 +425,7 @@ body.sx-enabled #app.sx-app .sx-photo-wide h3 {
 
 /* Signed-in Home uses its own feed and social cards. Keep their native actions. */
 body.sx-member #app.sx-app[data-world-page="pulse"] {
-  --sx-feed-photo: url('/assets/page-scenes-dec01/pulse-1200.webp');
+  --sx-feed-photo: url('/assets/page-scenes-dec01b/pulse-1200.webp');
 }
 body.sx-member #app.sx-app[data-world-page="pulse"] .sx-member-world-heading .sx-world-hero {
   display: block;
@@ -442,19 +442,19 @@ body.sx-member #app.sx-app[data-world-page="pulse"] .sx-world-hero-copy::before,
 body.sx-member #app.sx-app[data-world-page="pulse"] .sx-world-hero-photo { display: none; }
 
 [data-world-page="pulse"] .sota-social-host:not(.sota-social-hero) [data-social-panel="wall"] {
-  --sx-member-photo: url('/assets/feature-scenes/talanoa-kava-jam-20261105-720.webp');
+  --sx-member-photo: url('/assets/feature-scenes-dec01/talanoa-kava-jam-20261105-720.webp');
   --sx-member-crop: center 23%;
 }
 [data-world-page="pulse"] .sota-social-host:not(.sota-social-hero) [data-social-panel="mates"] {
-  --sx-member-photo: url('/assets/feature-scenes/courtside-friends-20261105-880.webp');
+  --sx-member-photo: url('/assets/feature-scenes-dec01/courtside-friends-20261105-880.webp');
   --sx-member-crop: center 36%;
 }
 [data-world-page="pulse"] .sx-world-next .sx-world-card[data-world-member="room"] {
-  --sx-member-photo: url('/assets/feature-scenes/design-together-20261105-880.webp');
+  --sx-member-photo: url('/assets/feature-scenes-dec01/design-together-20261105-880.webp');
   --sx-member-crop: center 26%;
 }
 [data-world-page="pulse"] .sx-world-next .sx-world-card[data-world-member="music"] {
-  --sx-member-photo: url('/assets/feature-scenes/courtyard-guitars-20261105-720.webp');
+  --sx-member-photo: url('/assets/feature-scenes-dec01/courtyard-guitars-20261105-720.webp');
   --sx-member-crop: center 26%;
 }
 body.sx-member #app.sx-app[data-world-page="pulse"] :is(
@@ -508,7 +508,7 @@ body.sx-member #app.sx-app[data-world-page="pulse"] :is(
 }
 @media (max-width: 760px) {
   body.sx-member #app.sx-app[data-world-page="pulse"] {
-    --sx-feed-photo: url('/assets/page-scenes-dec01/pulse-640.webp');
+    --sx-feed-photo: url('/assets/page-scenes-dec01b/pulse-640.webp');
   }
   body.sx-member #app.sx-app[data-world-page="pulse"] .sx-member-world-heading .sx-world-hero {
     display: flex;
