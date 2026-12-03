@@ -80,6 +80,13 @@
           document.body.appendChild(d);
         };
         if (reg.waiting) bar();
+        // Phones bring an installed app back without reloading it, so also look for a new
+        // version whenever it returns to the screen (online, at most every 15 minutes).
+        let lastCheck = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - lastCheck < 9e5) return;
+          lastCheck = Date.now(); reg.update().catch(() => {});
+        });
         reg.addEventListener('updatefound', () => {
           const w = reg.installing; if (!w) return;
           w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) bar(); });
