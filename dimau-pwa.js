@@ -87,6 +87,19 @@
           if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - lastCheck < 9e5) return;
           lastCheck = Date.now(); reg.update().catch(() => {});
         });
+        // Once a day per phone: report which version this installed copy is running. The cache names hold
+        // the service worker's VERSION, so the Ops Room can count installs on the latest one (app_version).
+        try {
+          const day = new Date().toISOString().slice(0, 10);
+          const t = window.dimau && window.dimau.track;
+          if (t && navigator.serviceWorker.controller && 'caches' in window && localStorage.getItem('dimau.versionSent') !== day) {
+            localStorage.setItem('dimau.versionSent', day);
+            caches.keys().then(keys => {
+              const sw = keys.map(k => k.replace(/https?:\/\/[^/]+\/?/g, '')).sort().join(' ').slice(0, 200);
+              t('app_version', { sw: sw, installed: matchMedia('(display-mode: standalone)').matches ? 1 : 0, kit: '2026-12-05' });
+            }).catch(() => {});
+          }
+        } catch (e) { void e; }
         reg.addEventListener('updatefound', () => {
           const w = reg.installing; if (!w) return;
           w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) bar(); });
