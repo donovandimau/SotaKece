@@ -12,5 +12,8 @@ test('Pulse loads in menu mode before the shared loader, and the header menu has
   assert.doesNotMatch(html, /<script[^>]*dimau-connect\.js/, 'Connect is not loaded');
   assert.match(read('sota-experience.js'), /<button type="button" class="sx-menu-pulse" data-dimau-pulse>/);
   assert.match(html, /@data-dimau-pulse /, 'member header word list knows the new attribute');
+  // Signed-out guests see the guest bar, which has no menu: it carries its own Pulse button (first paint and rendered copy).
+  assert.match(read('sota-experience.js'), /class="sx-header-share sx-guest-pulse" data-dimau-pulse/);
+  assert.match(html, /class="sx-header-share sx-guest-pulse" data-dimau-pulse/);
   assert.match(read('sota-premium-shell.css'), /\[data-dimau-pulse\]\[data-alerts\]::after\{content:attr\(data-alerts\)/);
 });
