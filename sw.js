@@ -36,6 +36,9 @@ self.addEventListener('activate',event=>{event.waitUntil((async()=>{
   await self.clients.claim();
   if(typeof self.clients.matchAll==='function')for(const client of await self.clients.matchAll({type:'window'}))client.postMessage({type:'SOTA_RELEASE',release:CACHE});
 })());});
+// Tells the page which version this service worker is; dimau-pwa.js reports it once a day (app_version).
+self.addEventListener('message', e => { if (e.data && e.data.type === 'GET_VERSION' && e.ports && e.ports[0]) e.ports[0].postMessage({ version: String(CACHE) }); });
+
 self.addEventListener('message',event=>{if(event.data?.type==='SOTA_RELEASE_REQUEST')event.ports?.[0]?.postMessage({type:'SOTA_RELEASE',release:CACHE});});
 // Call alerts (Web Push). The message comes from /api/push and holds only a name, a Village name and a call id.
 // A notification is always shown: some browsers cancel the subscription of a site that receives a push and shows nothing.
