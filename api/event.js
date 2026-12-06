@@ -13,7 +13,10 @@ const SOTA_KEY='sb_publishable_WFJ3jKwImNhGdTdrS9W6mg_3CUSUYIM';
 const SITE='https://sotakece.com';
 const OG_IMAGE=SITE+'/assets/og-sota-kece-premium-20261111.jpg';
 const TOKEN=/^[a-f0-9]{64}$/;
-const SCRIPT='/event-guest.js?v=20261206-event-guests-1';
+const SCRIPT='/event-guest.js?v=20261206-event-guests-2';
+// Only our own script runs on these pages; the answer form talks only to Supabase. Styles are inline in the page.
+const CSP="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src "+SOTA_URL+"; "+
+  "base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://*.dimau-fintech.com https://sotakece.com https://*.sotakece.com";
 const esc=listen.esc;
 
 function pageUrl(token){return `${SITE}/e/${token}`;}
@@ -91,6 +94,7 @@ async function openEvent(token,fetcher=fetch){
 
 async function handler(req,res){
   res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Content-Security-Policy',CSP);
   res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
   res.setHeader('Content-Type','text/html; charset=utf-8');
   const send=out=>res.status(out.status).send(out.html);
@@ -111,4 +115,4 @@ async function handler(req,res){
   }
 }
 module.exports=handler;
-Object.assign(module.exports,{eventPage,openEvent,pageUrl,jsonForPage,fijiTime});
+Object.assign(module.exports,{CSP,eventPage,openEvent,pageUrl,jsonForPage,fijiTime});
