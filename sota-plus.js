@@ -452,9 +452,11 @@
       (rows.length ? rows.map(function (x) {
         var contact = [x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '', x.phone ? '<a href="tel:' + esc(String(x.phone).replace(/[^0-9+]/g, '')) + '">' + esc(x.phone) + '</a>' : ''].filter(Boolean).join(' · ');
         return '<div class="sp-guest"><b>' + esc(x.name) + '</b> <span class="sub">' + (GUEST_STATUS[x.status] || '') + ' · ' + esc(GUEST_REMIND[x.reminder] || '') + '</span>' +
-          (contact ? '<div class="handle">' + contact + '</div>' : '') + '</div>';
+          (contact ? '<div class="handle">' + contact + '</div>' : '') +
+          (x.id ? '<button type="button" class="sp-link" data-sp="event-guest-remove" data-gid="' + esc(String(x.id)) + '" data-gname="' + esc(x.name) + '">remove</button>' : '') + '</div>';
       }).join('') : '<div class="sub">Nobody has answered through the link yet.</div>') +
-      (g && g.link ? '<div class="row wrap" style="gap:6px;margin-top:8px"><button type="button" class="sp-link" data-sp="event-link-new">make a new link (the old one stops working)</button>' +
+      (rows.length ? '<div class="sub" style="margin-top:6px">See names you don\'t know? Remove them, then make a new link so only the people you send it to can answer.</div>' : '') +
+(g && g.link ? '<div class="row wrap" style="gap:6px;margin-top:8px"><button type="button" class="sp-link" data-sp="event-link-new">make a new link (the old one stops working)</button>' +
         '<button type="button" class="sp-link" data-sp="event-link-off">turn the link off</button></div>' : '');
   }
   async function showGuests(row) {
@@ -670,6 +672,7 @@
       if (act === 'event-link') return shareEventLink(closest(t, '.sp-event'), false);
       if (act === 'event-link-new') { if (!confirm('Make a new link? People who have the old link will not be able to open it.')) return; return shareEventLink(closest(t, '.sp-event'), true); }
       if (act === 'event-link-off') { if (!confirm('Turn the invite link off? Answers already given stay.')) return; var er = closest(t, '.sp-event'); await rpc('bv_event_link_off', { p_event: Number(er.dataset.eid) }); toast('Link turned off.'); return showGuests(er); }
+      if (act === 'event-guest-remove') { var rr = closest(t, '.sp-event'); if (!confirm('Remove ' + (t.dataset.gname || 'this person') + ' from your guest list?')) return; await rpc('bv_event_guest_remove', { p_event: Number(rr.dataset.eid), p_guest: Number(t.dataset.gid) }); toast('Removed from your guest list.'); return showGuests(rr); }
       if (act === 'event-guests') { var gr = closest(t, '.sp-event'), gb = gr.querySelector('.sp-event-guests'); if (gb && !gb.hidden) { gb.hidden = true; return; } return showGuests(gr); }
       if (act === 'event-cancel') { if (!confirm('Cancel this event for everyone?')) return; await rpc('bv_event_cancel', { p_event: Number(closest(t, '.sp-event').dataset.eid) }); return viewEvents(false); }
     } catch (e) { toast(say(e)); }

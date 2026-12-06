@@ -48,7 +48,12 @@ function match(pathname) {
 
 function withSiteHeaders(response) {
   const out = new Response(response.body, response);
-  for (const [k, v] of SITE_HEADERS) out.headers.set(k, v);
+  // A page that sets its own, stricter Content-Security-Policy (the /e/ invite page, red team 6 Dec 2026)
+  // keeps it; it must carry the same frame-ancestors as the site's own (tested in event-guests.test.cjs).
+  for (const [k, v] of SITE_HEADERS) {
+    if (k.toLowerCase() === 'content-security-policy' && out.headers.has(k)) continue;
+    out.headers.set(k, v);
+  }
   return out;
 }
 

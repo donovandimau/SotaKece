@@ -73,6 +73,10 @@ test('malformed and unknown links are 404 and not cached; a database error is 50
   assert.equal(res.code,503);
   await withFetch(async()=>({ok:true,json:async()=>EV}),async()=>{res=response();await event({method:'GET',query:{t:TOKEN.toUpperCase()}},res);});
   assert.equal(res.code,200);assert.equal(res.headers['Cache-Control'],'private, no-store');
+  // Red team 6 Dec: only our own script may run on the page, and it may only talk to Supabase.
+  const csp=res.headers['Content-Security-Policy'];
+  assert.match(csp,/script-src 'self'(;|$)/);assert.match(csp,/default-src 'none'/);assert.match(csp,/connect-src https:\/\/xnxmumbvgtmlpenutlii\.supabase\.co(;|$)/);
+  assert.match(csp,/base-uri 'none'/);assert.match(csp,/frame-ancestors 'self'/);assert.doesNotMatch(csp,/unsafe-eval|script-src[^;]*unsafe-inline/);
   res=response();await event({method:'POST',query:{t:TOKEN}},res);assert.equal(res.code,405);
 });
 
@@ -84,6 +88,9 @@ test('the Worker answers /e/<64 hex> with the event page',async t=>{
   let r=await routes.handle(new Request('https://sotakece.com/e/'+TOKEN),{ASSETS});
   assert.equal(r.status,200);assert.match(await r.text(),/Lovo &lt;at&gt; the beach/);
   assert.match(r.headers.get('content-security-policy'),/frame-ancestors/);
+  assert.match(r.headers.get('content-security-policy'),/script-src 'self'/);
+  const siteCsp=Object.fromEntries(routes.SITE_HEADERS.map(([k,v])=>[k.toLowerCase(),v]))['content-security-policy'];
+  assert.ok(r.headers.get('content-security-policy').endsWith(siteCsp),'the invite page keeps the same frame-ancestors as the rest of the site');
   r=await routes.handle(new Request('https://sotakece.com/e/'+'a'.repeat(64)),{ASSETS});assert.equal(r.status,404);
   assert.deepEqual(calls.map(u=>u.replace(/^https:\/\/[^/]+/,'')),['/rest/v1/rpc/bv_event_guest_open','/rest/v1/rpc/bv_event_guest_open']);
 });
@@ -108,6 +115,14 @@ test('the calendar file is valid: CRLF lines, UTC times, escaped text, folded lo
   assert.match(guest.ics({...ev,ends_at:'2026-12-20T09:30:00Z'},'none'),/DTEND:20261220T093000Z/);
   assert.equal(guest.fileName('Lovo at the beach!'),'lovo-at-the-beach.ics');
   assert.equal(guest.fileName('🌺🌺'),'event.ics');
+});
+
+test('no kind of line break in a title or place can add its own calendar lines',()=>{
+  const ev={token:TOKEN,title:'Lovo\rATTENDEE:mailto:x@example.com',about:'a\r\nb\nc\rd',place:'Beach\rLOCATION:Elsewhere',starts_at:'2026-12-20T05:00:00Z',ends_at:null,host:'Ana',url:'https://sotakece.com/e/'+TOKEN};
+  const lines=guest.ics(ev,'1d').split('\r\n');
+  assert.ok(!lines.some(l=>/^(ATTENDEE|LOCATION:Elsewhere)/.test(l)),'an injected line got through');
+  assert.ok(!guest.ics(ev,'1d').replace(/\r\n/g,'').includes('\r'),'a lone CR is left in the file');
+  assert.match(guest.ics(ev,'none'),/SUMMARY:Lovo\\nATTENDEE/);
 });
 
 test('folding counts bytes, not letters, so emoji and Fijian vowels never split a line past 75 bytes',()=>{
@@ -209,6 +224,10 @@ test('the host sees guests escaped, with contact links and the reminder each cho
   const html=w.SotaPlus.guestList({link:'/e/'+TOKEN,going:1,maybe:0,no:1,guests:[
     {name:'<b>Mere</b>',email:'mere@example.com',phone:'+679 999 1234',status:'going',reminder:'1d'},
     {name:'Sai',email:null,phone:null,status:'no',reminder:'none'}]});
+  assert.doesNotMatch(html,/event-guest-remove/,'no Remove button without an id');
+  const withIds=w.SotaPlus.guestList({link:'/e/'+TOKEN,going:1,maybe:0,no:0,guests:[{id:42,name:'"><img src=x>',status:'going',reminder:'none'}]});
+  assert.match(withIds,/data-sp="event-guest-remove" data-gid="42"/);assert.doesNotMatch(withIds,/<img src=x>/);
+  assert.match(withIds,/Remove them, then make a new link/);
   assert.doesNotMatch(html,/<b>Mere<\/b>/);assert.match(html,/&lt;b&gt;Mere&lt;\/b&gt;/);
   assert.match(html,/href="mailto:mere@example.com"/);assert.match(html,/href="tel:\+6799991234"/);
   assert.match(html,/reminder 1 day before/);assert.match(html,/1 going, 0 maybe, 1 can't\. Only you see this list\./);
@@ -219,6 +238,11 @@ test('the host sees guests escaped, with contact links and the reminder each cho
   // here, check the guest page script never calls the host's list.
   assert.doesNotMatch(read('event-guest.js'),/bv_event_guests\b/);
   assert.doesNotMatch(read('api/event.js'),/bv_event_guests\b/);
+});
+
+test('a guest who is turned away by the rate limit is told plainly to try again',()=>{
+  assert.match(read('event-guest.js'),/TOO_MANY: 'Lots of people are answering right now\. Please try again in a minute\.'/);
+  assert.match(read('sota-plus.js'),/bv_event_guest_remove/);
 });
 
 test('the guest page sends no email or text: no mail or SMS service is called anywhere in it',()=>{
