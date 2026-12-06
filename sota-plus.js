@@ -20,7 +20,8 @@
     NOT_SIGNED_IN: 'Sign in first.', NOT_VISIBLE: 'Only friends can do that.', NOT_FRIENDS: 'Close friends have to be friends first.',
     EDIT_WINDOW_CLOSED: 'Edits are only possible for an hour after posting.', EDIT_LIMIT: 'Five edits is the limit for one moment.',
     ALREADY_REPOSTED: 'You already reposted this.', POLL_CLOSED: 'This poll has closed.', NOT_YOURS: 'That is not yours to change.',
-    NOT_IN_CREW: 'You are not in that Village.', EMPTY: 'Write something first.'
+    NOT_IN_CREW: 'You are not in that Village.', EMPTY: 'Write something first.',
+    NOT_HOST: 'Only the host can do that.', EVENT_CANCELLED: 'This event is cancelled.'
   };
   var UNDO_SECONDS = 8, DRAFT_KEY = 'sp-draft-moment';
 
@@ -417,6 +418,10 @@
                 ['going', 'maybe', 'no'].map(function (s) { return '<button type="button" class="btn sm ' + (e.mine === s ? '' : 'ghost') + '" data-sp="rsvp" data-status="' + s + '" ' + (e.cancelled ? 'disabled' : '') + '>' + ({ going: '✅ Going', maybe: '🤔 Maybe', no: '✖ Can\'t' })[s] + '</button>'; }).join('') +
                 '<span class="sub">' + e.going + ' going' + (e.maybe ? ', ' + e.maybe + ' maybe' : '') + '</span>' +
                 (e.is_host && !e.cancelled ? '<button type="button" class="sp-link" data-sp="event-cancel">cancel event</button>' : '') + '</div>' +
+              (e.is_host && !e.cancelled && !past ? '<div class="row wrap" style="gap:6px;margin-top:8px">' +
+                '<button type="button" class="btn sm ghost" data-sp="event-link">🔗 Invite link</button>' +
+                '<button type="button" class="btn sm ghost" data-sp="event-guests">👥 Guests</button></div>' +
+                '<div class="sp-event-guests" hidden></div>' : '') +
               (e.people && e.people.length ? '<div class="sp-people">' + e.people.map(function (p) { return '<span title="@' + esc(p.handle) + ' · ' + esc(p.status) + '">' + esc(p.avatar_emoji || '🌺') + '</span>'; }).join('') + '</div>' : '') +
             '</div></div>';
         }).join('') : '<div class="empty"><em>📅</em>' + (past ? 'No past events.' : 'Nothing coming up. Host something.') + '</div>') + '</div></div>' +
@@ -430,8 +435,41 @@
           '<label class="sp-seg"><span>Who</span><select name="audience"><option value="friends">All friends</option><option value="close">🟢 Close friends</option>' +
             crews.map(function (c) { return '<option value="crew:' + c.id + '">🪸 ' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
           '<div class="row"><div class="spacer"></div><button class="btn sm" type="submit">Create</button></div></form>' +
-        '<div class="sub" style="margin-top:10px">Friends see it, say yes, maybe or no. No public events, no promoted events.</div></div>' +
+        '<div class="sub" style="margin-top:10px">Friends see it, say yes, maybe or no. No public events, no promoted events. ' +
+          'Want people who are not on Sota Kece? Tap 🔗 Invite link on your event: they can answer without an account, and only you see their names and details.</div></div>' +
       '</div>');
+  }
+
+  // The host's list of people who answered through the invite link (bv_event_guests). Names, email and
+  // phone are only ever shown here, to the host.
+  var GUEST_STATUS = { going: '✅ Going', maybe: '🤔 Maybe', no: '✖ Can\'t' };
+  var GUEST_REMIND = { none: 'no reminder', '1h': 'reminder 1 hour before', '1d': 'reminder 1 day before', '1w': 'reminder 1 week before' };
+  function guestList(g) {
+    var rows = (g && g.guests) || [];
+    return '<div class="sub" style="margin:8px 0 6px">People without an account who answered through your link: ' +
+        (Number(g && g.going) || 0) + ' going, ' + (Number(g && g.maybe) || 0) + ' maybe, ' + (Number(g && g.no) || 0) + ' can\'t. Only you see this list.' +
+        (g && g.link ? '' : ' Your link is off.') + '</div>' +
+      (rows.length ? rows.map(function (x) {
+        var contact = [x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '', x.phone ? '<a href="tel:' + esc(String(x.phone).replace(/[^0-9+]/g, '')) + '">' + esc(x.phone) + '</a>' : ''].filter(Boolean).join(' · ');
+        return '<div class="sp-guest"><b>' + esc(x.name) + '</b> <span class="sub">' + (GUEST_STATUS[x.status] || '') + ' · ' + esc(GUEST_REMIND[x.reminder] || '') + '</span>' +
+          (contact ? '<div class="handle">' + contact + '</div>' : '') + '</div>';
+      }).join('') : '<div class="sub">Nobody has answered through the link yet.</div>') +
+      (g && g.link ? '<div class="row wrap" style="gap:6px;margin-top:8px"><button type="button" class="sp-link" data-sp="event-link-new">make a new link (the old one stops working)</button>' +
+        '<button type="button" class="sp-link" data-sp="event-link-off">turn the link off</button></div>' : '');
+  }
+  async function showGuests(row) {
+    var box = row.querySelector('.sp-event-guests'); if (!box) return;
+    box.hidden = false; box.innerHTML = '<div class="sub">Loading…</div>';
+    box.innerHTML = guestList(await rpc('bv_event_guests', { p_event: Number(row.dataset.eid) }));
+  }
+  async function shareEventLink(row, fresh) {
+    var out = await rpc('bv_event_link', { p_event: Number(row.dataset.eid), p_new: !!fresh });
+    var url = location.origin + out.path, title = (row.querySelector('.name') || {}).textContent || 'My event';
+    if (window.SotaShare && typeof window.SotaShare.share === 'function') window.SotaShare.share({ url: url, title: title, text: 'You are invited: ' + title + '. Say if you can come (no account needed):' });
+    else if (navigator.clipboard) { try { await navigator.clipboard.writeText(url); } catch (_) {} }
+    toast(fresh ? 'New link made. The old link no longer works.' : 'Invite link ready. Anyone with it can answer, no account needed.');
+    var box = row.querySelector('.sp-event-guests'); if (box && !box.hidden) await showGuests(row);
+    return url;
   }
 
   async function open(view) {
@@ -629,6 +667,10 @@
         return render();
       }
       if (act === 'rsvp') { await rpc('bv_event_rsvp', { p_event: Number(closest(t, '.sp-event').dataset.eid), p_status: t.dataset.status }); return viewEvents(false); }
+      if (act === 'event-link') return shareEventLink(closest(t, '.sp-event'), false);
+      if (act === 'event-link-new') { if (!confirm('Make a new link? People who have the old link will not be able to open it.')) return; return shareEventLink(closest(t, '.sp-event'), true); }
+      if (act === 'event-link-off') { if (!confirm('Turn the invite link off? Answers already given stay.')) return; var er = closest(t, '.sp-event'); await rpc('bv_event_link_off', { p_event: Number(er.dataset.eid) }); toast('Link turned off.'); return showGuests(er); }
+      if (act === 'event-guests') { var gr = closest(t, '.sp-event'), gb = gr.querySelector('.sp-event-guests'); if (gb && !gb.hidden) { gb.hidden = true; return; } return showGuests(gr); }
       if (act === 'event-cancel') { if (!confirm('Cancel this event for everyone?')) return; await rpc('bv_event_cancel', { p_event: Number(closest(t, '.sp-event').dataset.eid) }); return viewEvents(false); }
     } catch (e) { toast(say(e)); }
   }
@@ -673,6 +715,6 @@
   }
 
   window.SotaPlus = { init: init, inviteRpc: function (n, a) { if (!client) return Promise.reject(new Error('not ready')); return rpc(n, a); }, me: function () { return S && S.me; }, feed: feed, momentCard: momentCard, bar: bar, composerExtras: composerExtras, wireComposer: wireComposer, post: post,
-    strip: strip, mountStrip: mountStrip, sidePanel: sidePanel, open: open, pollUnread: pollUnread, actLine: actLine, roomExtras: roomExtras, highlights: highlights, REACTIONS: REACTIONS,
+    strip: strip, mountStrip: mountStrip, guestList: guestList, sidePanel: sidePanel, open: open, pollUnread: pollUnread, actLine: actLine, roomExtras: roomExtras, highlights: highlights, REACTIONS: REACTIONS,
     koroRead: koroRead, koroHeader: koroHeader, koroMessages: koroMessages, koroReplyBar: koroReplyBar, koroReplyId: koroReplyId, koroReplyClear: koroReplyClear, feedCompat: feedCompat, koroReadCompat: koroReadCompat, koroComposerNote: koroComposerNote };
 })();

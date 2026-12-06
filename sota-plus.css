@@ -74,6 +74,9 @@
 .sp-event-date{flex:0 0 52px;text-align:center;border-radius:12px;background:rgba(135,206,235,.35);padding:8px 0;line-height:1.1}
 .sp-event-date b{display:block;font-size:20px}
 .sp-event-date small{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.sp-event-guests{margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(135,206,235,.12)}
+.sp-guest{padding:6px 0;border-top:1px solid rgba(0,0,0,.06);overflow-wrap:anywhere}
+.sp-guest:first-of-type{border-top:0}
 .sp-people{margin-top:6px;font-size:18px;letter-spacing:-2px}
 .sp-highlights{margin-top:12px}
 .sp-highlight{flex:0 0 120px;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;font-size:12px}
