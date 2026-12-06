@@ -12,11 +12,11 @@
   var SAY = {
     NAME_NEEDED: 'Please write your name.', BAD_STATUS: 'Choose going, maybe or can\'t.', BAD_EMAIL: 'That email does not look right.',
     BAD_PHONE: 'Phone numbers can only have digits, spaces, brackets, dashes and a + at the start.', BAD_REMINDER: 'Pick a reminder from the list.',
-    EVENT_CLOSED: 'This event is closed for answers.', EVENT_FULL: 'This event has as many answers as it can take.', NOT_FOUND: 'This link has been turned off by the host.'
+    EVENT_CLOSED: 'This event is closed for answers.', EVENT_FULL: 'This event has as many answers as it can take.', TOO_MANY: 'Lots of people are answering right now. Please try again in a minute.', NOT_FOUND: 'This link has been turned off by the host.'
   };
 
   /* ---------------------------------------------------------------- calendar file (RFC 5545) */
-  function icsText(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsText(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n'); }
   function icsTime(d) { return new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
   function utf8Len(ch) { var c = ch.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
   // Lines longer than 75 bytes are folded: CRLF then a space.

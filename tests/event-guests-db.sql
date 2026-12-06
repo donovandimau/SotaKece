@@ -95,6 +95,56 @@ RESET ROLE;
 SELECT pg_temp.ok((SELECT count(*) FROM bulavata.event_rsvps WHERE event_id=1)=1,'guests never become member RSVP rows');
 SELECT pg_temp.ok((SELECT count(*) FROM bulavata.event_guests WHERE key_hash IN (SELECT value FROM pg_temp.keep))=0,'only a hash of each key is stored, never the key');
 
+-- Red team, 6 Dec 2026 (20261206150000_sota_event_guests_hardening.sql): the host removes junk answers,
+-- new answers are limited to 20 a minute, and the 500 cap counts the current link only.
+-- Run inside a savepoint so the rest of this suite sees the same four guests.
+SAVEPOINT hardening;
+SET ROLE authenticated; SELECT pg_temp.as_member('ana');
+SELECT pg_temp.ok((SELECT bool_and((x->>'id') ~ '^[0-9]+$') FROM jsonb_array_elements(public.bv_event_guests(1)->'guests') x),'the host''s guest list carries an id for each guest');
+INSERT INTO pg_temp.keep SELECT 'tomasi_id', x->>'id' FROM jsonb_array_elements(public.bv_event_guests(1)->'guests') x WHERE x->>'name'='Tomasi';
+SELECT pg_temp.as_member('bo');
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_remove(1,(SELECT value::bigint FROM pg_temp.keep WHERE name='tomasi_id'))$$,'NOT_HOST','another member cannot remove Ana''s guests');
+SELECT pg_temp.as_member('');
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_remove(1,(SELECT value::bigint FROM pg_temp.keep WHERE name='tomasi_id'))$$,'NOT_SIGNED_IN','signed out cannot remove guests');
+SELECT pg_temp.as_member('ana');
+SELECT pg_temp.ok(public.bv_event_guest_remove(2,(SELECT value::bigint FROM pg_temp.keep WHERE name='tomasi_id'))=false,'a guest of another event is not removed through this one');
+SELECT pg_temp.ok(public.bv_event_guest_remove(1,(SELECT value::bigint FROM pg_temp.keep WHERE name='tomasi_id'))=true,'the host removes Tomasi');
+SELECT pg_temp.ok(public.bv_event_guest_remove(1,(SELECT value::bigint FROM pg_temp.keep WHERE name='tomasi_id'))=false,'removing him again removes nothing');
+SELECT pg_temp.ok(jsonb_array_length(public.bv_event_guests(1)->'guests')=3,'three guests are left');
+RESET ROLE;
+SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',true);
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_remove(1,1)$$,'42501','anon cannot call guest remove');
+-- 3 answers so far this minute (the test runs in one moment); 17 more reach 20, the 21st is refused
+DO $$ BEGIN FOR i IN 1..17 LOOP PERFORM public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok'),'Spam '||i,'going'); END LOOP; END $$;
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok'),'Spam 18','going')$$,'TOO_MANY','more than 20 new answers in a minute are refused');
+SELECT pg_temp.ok((public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok'),'Sai','going','none',NULL,NULL,(SELECT value FROM pg_temp.keep WHERE name='sai'))->>'status')='going','changing your own answer is not limited');
+RESET ROLE;
+-- an hour later, the link already has 500 answers
+UPDATE bulavata.event_guests SET created_at = now() - interval '1 hour' WHERE event_id=1;
+INSERT INTO bulavata.event_guests (event_id, key_hash, name, status, link_token, created_at)
+  SELECT 1, encode(sha256(convert_to('junk'||i,'UTF8')),'hex'), 'Junk '||i, 'going', (SELECT value FROM pg_temp.keep WHERE name='tok'), now() - interval '1 hour'
+  FROM generate_series(1, 500 - (SELECT count(*)::int FROM bulavata.event_guests WHERE event_id=1 AND link_token=(SELECT value FROM pg_temp.keep WHERE name='tok'))) i;
+SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',true);
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok'),'Late','going')$$,'EVENT_FULL','500 answers through one link fill it');
+RESET ROLE;
+SET ROLE authenticated; SELECT pg_temp.as_member('ana');
+INSERT INTO pg_temp.keep SELECT 'tok_fresh', public.bv_event_link(1,true)->>'token';
+RESET ROLE;
+SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',true);
+SELECT pg_temp.ok((public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok_fresh'),'Real guest','going')->>'key') IS NOT NULL,'a new link has room for real guests again');
+RESET ROLE;
+-- the hard ceiling of 2000 per event still holds
+INSERT INTO bulavata.event_guests (event_id, key_hash, name, status, created_at)
+  SELECT 1, encode(sha256(convert_to('old'||i,'UTF8')),'hex'), 'Old '||i, 'no', now() - interval '1 hour'
+  FROM generate_series(1, 2000 - (SELECT count(*)::int FROM bulavata.event_guests WHERE event_id=1)) i;
+SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',true);
+SELECT pg_temp.fails($$SELECT public.bv_event_guest_rsvp((SELECT value FROM pg_temp.keep WHERE name='tok_fresh'),'One more','going')$$,'EVENT_FULL','an event never holds more than 2000 guest answers');
+RESET ROLE;
+ROLLBACK TO SAVEPOINT hardening;
+RESET ROLE;
+DELETE FROM pg_temp.keep WHERE name IN ('tomasi_id','tok_fresh');
+
+
 -- Mere removes her answer and details
 SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',true);
 SELECT pg_temp.ok(public.bv_event_guest_forget((SELECT value FROM pg_temp.keep WHERE name='tok'),(SELECT value FROM pg_temp.keep WHERE name='mere'))=true,'Mere removes her answer with her key');

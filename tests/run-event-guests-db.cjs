@@ -61,6 +61,7 @@ const checks=results=>results.flatMap(r=>r.rows||[]).flatMap(row=>Object.values(
  try {
   await db.exec(fixture);
   await db.exec(read('supabase/migrations/20261206120000_sota_event_guests.sql'));
+await db.exec(read('supabase/migrations/20261206150000_sota_event_guests_hardening.sql'));
   const out=checks(await db.exec(read('tests/event-guests-db.sql')));
   for(const c of out)process.stdout.write(c+'\n');
   assert.ok(out.length>=30&&out.includes('PASS suite completed'),'Expected the full event guests SQL suite to execute');
