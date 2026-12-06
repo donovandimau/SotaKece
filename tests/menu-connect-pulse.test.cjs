@@ -9,7 +9,7 @@ test('Pulse loads in menu mode before the shared loader, and the header menu has
   const html = read('index.html');
   assert.match(html, /<script src="https:\/\/pulse\.dimau-fintech\.com\/embed\.js" data-menu="true" defer><\/script>/);
   assert.ok(html.indexOf('pulse.dimau-fintech.com/embed.js" data-menu') < html.indexOf('dimau-consistency.js"'), 'direct Pulse tag first');
-  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ''), /<script[^>]*dimau-connect\.js/, 'Connect is not loaded');
+  assert.doesNotMatch(html, /<script[^>]*dimau-connect\.js/, 'Connect is not loaded');
   assert.match(read('sota-experience.js'), /<button type="button" class="sx-menu-pulse" data-dimau-pulse>/);
   assert.match(html, /@data-dimau-pulse /, 'member header word list knows the new attribute');
   assert.match(read('sota-premium-shell.css'), /\[data-dimau-pulse\]\[data-alerts\]::after\{content:attr\(data-alerts\)/);
