@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const routes=require('../cloudflare/site-routes.cjs');
 const listen=require('../api/listen.js');
 // The short-link patterns vercel.json "routes" had until 22 Nov 2026; the Worker must keep exactly these.
-const SHORT_LINKS=['/s/([0-9a-fA-F-]{36})/([0-9a-f]{32})/?','/t/([a-z0-9-]{1,80})/?','/p/([0-9]{1,18})/([a-fA-F0-9]{32})/?','/i/([a-fA-F0-9]{32})/?'];
+const SHORT_LINKS=['/s/([0-9a-fA-F-]{36})/([0-9a-f]{32})/?','/t/([a-z0-9-]{1,80})/?','/p/([0-9]{1,18})/([a-fA-F0-9]{32})/?','/i/([a-fA-F0-9]{32})/?','/e/([a-fA-F0-9]{64})/?'];
 
 const ASSETS={fetch:async req=>{const r=req instanceof Request?req:new Request(req);ASSETS.last=new URL(r.url).pathname;return new Response('static '+ASSETS.last);}};
 const env=(extra={})=>({ASSETS,...extra});
@@ -36,8 +36,9 @@ test('paths are matched like Vercel did, and nothing else is caught',()=>{
   assert.deepEqual(routes.match('/t/abc/').query,{track:'abc'});
   assert.deepEqual(routes.match('/p/42/'+'A'.repeat(32)).query,{post:'42',t:'A'.repeat(32)});
   assert.deepEqual(routes.match('/i/'+'b'.repeat(32)).query,{t:'b'.repeat(32)});
+  assert.deepEqual(routes.match('/e/'+'d'.repeat(64)).query,{t:'d'.repeat(64)});
   assert.deepEqual(routes.match(`/s/${SERE}/${'c'.repeat(32)}`).query,{sere:SERE,k:'c'.repeat(32)});
-  for(const p of ['/','/t/Bad_Id','/i/short','/p/x/'+'a'.repeat(32),'/s/'+SERE,'/sere/','/t/a/b','/api/listen'])assert.equal(routes.match(p),null,p);
+  for(const p of ['/','/t/Bad_Id','/i/short','/e/'+'d'.repeat(32),'/e/'+'d'.repeat(65),'/p/x/'+'a'.repeat(32),'/s/'+SERE,'/sere/','/t/a/b','/api/listen'])assert.equal(routes.match(p),null,p);
 });
 
 test('wrangler.jsonc sends exactly these paths to the Worker first',()=>{
@@ -45,7 +46,7 @@ test('wrangler.jsonc sends exactly these paths to the Worker first',()=>{
   assert.equal(cfg.main,'cloudflare/site-worker.js');
   assert.deepEqual(cfg.compatibility_flags,['nodejs_compat']);
   assert.equal(cfg.assets.binding,'ASSETS');
-  assert.deepEqual(cfg.assets.run_worker_first,['/','/s/*','/t/*','/p/*','/i/*','/api/*']);
+  assert.deepEqual(cfg.assets.run_worker_first,['/','/s/*','/t/*','/p/*','/i/*','/e/*','/api/*']);
 });
 
 test('sere.sotakece.com/ opens the Sere app; sotakece.com/ and other sere paths stay as they are',async()=>{

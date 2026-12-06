@@ -7,9 +7,10 @@
 //   /t/<track id>               -> api/listen.js  (one Island Mix song)
 //   /p/<post id>/<token>        -> api/share.js   (a shared Talanoa Wall post)
 //   /i/<token>                  -> api/invite.js  (an invite)
+//   /e/<token>                  -> api/event.js   (an event invite link: guests answer without an account, 6 Dec 2026)
 //
 // The same handler files Vercel ran are used here, unchanged, through a small (req, res) adapter.
-// /t/, /p/ and /i/ need nothing secret. /s/ needs SOTA_SERVER_SECRET (the key for the sota-server edge
+// /t/, /p/, /i/ and /e/ need nothing secret. /s/ needs SOTA_SERVER_SECRET (the key for the sota-server edge
 // function, which reads the sere with the service key) and SERE_SECRET, both set on the Worker. If either is
 // missing, /s/ answers a "try again" page (503); Vercel is retired, so there is nowhere to pass it to.
 // Everything else goes to the static files. /api/* is handled before this file is reached, in
@@ -17,6 +18,7 @@
 const listen = require('../api/listen.js');
 const share = require('../api/share.js');
 const invite = require('../api/invite.js');
+const event = require('../api/event.js');
 const routesConfig = require('./routes.json');
 
 const SERE_HOST = 'sere.sotakece.com';
@@ -27,6 +29,7 @@ const ROUTES = [
   { re: /^\/t\/([a-z0-9-]{1,80})\/?$/, handler: listen, query: (m) => ({ track: m[1] }) },
   { re: /^\/p\/([0-9]{1,18})\/([a-fA-F0-9]{32})\/?$/, handler: share, query: (m) => ({ post: m[1], t: m[2] }) },
   { re: /^\/i\/([a-fA-F0-9]{32})\/?$/, handler: invite, query: (m) => ({ t: m[1] }) },
+  { re: /^\/e\/([a-fA-F0-9]{64})\/?$/, handler: event, query: (m) => ({ t: m[1] }) },
 ];
 const SERE_SECRETS = ['SOTA_SERVER_SECRET', 'SERE_SECRET'];
 
