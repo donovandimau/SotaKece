@@ -1,3 +1,6 @@
+## 2026-12-06 — Pulse button for signed-out guests (Claude, Ops task 2320)
+- In review. Follow-up to PR 611: guests see the guest bar (Share, Sign in), which has no menu, so once the floating pill hid they had no way to open Pulse (checked live). The guest bar (sota-experience.js and the first-paint copy in index.html) now has a Pulse button styled like Share (icon only on phones, 44px). sota-experience.js `?v=20261206-menu-2`.
+
 ## 2026-12-06 — Pulse alerts in the header menu, nothing floats (Claude, Ops task 2289)
 - In review. Owner ask 6 Dec 2026 (fleet sweep): "move all connect and pulse alert buttons into the app menu". Sota Kece loads Pulse (through the shared volau loader) but not Connect. The header menu (sota-experience.js `headerBar`, after "Share Sota Kece") gets "Pulse alerts" (`data-dimau-pulse`); Pulse now loads from a direct `embed.js` tag with `data-menu="true"` in the js-later block before the loader, so no floating pill. Red count on the item (sota-premium-shell.css, bundle rebuilt). `@data-dimau-pulse` added to the member paint word list. sota-experience.js `?v=20261206-menu-1` (service worker cache name left as is: tests tie it to the page release). Test: tests/menu-connect-pulse.test.cjs.
 
