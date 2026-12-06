@@ -96,7 +96,18 @@
             localStorage.setItem('dimau.versionSent', day);
             caches.keys().then(keys => {
               const sw = keys.map(k => k.replace(/https?:\/\/[^/]+\/?/g, '')).sort().join(' ').slice(0, 200);
-              t('app_version', { sw: sw, installed: matchMedia('(display-mode: standalone)').matches ? 1 : 0, kit: '2026-12-05' });
+              // Ask the running service worker for its own version (answered by its GET_VERSION handler);
+              // older service workers don't answer, so send what we have after 2 seconds.
+              let sent = false;
+              const send = v => { if (sent) return; sent = true; t('app_version', { sw: sw, v: v || '', installed: matchMedia('(display-mode: standalone)').matches ? 1 : 0, kit: '2026-12-06' }); };
+              try {
+                const ch = new MessageChannel();
+                // Long names (Fijian Bible's is ~870 characters) become start~checksum~end, so any change still shows.
+                const short = s => { if (s.length <= 80) return s; let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return s.slice(0, 40) + '~' + h.toString(36) + '~' + s.slice(-30); };
+                ch.port1.onmessage = e => send(e.data && e.data.version ? short(String(e.data.version)) : '');
+                navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
+                setTimeout(() => send(''), 2000);
+              } catch (e) { send(''); }
             }).catch(() => {});
           }
         } catch (e) { void e; }
