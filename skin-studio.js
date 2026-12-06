@@ -63,15 +63,19 @@
     return `<div class="bv-guest-wave" aria-hidden="true">${guestPeaks.map(peak=>`<i style="height:${peak}%"></i>`).join('')}</div>`;
   }
   function guestRoomControls(settings) {
-    return `<label class="bv-guest-theme">Room theme <select data-guest-theme>${skins.presets.map(p=>`<option value="${esc(p.id)}" ${p.id===settings.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+    return `<label class="bv-guest-theme">Room theme <select data-guest-theme>${skins.presets.map(p=>`<option value="${esc(p.id)}" ${p.id===settings.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><p class="bv-guest-theme-note" data-guest-theme-note role="status">${homeSkinChosen?'Your room will start with this theme when you join.':'Try a theme. Your room starts with the one you pick.'}</p>
       <nav class="bv-guest-jumps" aria-label="Sema’s room sections">${[['wall','Talanoa'],['mates','Tanoa 8'],['soundtrack','Groove']].map(([target,label])=>`<button type="button" data-guest-jump="${target}">${label}</button>`).join('')}<button type="button" data-sx-auth="up">Join free</button></nav>`;
   }
   function bindGuestRoom(host) {
     const room=host?.querySelector('[data-guest-demo]');
     if (!room) return;
     const theme=room.querySelector('[data-guest-theme]');
+    const note=room.querySelector('[data-guest-theme-note]');
     theme.addEventListener('change',()=>{
-      const settings=skins.normalize({id:theme.value});
+      // Keep the guest's pick on this phone: sign-up (initialSkin in index.html) starts their room with it.
+      const settings=remix(picked(),theme.value);
+      try{localStorage.setItem('bv-picked-skin',JSON.stringify(settings));homeSkinChosen=true;if(note)note.textContent='Saved. Your room will start with this theme when you join.';}
+      catch(_){if(note)note.textContent='This browser could not keep your choice. You can pick it again after joining.';}
       const preset=skins.presets.find(p=>p.id===settings.id);
       room.style.cssText=skins.inline(settings);
       room.dataset.look=preset.look;

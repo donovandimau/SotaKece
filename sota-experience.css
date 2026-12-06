@@ -617,6 +617,11 @@ body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; 
 }
 .bv-guest-theme, .bv-guest-jumps { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
 .bv-guest-theme select { max-width:100%; min-width:0; }
+.bv-guest-theme-note { margin:0; padding:0 12px 6px; font-size:.85rem; line-height:1.35; }
+/* Wider page text rules turn these cream; use the room's own ink so they read on every theme. */
+[data-guest-demo] .bv-guest-theme, [data-guest-demo] .bv-guest-theme-note { color:var(--bv-ink)!important; }
+/* The picker and jump buttons sit on light grey: keep their words dark on dark themes too. */
+[data-guest-demo] .bv-guest-theme select, [data-guest-demo] .bv-guest-jumps button { color:#173e4b!important; }
 [data-guest-demo] :is(button,select) { min-height:44px; }
 .bv-guest-circle { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .bv-guest-circle li { display:grid; justify-items:center; align-content:start; text-align:center; }
