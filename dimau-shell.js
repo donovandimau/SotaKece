@@ -257,10 +257,10 @@ function nextExitFarewell() {
   try {
     const saved = localStorage.getItem(key);
     if (saved !== null && /^\d+$/.test(saved)) departureIndex = Number(saved);
-  } catch {}
+  } catch (_err) {}
   const index = departureIndex % messages.length;
   departureIndex = (index + 1) % messages.length;
-  try { localStorage.setItem(key, String(departureIndex)); } catch {}
+  try { localStorage.setItem(key, String(departureIndex)); } catch (_err) {}
   return messages[index];
 }
 
