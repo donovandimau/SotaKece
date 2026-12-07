@@ -17,3 +17,16 @@ test('Pulse loads in menu mode before the shared loader, and the header menu has
   assert.match(html, /class="sx-header-share sx-guest-pulse" data-dimau-pulse/);
   assert.match(read('sota-premium-shell.css'), /\[data-dimau-pulse\]\[data-alerts\]::after\{content:attr\(data-alerts\)/);
 });
+
+test('Signed-out guest Pulse button shows the red count as a corner badge that keeps the 44px size', () => {
+  const css = read('sota-experience.css');
+  assert.match(css, /\.sx-guest-bar \.sx-guest-pulse \{ position: relative; \}/);
+  const rule = css.match(/\.sx-guest-bar \.sx-guest-pulse\[data-alerts\]::after \{([^}]*)\}/);
+  assert.ok(rule, 'badge rule exists');
+  assert.match(rule[1], /position: absolute;/, 'badge is out of the flow so the button does not grow');
+  assert.match(rule[1], /pointer-events: none;/);
+  // Empty or zero counts never show a badge.
+  assert.match(css, /\.sx-guest-pulse\[data-alerts="0"\]::after/);
+  // The built bundle carries it (index.html loads the bundle, not the source file).
+  assert.match(read('sota-styles.css'), /\.sx-guest-pulse\[data-alerts\]::after/);
+});

@@ -1,3 +1,6 @@
+## 2026-12-07 — Red alert count on the guest Pulse button (Claude, Ops task 2357)
+- In review. Owner yes 7 Dec 2026. The signed-out guest bar's Pulse button (PR 612) now shows the same red `data-alerts` count as the signed-in menu item, as an 18px badge on its top-right corner (absolute, so the 44px button keeps its size; hidden when Pulse removes `data-alerts`, or for an empty/0 value). sota-experience.css `?v=20261207-guest-pulse-badge`, bundle rebuilt, release/sw cache `v234-guest-pulse-badge`. Test: tests/menu-connect-pulse.test.cjs.
+
 ## 2026-12-06 — Pulse button for signed-out guests (Claude, Ops task 2320)
 - In review. Follow-up to PR 611: guests see the guest bar (Share, Sign in), which has no menu, so once the floating pill hid they had no way to open Pulse (checked live). The guest bar (sota-experience.js and the first-paint copy in index.html) now has a Pulse button styled like Share (icon only on phones, 44px). sota-experience.js `?v=20261206-menu-2`.
 

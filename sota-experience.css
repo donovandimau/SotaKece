@@ -591,6 +591,10 @@ body.sx-guest #app.sx-app:has(.sx-guest-bar) { padding: 0 !important; }
 .sx-guest-bar .sx-header-share { gap: 6px; height: 44px; padding: 0 14px; white-space: nowrap; }
 .sx-guest-bar .sx-header-share svg { flex: none; }
 @media (max-width: 767.98px) { .sx-guest-bar .sx-header-share { width: 44px; padding: 0; justify-content: center; } .sx-guest-bar .sx-share-label { display: none; } }
+/* Guest Pulse button (7 Dec 2026): red alert count as a small badge on the corner, taken out of the flow so the 44px button keeps its size. Hidden when Pulse removes data-alerts. */
+.sx-guest-bar .sx-guest-pulse { position: relative; }
+.sx-guest-bar .sx-guest-pulse[data-alerts]::after { position: absolute; top: -6px; right: -6px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; box-shadow: 0 0 0 2px #102828; pointer-events: none; }
+.sx-guest-bar .sx-guest-pulse[data-alerts=""]::after, .sx-guest-bar .sx-guest-pulse[data-alerts="0"]::after { content: none; display: none; }
 body.sx-guest #app.sx-app .sx-content { max-width: 1220px; margin-inline: auto; }
 body.sx-guest .sx-hero-room .sx-room-track { padding: 16px; background: #301d31; color: #fff4ea; border-radius: 12px; }
 body.sx-guest .sx-hero-room .sx-room-track h3 { color: #fff4ea; font-size: 19px; margin: 8px 0 4px; }
