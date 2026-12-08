@@ -678,7 +678,7 @@ img.bv-theme-thumb[width="50"] { aspect-ratio:16/9; }
 [data-guest-demo] .bv-guest-circle button[data-state="waved"] small { font-weight:700; }
 .bv-guest-circle-status { min-height:1.3em; margin:8px 0 0; font-size:.85rem; }
 /* Page text rules turn small words cream; inside the example room use the theme's own checked colours. */
-[data-guest-demo] :is(.bv-mini-card h3 small,.bv-guest-circle small) { color:var(--bv-muted,var(--bv-ink))!important; }
+[data-guest-demo] :is(.bv-mini-card h3 small,.bv-guest-circle small,.bv-room-handle,.bv-room-bio) { color:var(--bv-muted,var(--bv-ink))!important; }
 [data-guest-demo] :is(.bv-guest-circle b,.bv-guest-circle-status,.bv-photo-note b,.bv-photo-note p) { color:var(--bv-ink)!important; }
 [data-guest-demo] .bv-theme-all { text-transform:none; letter-spacing:normal; font-weight:400; }
 [data-guest-demo] .bv-uro { margin-top:6px; border:0; border-radius:999px; padding:0 14px; font:inherit; font-weight:700; background:#fde7ee; color:#9b1d48!important; cursor:pointer; }
