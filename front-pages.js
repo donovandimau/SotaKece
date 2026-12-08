@@ -1,6 +1,9 @@
 /* Visual front gallery and detail pages. Existing views, players and drafts keep their DOM owners. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.SotaFrontPages=api;})(typeof globalThis==='object'?globalThis:this,function(root){
   'use strict';
+  // Analytics scripts patch history.pushState and can throw after the URL has changed (seen live 4 Dec 2026:
+  // Cloudflare Insights sendBeacon SecurityError). Navigation must carry on regardless.
+  function safePush(url,state=null){try{root.history.pushState(state,'',url);}catch(_){}}
   const pages={home:{name:'Home'},music:{name:'Music',title:'Your music. Your way.',note:'Choose a song, switch the visuals or bring your own soundtrack.'},world:{name:'3D connections',title:'Your world, connected.',note:'Explore the live map. Add the people, pets and living things that belong in your world.'},connect:{name:'Connect',title:'Bring your people together.',note:'Create your account, invite your people or find someone you already know.'},talanoa:{name:'Talanoa',title:'Pull up a seat.',note:'A circle brings people together for conversation. Explore the Talanoa Circle, then create or join your own with an invitation.'},skins:{name:'Skins',title:'A space that feels like you.',note:'Explore your school, vanua, music and memories. Choose a collection to preview and personalise your room.'},profile:{name:'Your space',title:'Make this space your own.',note:'Choose Edit photos to add your profile photo and banner. Make this example space your own.'}};
   const aliases={'bv-music':'music','sota-music-home':'music','sota-connections':'world','bv-circle':'talanoa','bv-your-room':'skins'};
   let current=null;
@@ -73,7 +76,7 @@
     }
     session.navigate=(view,options={})=>{
       if(!valid()||!Object.prototype.hasOwnProperty.call(pages,view))return false;
-      if(root.location.hash!=='#'+view)root.history.pushState(null,'',root.location.pathname+root.location.search+'#'+view);
+      if(root.location.hash!=='#'+view)safePush(root.location.pathname+root.location.search+'#'+view);
       return show(view,{focus:options.focus!==false,scroll:true});
     };
     listen(app,'click',event=>{
