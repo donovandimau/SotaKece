@@ -87,13 +87,31 @@
     if(guestTopPicks().some(p=>p.id===id))return 'top';
     return guestThemeGroups.find(g=>g.id!=='top'&&guestThemesIn(g.id).some(p=>p.id===id))?.id||'top';
   }
+  // Tiny whole-photo previews (72 px tall, about 2 KB each) made from each theme's cover thumbnail.
+  // Only the open tab's buttons exist, so only those photos load.
+  const guestWideThumbs = new Set(['afterglow','memory-love','occasion-anniversary','occasion-faith-birth','sunset']);
+  function guestThemePill(p,selected) {
+    const width=guestWideThumbs.has(p.id)?50:42;
+    return `<button type="button" class="bv-theme-pill" data-guest-theme-pick="${esc(p.id)}" aria-pressed="${p.id===selected}"><img class="bv-theme-thumb" src="/assets/skins/mini-20261208/${esc(p.id)}.webp" width="${width}" height="28" alt="" loading="lazy" decoding="async" style="background:${esc(p.accent||'#1d8a83')}">${esc(p.name)}</button>`;
+  }
   function guestThemePills(groupId,selected) {
-    return guestThemesIn(groupId).map(p=>`<button type="button" class="bv-theme-pill" data-guest-theme-pick="${esc(p.id)}" aria-pressed="${p.id===selected}"><span class="bv-theme-swatch" aria-hidden="true" style="background:${esc(p.accent||'#1d8a83')};box-shadow:inset 0 0 0 4px ${esc(p.bg||'#fff')}"></span>${esc(p.name)}</button>`).join('');
+    return guestThemesIn(groupId).map(p=>guestThemePill(p,selected)).join('');
+  }
+  function guestSearchPills(query,selected) {
+    const plain=value=>String(value||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    const needle=plain(query.trim());
+    // Best first: a name that is the word typed, then a name with a word starting with it, then any other match.
+    const rank=p=>{const names=[p.name,p.identityLabel,p.regionalTitle].map(plain);
+      return names.some(n=>n===needle||n.replace(/^(province|school)[:\s-]*/,'')===needle)?0:names.some(n=>n.split(/[^a-z0-9]+/).includes(needle))?1:names.some(n=>n.split(/[^a-z0-9]+/).some(w=>w.startsWith(needle)))?2:3;};
+    const found=(discovery?discovery.matching(skins.presets,'All',query):skins.presets.filter(p=>plain(p.name).includes(needle)))
+      .map((p,i)=>({p,i,r:rank(p)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.p);
+    return found.length?found.map(p=>guestThemePill(p,selected)).join(''):`<p class="bv-theme-none">No theme matches “${esc(query)}”. Try a school, province, place or song.</p>`;
   }
   function guestThemePicker(settings) {
     const open=guestGroupOf(settings.id);
     return `<div class="bv-guest-theme" role="group" aria-labelledby="bv-guest-theme-title">
       <div class="bv-theme-head"><b id="bv-guest-theme-title">Room theme</b><span data-guest-theme-name>${esc(skins.presets.find(p=>p.id===settings.id)?.name||'')}</span></div>
+      <label class="bv-theme-search"><input type="search" aria-label="Find a theme" data-guest-theme-search placeholder="Find your school, province or song" autocomplete="off" enterkeyhint="search" maxlength="40"></label>
       <div class="bv-theme-tabs" role="tablist" aria-label="Theme groups">${guestThemeGroups.map(g=>`<button type="button" role="tab" id="bv-theme-tab-${g.id}" data-guest-theme-group="${g.id}" aria-selected="${g.id===open}" aria-controls="bv-theme-pills" tabindex="${g.id===open?0:-1}">${esc(g.name)}</button>`).join('')}</div>
       <div class="bv-theme-pills" id="bv-theme-pills" role="tabpanel" aria-labelledby="bv-theme-tab-${open}" data-guest-theme-pills>${guestThemePills(open,settings.id)}</div>
       <label class="bv-theme-all">Or choose from all ${skins.presets.length} <select data-guest-theme>${skins.presets.map(p=>`<option value="${esc(p.id)}" ${p.id===settings.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
@@ -127,8 +145,32 @@
       pills.scrollLeft=0;
       if(focus)tab.focus();
     }
+    const search=room.querySelector('[data-guest-theme-search]');
+    let searchTimer=0;
+    function runSearch() {
+      const query=search.value.trim();
+      if(query.length<2){
+        if(pills.dataset.searching){delete pills.dataset.searching;openGroup(tabs.find(t=>t.getAttribute('aria-selected')==='true')||tabs[0],false);}
+        return;
+      }
+      pills.dataset.searching='1';
+      pills.removeAttribute('aria-labelledby');
+      pills.setAttribute('aria-label','Themes matching '+query);
+      pills.innerHTML=guestSearchPills(query,theme.value);
+      pills.scrollLeft=0;
+    }
+    search?.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,150);});
+    search?.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+    // A missing photo falls back to the theme's own colour instead of a broken image.
+    pills.addEventListener('error',event=>{
+      const img=event.target;
+      if(!img.matches?.('img.bv-theme-thumb'))return;
+      const swatch=document.createElement('span');
+      swatch.className='bv-theme-thumb';swatch.setAttribute('aria-hidden','true');swatch.style.background=img.style.background;
+      img.replaceWith(swatch);
+    },true);
     tabs.forEach((tab,index)=>{
-      tab.addEventListener('click',()=>openGroup(tab,false));
+      tab.addEventListener('click',()=>{if(search)search.value='';delete pills.dataset.searching;pills.removeAttribute('aria-label');openGroup(tab,false);});
       tab.addEventListener('keydown',event=>{
         const step={ArrowRight:1,ArrowLeft:-1}[event.key];
         if(!step)return;
@@ -172,10 +214,31 @@
         button.setAttribute('aria-pressed',String(pressed));
         button.textContent=(pressed?'♥':'♡')+' Uro · '+count;
         button.classList.remove('bv-uro-pop');
-        if(pressed){void button.offsetWidth;button.classList.add('bv-uro-pop');}
+        if(pressed){void button.offsetWidth;button.classList.add('bv-uro-pop');offerJoin(button,'You gave Uro to '+button.closest('.bv-photo-note')?.querySelector('b')?.textContent+'.','Your mates can give Uro to your notes too.');}
       });
     }
-    bindGuestCircle(room);
+    // After the first wave or Uro, invite the guest once to start their own room in the theme they picked.
+    let joinOffered=false;
+    try{joinOffered=sessionStorage.getItem('bv-guest-join-closed')==='1';}catch(_){}
+    function offerJoin(from,lead,line) {
+      if(joinOffered)return;
+      const card=from.closest('.bv-mini-card');
+      if(!card)return;
+      joinOffered=true;
+      const chosen=skins.presets.find(p=>p.id===theme.value);
+      const look=chosen&&themeLabel(chosen);
+      const box=document.createElement('div');
+      box.className='bv-guest-join';
+      box.setAttribute('role','status');
+      box.innerHTML=`<p><b>${esc(lead)}</b> ${esc(line)}${look?` Your room starts in ${esc(look)}.`:''}</p><div><button type="button" data-sx-auth="up">Join free</button><button type="button" data-guest-join-close>Not now</button></div>`;
+      box.querySelector('[data-guest-join-close]').addEventListener('click',()=>{
+        try{sessionStorage.setItem('bv-guest-join-closed','1');}catch(_){}
+        box.remove();
+        from.focus();
+      });
+      card.append(box);
+    }
+    bindGuestCircle(room,offerJoin);
     const audio=room.querySelector('audio');
     const bars=room.querySelectorAll('.bv-guest-wave i');
     function syncWave() {
@@ -186,7 +249,7 @@
   }
   // Tanoa 8 demo: tap a mate to say bula and they wave back; while the room is on screen,
   // one mate comes or goes every few seconds so the circle feels alive. Nothing is sent anywhere.
-  function bindGuestCircle(room) {
+  function bindGuestCircle(room,offerJoin=()=>{}) {
     const circle=room.querySelector('.bv-guest-circle');
     if(!circle)return;
     const status=room.querySelector('[data-guest-circle-status]');
@@ -207,7 +270,7 @@
         waved.add(name);
         button.setAttribute('aria-pressed','true');
         if(status)status.textContent='You said bula to '+name+'.';
-        setTimeout(()=>{if(!button.isConnected)return;set(button,'waved');tally();if(status)status.textContent=name+' waved back.';},900);
+        setTimeout(()=>{if(!button.isConnected)return;set(button,'waved');tally();if(status)status.textContent=name+' waved back.';offerJoin(button,name+' waved back.','Your own Tanoa 8 is free to start.');},900);
       });
     }
     let timer=0,visible=false,io=null;

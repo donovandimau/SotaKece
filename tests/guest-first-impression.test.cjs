@@ -77,7 +77,10 @@ test('history.pushState is never called bare, so an analytics error cannot stop 
 });
 
 test('page asks for the new script and stylesheet versions', () => {
-  for (const file of ['skin-studio.js', 'sota-experience.js', 'front-pages.js', 'sota-experience.css']) {
+  for (const file of ['sota-experience.js', 'front-pages.js']) {
     assert.match(html, new RegExp('/' + file.replace('.', '\\.') + '\\?v=20261208-first-impression'), file);
+  }
+  for (const file of ['skin-studio.js', 'sota-experience.css']) {
+    assert.match(html, new RegExp('/' + file.replace('.', '\\.') + '\\?v=20261208-join-photos-search'), file);
   }
 });

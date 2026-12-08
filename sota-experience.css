@@ -648,7 +648,23 @@ body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; 
 [data-guest-demo] .bv-theme-tabs button[aria-selected="true"] { background:#173e4b; color:#fff!important; }
 [data-guest-demo] .bv-theme-pill { flex:none; scroll-snap-align:start; display:inline-flex; align-items:center; gap:8px; border:2px solid transparent; border-radius:999px; padding:0 14px 0 6px; font:inherit; font-size:.85rem; background:#fff; color:#173e4b!important; box-shadow:0 1px 3px rgba(0,0,0,.18); cursor:pointer; }
 [data-guest-demo] .bv-theme-pill[aria-pressed="true"] { border-color:#173e4b; font-weight:700; }
-.bv-theme-swatch { width:28px; height:28px; border-radius:50%; flex:none; }
+/* Whole-photo previews: the box matches the photo's own shape, so nothing is cut off. */
+.bv-theme-thumb { display:block; flex:none; width:auto; height:28px; aspect-ratio:3/2; border-radius:6px; object-fit:contain; }
+img.bv-theme-thumb[width="50"] { aspect-ratio:16/9; }
+[data-guest-demo] .bv-theme-search input { box-sizing:border-box; width:100%; min-height:44px; margin:0; padding:0 14px; border:1px solid rgba(23,62,75,.35); border-radius:999px; font:inherit; font-size:.9rem; background:#fff; color:#173e4b!important; }
+[data-guest-demo] .bv-theme-search input::placeholder { color:#5b6f76; opacity:1; }
+[data-guest-demo] .bv-theme-search input:focus-visible { outline:3px solid #ffcf83; outline-offset:2px; }
+/* While search results show, no tab looks chosen. */
+[data-guest-demo] .bv-guest-theme:has([data-searching]) .bv-theme-tabs button[aria-selected="true"] { background:#e8eeec; color:#173e4b!important; }
+[data-guest-demo] .bv-theme-none { margin:0; padding:10px 2px; font-size:.85rem; color:var(--bv-ink)!important; }
+/* One-time join invite after the first wave or Uro. */
+[data-guest-demo] .bv-guest-join { margin-top:12px; padding:12px; border-radius:14px; background:#173e4b; color:#fff!important; }
+[data-guest-demo] .bv-guest-join p { margin:0 0 10px; font-size:.9rem; line-height:1.4; color:#fff!important; }
+[data-guest-demo] .bv-guest-join b { color:#fff!important; }
+[data-guest-demo] .bv-guest-join div { display:flex; flex-wrap:wrap; gap:8px; }
+[data-guest-demo] .bv-guest-join button { border:0; border-radius:999px; padding:0 18px; font:inherit; font-weight:700; cursor:pointer; }
+[data-guest-demo] .bv-guest-join [data-sx-auth] { background:#ffcf83; color:#173e4b!important; }
+[data-guest-demo] .bv-guest-join [data-guest-join-close] { background:transparent; color:#fff!important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.6); }
 [data-guest-demo] .bv-theme-all { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:.8rem; color:var(--bv-ink)!important; }
 [data-guest-demo] .bv-theme-all select { min-width:0; max-width:100%; font-size:.85rem; color:#173e4b!important; }
 [data-guest-demo] :is(.bv-theme-tabs button,.bv-theme-pill,.bv-guest-circle button,.bv-uro):focus-visible { outline:3px solid #ffcf83; outline-offset:2px; }
@@ -663,7 +679,7 @@ body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; 
 .bv-guest-circle-status { min-height:1.3em; margin:8px 0 0; font-size:.85rem; }
 /* Page text rules turn small words cream; inside the example room use the theme's own checked colours. */
 [data-guest-demo] :is(.bv-mini-card h3 small,.bv-guest-circle small) { color:var(--bv-muted,var(--bv-ink))!important; }
-[data-guest-demo] :is(.bv-guest-circle b,.bv-guest-circle-status) { color:var(--bv-ink)!important; }
+[data-guest-demo] :is(.bv-guest-circle b,.bv-guest-circle-status,.bv-photo-note b,.bv-photo-note p) { color:var(--bv-ink)!important; }
 [data-guest-demo] .bv-theme-all { text-transform:none; letter-spacing:normal; font-weight:400; }
 [data-guest-demo] .bv-uro { margin-top:6px; border:0; border-radius:999px; padding:0 14px; font:inherit; font-weight:700; background:#fde7ee; color:#9b1d48!important; cursor:pointer; }
 [data-guest-demo] .bv-uro[aria-pressed="true"] { background:#d6336c; color:#fff!important; }
