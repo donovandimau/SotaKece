@@ -326,7 +326,7 @@ body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero {
   background: #103e40;
   padding: clamp(18px, 2.5vw, 38px) !important;
   gap: clamp(18px, 2.5vw, 38px);
-  align-items: center;
+  align-items: start; /* not centre: the example room is far taller, and centring left an empty block above the headline */
 }
 body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero::before {
   background: linear-gradient(150deg, #195255, #103e40 52%, #0c3234);
@@ -352,8 +352,27 @@ body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero::before 
 .sx-hero-copy .sx-actions { width: 100%; }
 .sx-hero-room { transform: none; }
 .sx-hero-caption { display: none; }
+/* First visit (Ops task 2465, 8 Dec 2026): headline, one clear button and the example room on the first screen.
+   Desktop: words and button first, the whole photo under them. Phone: words, button, then the room you can try at once;
+   the whole photo follows the room. */
+.sx-hero-copy .sx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.sx-hero-copy .sx-try-join {
+  min-height: 44px; padding: 8px 2px; border: 0; background: none; color: inherit; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px;
+}
+.sx-hero-copy .sx-try-join:focus-visible { outline: 3px solid #ffd447; outline-offset: 3px; border-radius: 6px; }
+.sx-hero-room { scroll-margin-top: 76px; }
+@media (min-width:761px) {
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero-social { order: 1; margin: clamp(22px, 2.4vw, 32px) 0 0; }
+  .sx-hero-copy [data-sx-try] { white-space: nowrap; }
+}
 @media (max-width:760px) {
   body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero { padding: 14px 14px 22px !important; }
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero-copy { display: contents; }
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero .sx-eyebrow { display: none; }
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero-room { order: 1; }
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero-social { order: 2; margin: 0; }
+  body.sx-guest #app.sx-app:not([data-space-palette="volcanic"]) .sx-hero-copy .sx-actions { margin: 0; }
   .sx-hero-social { border-radius: 8px; }
   .sx-hero-copy h1 { margin-block: 12px; }
 }
