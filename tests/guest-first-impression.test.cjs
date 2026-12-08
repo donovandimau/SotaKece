@@ -43,7 +43,7 @@ test('the picker uses tabs and theme buttons, keeping the full list as one small
 test('tapping a theme button goes through the same saved change as the select', () => {
   const start = js.indexOf('function bindGuestRoom(host)');
   const body = js.slice(start, js.indexOf('function bindGuestCircle(', start));
-  assert.match(body, /theme\.value=pill\.dataset\.guestThemePick;\s*theme\.dispatchEvent\(new Event\('change'\)\)/);
+  assert.match(body, /theme\.value=pill\.dataset\.guestThemePick;\s*pickVia=[^;]+;\s*theme\.dispatchEvent\(new Event\('change'\)\)/);
   assert.match(body, /ArrowRight:1,ArrowLeft:-1/, 'arrow keys move between tabs');
 });
 
@@ -80,6 +80,6 @@ test('page asks for the new script and stylesheet versions', () => {
   for (const file of ['sota-experience.js', 'front-pages.js']) {
     assert.match(html, new RegExp('/' + file.replace('.', '\\.') + '\\?v=20261208-first-impression'), file);
   }
-  assert.match(html, /\/skin-studio\.js\?v=20261208-join-photos-search/);
+  assert.match(html, /\/skin-studio\.js\?v=20261208-guest-events/);
   assert.match(html, /\/sota-experience\.css\?v=20261208-room-intro-ink/);
 });
