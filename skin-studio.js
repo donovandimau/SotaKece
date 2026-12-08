@@ -62,16 +62,88 @@
   function guestWave() {
     return `<div class="bv-guest-wave" aria-hidden="true">${guestPeaks.map(peak=>`<i style="height:${peak}%"></i>`).join('')}</div>`;
   }
-  function guestRoomControls(settings) {
-    return `<label class="bv-guest-theme">Room theme <select data-guest-theme>${skins.presets.map(p=>`<option value="${esc(p.id)}" ${p.id===settings.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><p class="bv-guest-theme-note" data-guest-theme-note role="status">${homeSkinChosen?'Your room will start with this theme when you join.':'Try a theme. Your room starts with the one you pick.'}</p>
-      <nav class="bv-guest-jumps" aria-label="Sema’s room sections">${[['wall','Talanoa'],['mates','Tanoa 8'],['soundtrack','Groove']].map(([target,label])=>`<button type="button" data-guest-jump="${target}">${label}</button>`).join('')}<button type="button" data-sx-auth="up">Join free</button></nav>`;
+  // The guest picker shows a few themes at a time in five groups (owner ask 8 Dec 2026: the full list was a wall on phones).
+  const guestThemeGroups = [
+    {id:'top',name:'Top picks'},
+    {id:'viti',name:'Viti & Islands',categories:['Island','Provinces','Places','Culture','Masi-inspired']},
+    {id:'schools',name:'Schools & Alumni',categories:['Schools']},
+    {id:'vibes',name:'Vibes & Music',categories:['Music & bands','Classic','Dark','Bright','Soft','Sport','New picks']},
+    {id:'milestones',name:'Milestones',categories:['Celebrations','Love & Memories']}
+  ];
+  function guestTopPicks() {
+    const ids=new Set(['hibiscus']);
+    for(const group of discovery?.featuredCollections(skins.presets)||[])for(const p of group.featured)ids.add(p.id);
+    for(const p of skins.presets){if(ids.size>=10)break;if(p.category==='Island')ids.add(p.id);}
+    return skins.presets.filter(p=>ids.has(p.id));
+  }
+  function guestThemesIn(groupId) {
+    if(groupId==='top')return guestTopPicks();
+    const named=new Set(guestThemeGroups.flatMap(g=>g.categories||[]));
+    const group=guestThemeGroups.find(g=>g.id===groupId);
+    // Any category added later lands in Vibes & Music rather than disappearing.
+    return skins.presets.filter(p=>group.categories.includes(p.category)||groupId==='vibes'&&!named.has(p.category));
+  }
+  function guestGroupOf(id) {
+    if(guestTopPicks().some(p=>p.id===id))return 'top';
+    return guestThemeGroups.find(g=>g.id!=='top'&&guestThemesIn(g.id).some(p=>p.id===id))?.id||'top';
+  }
+  function guestThemePills(groupId,selected) {
+    return guestThemesIn(groupId).map(p=>`<button type="button" class="bv-theme-pill" data-guest-theme-pick="${esc(p.id)}" aria-pressed="${p.id===selected}"><span class="bv-theme-swatch" aria-hidden="true" style="background:${esc(p.accent||'#1d8a83')};box-shadow:inset 0 0 0 4px ${esc(p.bg||'#fff')}"></span>${esc(p.name)}</button>`).join('');
+  }
+  function guestThemePicker(settings) {
+    const open=guestGroupOf(settings.id);
+    return `<div class="bv-guest-theme" role="group" aria-labelledby="bv-guest-theme-title">
+      <div class="bv-theme-head"><b id="bv-guest-theme-title">Room theme</b><span data-guest-theme-name>${esc(skins.presets.find(p=>p.id===settings.id)?.name||'')}</span></div>
+      <div class="bv-theme-tabs" role="tablist" aria-label="Theme groups">${guestThemeGroups.map(g=>`<button type="button" role="tab" id="bv-theme-tab-${g.id}" data-guest-theme-group="${g.id}" aria-selected="${g.id===open}" aria-controls="bv-theme-pills" tabindex="${g.id===open?0:-1}">${esc(g.name)}</button>`).join('')}</div>
+      <div class="bv-theme-pills" id="bv-theme-pills" role="tabpanel" aria-labelledby="bv-theme-tab-${open}" data-guest-theme-pills>${guestThemePills(open,settings.id)}</div>
+      <label class="bv-theme-all">Or choose from all ${skins.presets.length} <select data-guest-theme>${skins.presets.map(p=>`<option value="${esc(p.id)}" ${p.id===settings.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+    </div><p class="bv-guest-theme-note" data-guest-theme-note role="status">${homeSkinChosen?'Your room will start with this theme when you join.':'Tap a theme to see it on Sema’s room. Your room starts with the one you pick.'}</p>`;
+  }
+  function guestRoomControls() {
+    return `<nav class="bv-guest-jumps" aria-label="Sema’s room sections">${[['mates','Tanoa 8'],['wall','Talanoa'],['soundtrack','Groove']].map(([target,label])=>`<button type="button" data-guest-jump="${target}">${label}</button>`).join('')}<button type="button" data-sx-auth="up">Join free</button></nav>
+      <p class="bv-guest-try">Try it: tap a mate to say bula, or tap ♡ Uro on a note.</p>`;
+  }
+  // Demo Uro counts so a first tap feels like joining in, not starting from nothing.
+  const guestUro = {Donu:4,Jo:2};
+  function guestUroButton(name) {
+    return `<button type="button" class="bv-uro" data-guest-uro data-count="${guestUro[name]}" aria-pressed="false" aria-label="Give Uro to ${name}’s note">♡ Uro · ${guestUro[name]}</button>`;
   }
   function bindGuestRoom(host) {
     const room=host?.querySelector('[data-guest-demo]');
     if (!room) return;
     const theme=room.querySelector('[data-guest-theme]');
     const note=room.querySelector('[data-guest-theme-note]');
+    const pills=room.querySelector('[data-guest-theme-pills]');
+    const themeName=room.querySelector('[data-guest-theme-name]');
+    const tabs=[...room.querySelectorAll('[data-guest-theme-group]')];
+    function syncPills() {
+      for(const pill of pills.querySelectorAll('[data-guest-theme-pick]'))pill.setAttribute('aria-pressed',String(pill.dataset.guestThemePick===theme.value));
+      if(themeName)themeName.textContent=skins.presets.find(p=>p.id===theme.value)?.name||'';
+    }
+    function openGroup(tab,focus) {
+      for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;}
+      pills.setAttribute('aria-labelledby',tab.id);
+      pills.innerHTML=guestThemePills(tab.dataset.guestThemeGroup,theme.value);
+      pills.scrollLeft=0;
+      if(focus)tab.focus();
+    }
+    tabs.forEach((tab,index)=>{
+      tab.addEventListener('click',()=>openGroup(tab,false));
+      tab.addEventListener('keydown',event=>{
+        const step={ArrowRight:1,ArrowLeft:-1}[event.key];
+        if(!step)return;
+        event.preventDefault();
+        openGroup(tabs[(index+step+tabs.length)%tabs.length],true);
+      });
+    });
+    pills.addEventListener('click',event=>{
+      const pill=event.target.closest('[data-guest-theme-pick]');
+      if(!pill||pill.dataset.guestThemePick===theme.value)return;
+      theme.value=pill.dataset.guestThemePick;
+      theme.dispatchEvent(new Event('change'));
+    });
     theme.addEventListener('change',()=>{
+      syncPills();
       // Keep the guest's pick on this phone: sign-up (initialSkin in index.html) starts their room with it.
       const settings=remix(picked(),theme.value);
       try{localStorage.setItem('bv-picked-skin',JSON.stringify(settings));homeSkinChosen=true;if(note)note.textContent='Saved. Your room will start with this theme when you join.';}
@@ -96,10 +168,14 @@
     for (const button of room.querySelectorAll('[data-guest-uro]')) {
       button.addEventListener('click',()=>{
         const pressed=button.getAttribute('aria-pressed')!=='true';
+        const count=Number(button.dataset.count||0)+(pressed?1:0);
         button.setAttribute('aria-pressed',String(pressed));
-        button.textContent=pressed?'♥ Uro · 1':'♡ Uro';
+        button.textContent=(pressed?'♥':'♡')+' Uro · '+count;
+        button.classList.remove('bv-uro-pop');
+        if(pressed){void button.offsetWidth;button.classList.add('bv-uro-pop');}
       });
     }
+    bindGuestCircle(room);
     const audio=room.querySelector('audio');
     const bars=room.querySelectorAll('.bv-guest-wave i');
     function syncWave() {
@@ -107,6 +183,52 @@
       bars.forEach((bar,index)=>bar.classList.toggle('played',index<count));
     }
     for (const event of ['timeupdate','seeked','ended','emptied']) audio.addEventListener(event,syncWave);
+  }
+  // Tanoa 8 demo: tap a mate to say bula and they wave back; while the room is on screen,
+  // one mate comes or goes every few seconds so the circle feels alive. Nothing is sent anywhere.
+  function bindGuestCircle(room) {
+    const circle=room.querySelector('.bv-guest-circle');
+    if(!circle)return;
+    const status=room.querySelector('[data-guest-circle-status]');
+    const count=room.querySelector('[data-guest-presence]');
+    const mates=[...circle.querySelectorAll('[data-guest-mate]')];
+    const waved=new Set();
+    function set(button,state) {
+      button.dataset.state=state;
+      button.querySelector('small').textContent=state==='in'?'In the room':state==='waved'?'Waved back 👋':'Away';
+    }
+    function tally() {
+      if(count)count.textContent=mates.filter(b=>b.dataset.state!=='away').length+' of 8 in the room';
+    }
+    for(const button of mates) {
+      button.addEventListener('click',()=>{
+        const name=button.dataset.guestMate;
+        if(waved.has(name))return;
+        waved.add(name);
+        button.setAttribute('aria-pressed','true');
+        if(status)status.textContent='You said bula to '+name+'.';
+        setTimeout(()=>{if(!button.isConnected)return;set(button,'waved');tally();if(status)status.textContent=name+' waved back.';},900);
+      });
+    }
+    let timer=0,visible=false,io=null;
+    function tick() {
+      if(!room.isConnected){stop();io?.disconnect();return;}
+      if(document.hidden||!visible)return;
+      const free=mates.filter(b=>!waved.has(b.dataset.guestMate));
+      if(!free.length)return;
+      const button=free[Math.floor(Math.random()*free.length)];
+      const inRoom=mates.filter(b=>b.dataset.state!=='away').length;
+      // Keep two to six mates in the room so the count moves without emptying.
+      const next=button.dataset.state==='in'?(inRoom>2?'away':'in'):(inRoom<6?'in':'away');
+      set(button,next);
+      tally();
+    }
+    function start(){if(!timer)timer=setInterval(tick,4500);}
+    function stop(){clearInterval(timer);timer=0;}
+    if('IntersectionObserver' in window) {
+      io=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting)&&room.isConnected;if(visible)start();else{stop();if(!room.isConnected)io.disconnect();}});
+      io.observe(circle);
+    } else {visible=true;start();}
   }
   function preview(profile, settings, guestSoundtrack=false) {
     const s=skins.normalize(settings),p=skins.presets.find(p=>p.id===s.id);
@@ -116,13 +238,14 @@
     const avatar=profile.avatar_emoji?`<span class="bv-avatar-emoji">${esc(profile.avatar_emoji)}</span>`:frontAvatar('Sema — example profile portrait');
     const soundtrack=guestSoundtrack ? `<section class="sx-room-track" aria-label="Sema’s soundtrack"><small>SEMA’S SOUNDTRACK · 15 SEC</small><h3>Kocokoco Ni Lomamu</h3><p>Malumu ni Tobu kei Naivaukura ft. Savu Ni Delai Lomai</p>${guestWave()}<audio controls preload="none" aria-label="Play 15 seconds of Kocokoco Ni Lomamu" src="/assets/kocokoco-room-preview.mp3"></audio></section>` : `${s.trackUrl||s.trackPath||s.songRef?trackMarkup(s):window.SotaLocalMusic?.hasSelected()?`<div class="bv-track"><span>♫ ${esc(window.SotaLocalMusic.title())}</span><button type="button" class="btn sm ghost" data-local-music-toggle>Play my music</button><small>Saved on this device.</small></div>`:`<div class="bv-skin-player"><span class="bv-vinyl" aria-hidden="true"></span><div><small>THE SOUND OF YOUR ROOM</small><b>Your own mixtape</b><p>Add a track in Create your own.</p></div><span class="bv-player-wave" aria-hidden="true">▂▅▃▇▂▆▃</span></div>`}${skinSongs(s)}`;
     return `<div class="bv-preview bv-art-room" ${guestSoundtrack?'data-guest-demo':''} style="${esc(skins.inline(s))}" data-layout="${s.layout}" data-music-position="${s.musicPosition}" data-look="${p.look}" data-identity-layout="${roomLayout}">
+      ${guestSoundtrack?guestThemePicker(s):''}
       <div class="bv-cover" data-pattern="${s.pattern}">${coverContent(s)}</div>
       <div class="bv-profile-intro"><div class="bv-profile-avatar">${avatar}</div><div class="bv-room-identity"><h2>${esc(profile.display_name||profile.handle||'Your name')}</h2><p class="bv-room-handle">@${esc(profile.handle||'yourhandle')}</p></div><span class="bv-room-sticker" aria-hidden="true">✦</span><p class="bv-room-bio">${esc(profile.bio||'Good people. Brighter days.')}</p>
         ${interests.length?`<div class="bv-interests">${interests.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>
-      ${guestSoundtrack?guestRoomControls(s):'<div class="bv-room-tabs"><span>Talanoa</span><span>Top Mates · 16</span><span>My soundtrack</span></div>'}
+      ${guestSoundtrack?guestRoomControls():'<div class="bv-room-tabs"><span>Talanoa</span><span>Top Mates · 16</span><span>My soundtrack</span></div>'}
       ${guestSoundtrack||s.musicPosition==='top'||s.musicPosition==='auto'&&roomLayout==='music'?`<div class="bv-soundstage bv-preview-soundtrack">${soundtrack}</div>`:''}
-      <div class="bv-preview-columns"><section class="bv-mini-card bv-preview-wall"><h3>Talanoa <small>Example notes</small></h3><div class="bv-photo-note">${frontCrop(660,500,46,49,'Example portrait of Donu')}<div><b>Donu</b><p>Same time, same sunset?</p>${guestSoundtrack?'<button type="button" data-guest-uro aria-pressed="false">♡ Uro</button>':''}</div></div><div class="bv-photo-note">${frontCrop(658,562,46,48,'Example portrait of Jo')}<div><b>Jo</b><p>Bring your favourite track.</p>${guestSoundtrack?'<button type="button" data-guest-uro aria-pressed="false">♡ Uro</button>':''}</div></div></section>
-      <section class="bv-mini-card bv-preview-mates">${guestSoundtrack?`<h3>Tanoa 8 <small>Demo presence</small></h3><ul class="bv-guest-circle">${guestCircle.map((name,i)=>`<li>${originalMate(i,name)}<b>${name}</b><small>${i%3===0?'In the room':'Away'}</small></li>`).join('')}</ul>`:`<h3>My people <small>Example Top Mates</small></h3><div class="bv-photo-friends">${portraits.map(p=>`<span>${p}</span>`).join('')}</div>`}</section></div>
+      <div class="bv-preview-columns"><section class="bv-mini-card bv-preview-wall"><h3>Talanoa <small>Example notes</small></h3><div class="bv-photo-note">${frontCrop(660,500,46,49,'Example portrait of Donu')}<div><b>Donu</b><p>Same time, same sunset?</p>${guestSoundtrack?guestUroButton('Donu'):''}</div></div><div class="bv-photo-note">${frontCrop(658,562,46,48,'Example portrait of Jo')}<div><b>Jo</b><p>Bring your favourite track.</p>${guestSoundtrack?guestUroButton('Jo'):''}</div></div></section>
+      <section class="bv-mini-card bv-preview-mates">${guestSoundtrack?`<h3>Tanoa 8 <small data-guest-presence>3 of 8 in the room</small></h3><ul class="bv-guest-circle">${guestCircle.map((name,i)=>`<li><button type="button" data-guest-mate="${name}" data-state="${i%3===0?'in':'away'}" aria-pressed="false" aria-label="Say bula to ${name}">${originalMate(i,name)}<b>${name}</b><small>${i%3===0?'In the room':'Away'}</small></button></li>`).join('')}</ul><p class="bv-guest-circle-status" data-guest-circle-status role="status" aria-live="polite"></p>`:`<h3>My people <small>Example Top Mates</small></h3><div class="bv-photo-friends">${portraits.map(p=>`<span>${p}</span>`).join('')}</div>`}</section></div>
       ${!guestSoundtrack&&(s.musicPosition==='bottom'||s.musicPosition==='auto'&&roomLayout!=='music')?`<div class="bv-preview-soundtrack">${soundtrack}</div>`:''}</div>`;
   }
   function chatPreview(profile, settings) {

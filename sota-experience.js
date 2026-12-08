@@ -1,6 +1,9 @@
 /* A shared, responsive front door to Sota Kece's existing features. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.SotaExperience=api;})(typeof globalThis==='object'?globalThis:this,function(root){
   'use strict';
+  // Analytics scripts patch history.pushState and can throw after the URL has changed (seen live 4 Dec 2026:
+  // Cloudflare Insights sendBeacon SecurityError). Navigation must carry on regardless.
+  function safePush(url,state=null){try{root.history.pushState(state,'',url);}catch(_){}}
   const routes=[['home','Home','pulse'],['people','People','friends'],['talanoa','Talanoa','wall'],['music','Music','music'],['profile','My space','room']];
   const paths={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',talanoa:'M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5ZM7 10h10M7 14h6',music:'M9 18V5l12-2v13M9 8l12-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0M21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0',profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 22v-2a8 8 0 0 1 16 0v2'};
   const aliases={'':'home',welcome:'home',connect:'people','bv-music':'music','sota-music-home':'music','bv-circle':'talanoa','bv-your-room':'skins','sota-connections':'world'};
@@ -127,7 +130,7 @@
       const next=skip.dataset.mini==='next',deck=[...(player()?.querySelectorAll('.sk-deck-skip')||[])],basic=[...(player()?.querySelectorAll('.sk-playlist-transport button')||[])];
       (deck.length>1?deck[next?deck.length-1:0]:basic.length>2?basic[next?basic.length-1:0]:null)?.click();root.setTimeout(update,0);
     });
-    listen(s,bar.querySelector('.sx-mini-open'),'click',()=>{if(now()?.kind==='voice'&&s.member){config.go?.('pulse');return;}if(s.member){config.go?.('music');}else{root.history.pushState(null,'','#music');s.show?.('music');}});update();
+    listen(s,bar.querySelector('.sx-mini-open'),'click',()=>{if(now()?.kind==='voice'&&s.member){config.go?.('pulse');return;}if(s.member){config.go?.('music');}else{safePush('#music');s.show?.('music');}});update();
   }
   function welcome(){return `<section class="sx-hero" aria-labelledby="sx-welcome-title"><div class="sx-hero-copy"><span class="sx-eyebrow">FIJI ROOTS. EVERYWHERE ENERGY.</span><h1 id="sx-welcome-title" tabindex="-1">Your people.<br>Your music.<br><em>Your space.</em></h1><p>Choose your look. Bring your soundtrack. Make a place for your people.</p><div class="sx-actions"><button class="sx-button sx-primary" data-sx-auth="up">Create your space <span aria-hidden="true">↗</span></button></div><picture class="sx-hero-social"><img src="/assets/page-scenes-dec01b/home-640.webp" srcset="/assets/page-scenes-dec01b/home-640.webp 640w, /assets/page-scenes-dec01b/home-960.webp 960w, /assets/page-scenes-dec01b/home-1536.webp 1536w" sizes="(max-width:760px) calc(100vw - 48px), (min-width:1500px) 560px, 42vw" width="1536" height="1024" alt="Friends of many backgrounds take a selfie on a Fiji beach at golden hour, in an AI-generated scene" fetchpriority="high" decoding="async"></picture></div><section class="sx-hero-room" aria-label="Sema’s example room"><header><span>SEMA’S SPACE</span><small>EXAMPLE ROOM</small></header><div data-sx-room-home></div></section><div class="sx-hero-caption">SOTA KECE <span>Come as you are.</span></div></section><nav class="sx-home-paths" aria-label="Explore Sota Kece"><a href="#people">${icon('people')} Find your people</a><a href="#talanoa">${icon('talanoa')} Pull up a seat</a><a href="#music">${icon('music')} Build your soundtrack</a><a href="#skins">${icon('profile')} Find your look</a><a href="#world">${icon('home')} Your 3D world</a></nav><section class="sx-intro"><div><span class="sx-eyebrow">MORE CONNECTION. MORE YOU.</span><h2>All the things that<br>bring us together.</h2></div><p>Catch up with your people, share a favourite song and build a space that tells your story.</p></section><div class="sx-discover sx-scene-grid">
     <a class="sx-discover-card sx-photo-card sx-discover-people" href="#people">
@@ -194,13 +197,13 @@
       if(event.target.closest('[data-sx-customise]')){root.BulaSkinStudio?.open();return;}
       const link=event.target.closest('a[href^="#"]');if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       const page=fromHash(link.getAttribute('href'));if(!page)return;
-      event.preventDefault();if(root.location.hash!=='#'+page)root.history.pushState(null,'','#'+page);show(page);
+      event.preventDefault();if(root.location.hash!=='#'+page)safePush('#'+page);show(page);
     });
     listen(s,root,'hashchange',()=>{const page=fromHash(root.location.hash);if(page)show(page);});
     listen(s,root,'popstate',()=>{const page=fromHash(root.location.hash);if(page)show(page);});
     show(fromHash(root.location.hash)||'home');
     // Opening the playlist from an existing control must also reveal its page.
-    const host=app.querySelector('[data-music-playlist-host]');if(host)listen(s,host,'sota-playlist-inline-open',()=>{if(s.page!=='music'){root.history.pushState(null,'','#music');show('music');}});
+    const host=app.querySelector('[data-music-playlist-host]');if(host)listen(s,host,'sota-playlist-inline-open',()=>{if(s.page!=='music'){safePush('#music');show('music');}});
     miniPlayer(s);root.SotaWorlds?.mount(app);
     return ()=>{if(session===s)stop();};
   }
@@ -221,7 +224,7 @@
     if(member&&state.tab==='room')view.insertAdjacentHTML('afterbegin',creativeTools(true));
     if(selected&&state.tab!=='room'){const heading=root.document.createElement('header');heading.className='sx-member-heading';heading.innerHTML=`<span class="sx-eyebrow">${titles[selected[0]][0]}</span><h1>${titles[selected[0]][1]}</h1>`;view.prepend(heading);}
     if(state.tab==='friends'){const link=root.document.createElement('button');link.type='button';link.className='sx-button sx-map-entry';link.dataset.sxMember='connections';link.textContent='Explore my 3D connections ↗';view.append(link);}
-    listen(s,app,'click',event=>{const publicLink=event.target.closest('[data-sx-route],.sx-brand,.sx-mobile-brand');if(!member&&publicLink){event.preventDefault();root.history.pushState(null,'',publicLink.getAttribute('href'));config.welcome?.();return;}const button=event.target.closest('[data-sx-member]');if(button){const target=button.dataset.sxMember;if(target==='wall'){config.go?.('pulse');let tries=0;const seek=()=>{const wall=root.document.querySelector('.tw-wrap')||root.document.getElementById('tw-list');if(wall)wall.scrollIntoView({behavior:'smooth',block:'start'});else if(++tries<40)setTimeout(seek,150);};setTimeout(seek,250);return;}config.go?.(target);return;}const design=event.target.closest('[data-sx-design]');if(design){root.SotaSpaceDesign?.open(design.dataset.sxDesign||designPage);return;}if(event.target.closest('[data-sx-customise]')){root.BulaSkinStudio?.open();return;}if(event.target.closest('.sx-brand,.sx-mobile-brand')){event.preventDefault();config.go?.('pulse');}});
+    listen(s,app,'click',event=>{const publicLink=event.target.closest('[data-sx-route],.sx-brand,.sx-mobile-brand');if(!member&&publicLink){event.preventDefault();safePush(publicLink.getAttribute('href'));config.welcome?.();return;}const button=event.target.closest('[data-sx-member]');if(button){const target=button.dataset.sxMember;if(target==='wall'){config.go?.('pulse');let tries=0;const seek=()=>{const wall=root.document.querySelector('.tw-wrap')||root.document.getElementById('tw-list');if(wall)wall.scrollIntoView({behavior:'smooth',block:'start'});else if(++tries<40)setTimeout(seek,150);};setTimeout(seek,250);return;}config.go?.(target);return;}const design=event.target.closest('[data-sx-design]');if(design){root.SotaSpaceDesign?.open(design.dataset.sxDesign||designPage);return;}if(event.target.closest('[data-sx-customise]')){root.BulaSkinStudio?.open();return;}if(event.target.closest('.sx-brand,.sx-mobile-brand')){event.preventDefault();config.go?.('pulse');}});
     if(wasNav)app.querySelector(`[data-sx-member="${state.tab}"]`)?.focus({preventScroll:true});
     if(member)miniPlayer(s);
     root.SotaWorlds?.mount(app,{member,state,go:config.go});

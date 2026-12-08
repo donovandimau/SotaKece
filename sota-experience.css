@@ -619,7 +619,7 @@ body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; 
   body.sx-member #app.sx-app:not([data-space-designed]) .sx-rail :is(.sx-rail-caption,.sx-rail-bottom,.sx-world-rail-links button) { color: #dcebe5; }
   body.sx-member #app.sx-app:not([data-space-designed]) .sx-nav :is(a,button):hover { color: #fff; background: #29534e; }
 }
-.bv-guest-theme, .bv-guest-jumps { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
+.bv-guest-jumps { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; }
 .bv-guest-theme select { max-width:100%; min-width:0; }
 .bv-guest-theme-note { margin:0; padding:0 12px 6px; font-size:.85rem; line-height:1.35; }
 /* Wider page text rules turn these cream; use the room's own ink so they read on every theme. */
@@ -638,3 +638,42 @@ body.sx-guest .sx-hero-room .sx-room-track p { color: #f6e1e8; font-size: 13px; 
   body.sx-guest #app .sx-room-example [data-guest-demo] .bv-preview-wall { display:block; }
 }
 .bv-guest-circle .sk-photo { width:100%; max-width:48px; aspect-ratio:1; border-radius:50%; }
+/* Grouped theme picker (8 Dec 2026): five tabs, one scrolling row of themes, live swap on tap. */
+[data-guest-demo] .bv-guest-theme { display:grid; gap:8px; padding:10px 12px 4px; }
+.bv-theme-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.bv-theme-head span { font-size:.85rem; opacity:.85; }
+.bv-theme-tabs, .bv-theme-pills { display:flex; gap:6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; scroll-snap-type:x proximity; padding-bottom:2px; }
+.bv-theme-tabs::-webkit-scrollbar, .bv-theme-pills::-webkit-scrollbar { display:none; }
+[data-guest-demo] .bv-theme-tabs button { flex:none; scroll-snap-align:start; border:0; border-radius:999px; padding:0 14px; font:inherit; font-size:.85rem; font-weight:700; background:#e8eeec; color:#173e4b!important; cursor:pointer; }
+[data-guest-demo] .bv-theme-tabs button[aria-selected="true"] { background:#173e4b; color:#fff!important; }
+[data-guest-demo] .bv-theme-pill { flex:none; scroll-snap-align:start; display:inline-flex; align-items:center; gap:8px; border:2px solid transparent; border-radius:999px; padding:0 14px 0 6px; font:inherit; font-size:.85rem; background:#fff; color:#173e4b!important; box-shadow:0 1px 3px rgba(0,0,0,.18); cursor:pointer; }
+[data-guest-demo] .bv-theme-pill[aria-pressed="true"] { border-color:#173e4b; font-weight:700; }
+.bv-theme-swatch { width:28px; height:28px; border-radius:50%; flex:none; }
+[data-guest-demo] .bv-theme-all { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:.8rem; color:var(--bv-ink)!important; }
+[data-guest-demo] .bv-theme-all select { min-width:0; max-width:100%; font-size:.85rem; color:#173e4b!important; }
+[data-guest-demo] :is(.bv-theme-tabs button,.bv-theme-pill,.bv-guest-circle button,.bv-uro):focus-visible { outline:3px solid #ffcf83; outline-offset:2px; }
+/* Tanoa 8 and Uro are things to tap in the example room, not pictures of them. */
+.bv-guest-try { margin:0; padding:0 12px 8px; font-size:.85rem; color:var(--bv-ink)!important; }
+[data-guest-demo] .bv-guest-circle button { all:unset; box-sizing:border-box; display:grid; justify-items:center; gap:2px; width:100%; min-height:44px; padding:4px 2px; border-radius:12px; cursor:pointer; text-align:center; }
+[data-guest-demo] .bv-guest-circle button:hover { background:rgba(127,127,127,.12); }
+[data-guest-demo] .bv-guest-circle button .sk-photo { position:relative; box-shadow:0 0 0 3px rgba(127,127,127,.35); transition:box-shadow .3s; }
+[data-guest-demo] .bv-guest-circle button:is([data-state="in"],[data-state="waved"]) .sk-photo { box-shadow:0 0 0 3px #3bbf7a; }
+[data-guest-demo] .bv-guest-circle button[data-state="away"] { opacity:.7; }
+[data-guest-demo] .bv-guest-circle button[data-state="waved"] small { font-weight:700; }
+.bv-guest-circle-status { min-height:1.3em; margin:8px 0 0; font-size:.85rem; }
+/* Page text rules turn small words cream; inside the example room use the theme's own checked colours. */
+[data-guest-demo] :is(.bv-mini-card h3 small,.bv-guest-circle small) { color:var(--bv-muted,var(--bv-ink))!important; }
+[data-guest-demo] :is(.bv-guest-circle b,.bv-guest-circle-status) { color:var(--bv-ink)!important; }
+[data-guest-demo] .bv-theme-all { text-transform:none; letter-spacing:normal; font-weight:400; }
+[data-guest-demo] .bv-uro { margin-top:6px; border:0; border-radius:999px; padding:0 14px; font:inherit; font-weight:700; background:#fde7ee; color:#9b1d48!important; cursor:pointer; }
+[data-guest-demo] .bv-uro[aria-pressed="true"] { background:#d6336c; color:#fff!important; }
+.bv-uro-pop { animation:bv-uro-pop .35s ease-out; }
+@keyframes bv-uro-pop { 40% { transform:scale(1.15); } }
+@media(max-width:760px) {
+  /* Tanoa 8 first on phones: it is the part of a room that shows people are here. */
+  body.sx-guest #app .sx-room-example [data-guest-demo] .bv-preview-mates { order:-1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bv-uro-pop { animation:none; }
+  [data-guest-demo] .bv-guest-circle button .sk-photo { transition:none; }
+}
