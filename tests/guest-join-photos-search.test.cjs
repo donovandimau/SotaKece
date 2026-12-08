@@ -35,7 +35,7 @@ test('search finds themes by school, place or song name and says so when nothing
 });
 
 test('one join invite after the first wave or Uro, which can be closed for the visit', () => {
-  assert.match(js, /bindGuestCircle\(room,offerJoin\)/);
+  assert.match(js, /bindGuestCircle\(room,offerJoin,guestEvent\)/);
   assert.match(js, /offerJoin\(button,name\+' waved back\.'/);
   assert.match(js, /offerJoin\(button,'You gave Uro to '/);
   assert.match(js, /if\(joinOffered\)return;/);

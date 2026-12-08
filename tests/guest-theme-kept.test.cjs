@@ -37,6 +37,6 @@ test('sign-up reads the same key for both sign-up paths', () => {
 });
 
 test('page asks for the new script and stylesheet versions', () => {
-  assert.match(html, /\/skin-studio\.js\?v=20261208-join-photos-search/);
+  assert.match(html, /\/skin-studio\.js\?v=20261208-guest-events/);
   assert.doesNotMatch(html, /skin-studio\.js\?v=20261126-guest-controls/);
 });

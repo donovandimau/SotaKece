@@ -1,3 +1,10 @@
+## 2026-12-08 — Sign-up and guest room usage events now recorded (Claude, Ops task 2449)
+
+- The 6 sign-up funnel names (signup_open, signup_provider, signup_signed_in, signup_account_created, signup_space_setup, signup_error) had been silently dropped by `public.track` since 14 Nov because they were never in `public.event_names`. Registered them, plus 5 guest room names (sota_guest_theme, sota_guest_search, sota_guest_wave, sota_guest_uro, sota_guest_join). Migration `supabase/migrations/20261208180000_sota_event_names.sql`, applied live.
+- skin-studio.js: the example room sends those 5 guest events. Fixed words and counts only (never typed search text or names), at most 30 per page.
+- Checked live: a registered test event was stored and an unregistered one dropped; the test row was removed.
+- Test: tests/guest-events.test.cjs (every sent name is registered, no typed text in props, cap of 30).
+
 ## 2026-12-08 — Guest room: join invite after a wave, photo theme buttons, theme search (Claude, Ops task 2448)
 - In review. Owner yes 8 Dec 2026 ("build 1-3") after PR 617. In the guest example room (`skin-studio.js`):
   - After the first wave at a Tanoa 8 mate or the first Uro, one invite appears in that card ("Mere waved back. Your own Tanoa 8 is free to start. Your room starts in <theme>.") with Join free (the existing sign-up) and Not now (hidden for the rest of the visit, `sessionStorage bv-guest-join-closed`).

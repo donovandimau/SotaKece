@@ -129,6 +129,13 @@
   function bindGuestRoom(host) {
     const room=host?.querySelector('[data-guest-demo]');
     if (!room) return;
+    // Usage events (8 Dec 2026): fixed words and counts only, never typed text or names; at most 30 a page.
+    let sent=0,pickVia='list',searchReport=0;
+    function guestEvent(name,props) {
+      if(sent>=30)return;
+      sent++;
+      try{window.SKEvent?.(name,props||{});}catch(_){}
+    }
     const theme=room.querySelector('[data-guest-theme]');
     const note=room.querySelector('[data-guest-theme-note]');
     const pills=room.querySelector('[data-guest-theme-pills]');
@@ -158,6 +165,9 @@
       pills.setAttribute('aria-label','Themes matching '+query);
       pills.innerHTML=guestSearchPills(query,theme.value);
       pills.scrollLeft=0;
+      // One event once typing stops: how many themes matched, not what was typed.
+      clearTimeout(searchReport);
+      searchReport=setTimeout(()=>guestEvent('sota_guest_search',{results:Math.min(pills.querySelectorAll('[data-guest-theme-pick]').length,20)}),1200);
     }
     search?.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,150);});
     search?.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
@@ -182,10 +192,13 @@
       const pill=event.target.closest('[data-guest-theme-pick]');
       if(!pill||pill.dataset.guestThemePick===theme.value)return;
       theme.value=pill.dataset.guestThemePick;
+      pickVia=pills.dataset.searching?'search':'tab';
       theme.dispatchEvent(new Event('change'));
+      pickVia='list';
     });
     theme.addEventListener('change',()=>{
       syncPills();
+      guestEvent('sota_guest_theme',{group:guestGroupOf(theme.value),via:pickVia});
       // Keep the guest's pick on this phone: sign-up (initialSkin in index.html) starts their room with it.
       const settings=remix(picked(),theme.value);
       try{localStorage.setItem('bv-picked-skin',JSON.stringify(settings));homeSkinChosen=true;if(note)note.textContent='Saved. Your room will start with this theme when you join.';}
@@ -214,31 +227,35 @@
         button.setAttribute('aria-pressed',String(pressed));
         button.textContent=(pressed?'♥':'♡')+' Uro · '+count;
         button.classList.remove('bv-uro-pop');
-        if(pressed){void button.offsetWidth;button.classList.add('bv-uro-pop');offerJoin(button,'You gave Uro to '+button.closest('.bv-photo-note')?.querySelector('b')?.textContent+'.','Your mates can give Uro to your notes too.');}
+        guestEvent('sota_guest_uro',{on:pressed?1:0});
+        if(pressed){void button.offsetWidth;button.classList.add('bv-uro-pop');offerJoin(button,'You gave Uro to '+button.closest('.bv-photo-note')?.querySelector('b')?.textContent+'.','Your mates can give Uro to your notes too.','uro');}
       });
     }
     // After the first wave or Uro, invite the guest once to start their own room in the theme they picked.
     let joinOffered=false;
     try{joinOffered=sessionStorage.getItem('bv-guest-join-closed')==='1';}catch(_){}
-    function offerJoin(from,lead,line) {
+    function offerJoin(from,lead,line,kind) {
       if(joinOffered)return;
       const card=from.closest('.bv-mini-card');
       if(!card)return;
       joinOffered=true;
+      guestEvent('sota_guest_join',{act:'shown',from:kind});
       const chosen=skins.presets.find(p=>p.id===theme.value);
       const look=chosen&&themeLabel(chosen);
       const box=document.createElement('div');
       box.className='bv-guest-join';
       box.setAttribute('role','status');
       box.innerHTML=`<p><b>${esc(lead)}</b> ${esc(line)}${look?` Your room starts in ${esc(look)}.`:''}</p><div><button type="button" data-sx-auth="up">Join free</button><button type="button" data-guest-join-close>Not now</button></div>`;
+      box.querySelector('[data-sx-auth]').addEventListener('click',()=>guestEvent('sota_guest_join',{act:'join',from:kind}));
       box.querySelector('[data-guest-join-close]').addEventListener('click',()=>{
+        guestEvent('sota_guest_join',{act:'not_now',from:kind});
         try{sessionStorage.setItem('bv-guest-join-closed','1');}catch(_){}
         box.remove();
         from.focus();
       });
       card.append(box);
     }
-    bindGuestCircle(room,offerJoin);
+    bindGuestCircle(room,offerJoin,guestEvent);
     const audio=room.querySelector('audio');
     const bars=room.querySelectorAll('.bv-guest-wave i');
     function syncWave() {
@@ -249,7 +266,7 @@
   }
   // Tanoa 8 demo: tap a mate to say bula and they wave back; while the room is on screen,
   // one mate comes or goes every few seconds so the circle feels alive. Nothing is sent anywhere.
-  function bindGuestCircle(room,offerJoin=()=>{}) {
+  function bindGuestCircle(room,offerJoin=()=>{},guestEvent=()=>{}) {
     const circle=room.querySelector('.bv-guest-circle');
     if(!circle)return;
     const status=room.querySelector('[data-guest-circle-status]');
@@ -268,9 +285,10 @@
         const name=button.dataset.guestMate;
         if(waved.has(name))return;
         waved.add(name);
+        guestEvent('sota_guest_wave',{waves:waved.size});
         button.setAttribute('aria-pressed','true');
         if(status)status.textContent='You said bula to '+name+'.';
-        setTimeout(()=>{if(!button.isConnected)return;set(button,'waved');tally();if(status)status.textContent=name+' waved back.';offerJoin(button,name+' waved back.','Your own Tanoa 8 is free to start.');},900);
+        setTimeout(()=>{if(!button.isConnected)return;set(button,'waved');tally();if(status)status.textContent=name+' waved back.';offerJoin(button,name+' waved back.','Your own Tanoa 8 is free to start.','wave');},900);
       });
     }
     let timer=0,visible=false,io=null;
