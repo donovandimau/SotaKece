@@ -132,7 +132,7 @@
     });
     listen(s,bar.querySelector('.sx-mini-open'),'click',()=>{if(now()?.kind==='voice'&&s.member){config.go?.('pulse');return;}if(s.member){config.go?.('music');}else{safePush('#music');s.show?.('music');}});update();
   }
-  function welcome(){return `<section class="sx-hero" aria-labelledby="sx-welcome-title"><div class="sx-hero-copy"><span class="sx-eyebrow">FIJI ROOTS. EVERYWHERE ENERGY.</span><h1 id="sx-welcome-title" tabindex="-1">Your people.<br>Your music.<br><em>Your space.</em></h1><p>Choose your look. Bring your soundtrack. Make a place for your people.</p><div class="sx-actions"><button class="sx-button sx-primary" data-sx-auth="up">Create your space <span aria-hidden="true">↗</span></button></div><picture class="sx-hero-social"><img src="/assets/page-scenes-dec01b/home-640.webp" srcset="/assets/page-scenes-dec01b/home-640.webp 640w, /assets/page-scenes-dec01b/home-960.webp 960w, /assets/page-scenes-dec01b/home-1536.webp 1536w" sizes="(max-width:760px) calc(100vw - 48px), (min-width:1500px) 560px, 42vw" width="1536" height="1024" alt="Friends of many backgrounds take a selfie on a Fiji beach at golden hour, in an AI-generated scene" fetchpriority="high" decoding="async"></picture></div><section class="sx-hero-room" aria-label="Sema’s example room"><header><span>SEMA’S SPACE</span><small>EXAMPLE ROOM</small></header><div data-sx-room-home></div></section><div class="sx-hero-caption">SOTA KECE <span>Come as you are.</span></div></section><nav class="sx-home-paths" aria-label="Explore Sota Kece"><a href="#people">${icon('people')} Find your people</a><a href="#talanoa">${icon('talanoa')} Pull up a seat</a><a href="#music">${icon('music')} Build your soundtrack</a><a href="#skins">${icon('profile')} Find your look</a><a href="#world">${icon('home')} Your 3D world</a></nav><section class="sx-intro"><div><span class="sx-eyebrow">MORE CONNECTION. MORE YOU.</span><h2>All the things that<br>bring us together.</h2></div><p>Catch up with your people, share a favourite song and build a space that tells your story.</p></section><div class="sx-discover sx-scene-grid">
+  function welcome(){return `<section class="sx-hero" aria-labelledby="sx-welcome-title"><div class="sx-hero-copy"><span class="sx-eyebrow">FIJI ROOTS. EVERYWHERE ENERGY.</span><h1 id="sx-welcome-title" tabindex="-1">Your people.<br>Your music.<br><em>Your space.</em></h1><p>Pick a look for Sema’s room below, play a song and say bula to her mates. It’s free.</p><div class="sx-actions"><button type="button" class="sx-button sx-primary" data-sx-try>Try it now, no sign-up <span aria-hidden="true">↓</span></button><button type="button" class="sx-try-join" data-sx-auth="up">or create your space</button></div><picture class="sx-hero-social"><img src="/assets/page-scenes-dec01b/home-640.webp" srcset="/assets/page-scenes-dec01b/home-640.webp 640w, /assets/page-scenes-dec01b/home-960.webp 960w, /assets/page-scenes-dec01b/home-1536.webp 1536w" sizes="(max-width:760px) calc(100vw - 48px), (min-width:1500px) 560px, 42vw" width="1536" height="1024" alt="Friends of many backgrounds take a selfie on a Fiji beach at golden hour, in an AI-generated scene" fetchpriority="high" decoding="async"></picture></div><section class="sx-hero-room" aria-label="Sema’s example room"><header><span>SEMA’S SPACE</span><small>EXAMPLE ROOM</small></header><div data-sx-room-home></div></section><div class="sx-hero-caption">SOTA KECE <span>Come as you are.</span></div></section><nav class="sx-home-paths" aria-label="Explore Sota Kece"><a href="#people">${icon('people')} Find your people</a><a href="#talanoa">${icon('talanoa')} Pull up a seat</a><a href="#music">${icon('music')} Build your soundtrack</a><a href="#skins">${icon('profile')} Find your look</a><a href="#world">${icon('home')} Your 3D world</a></nav><section class="sx-intro"><div><span class="sx-eyebrow">MORE CONNECTION. MORE YOU.</span><h2>All the things that<br>bring us together.</h2></div><p>Catch up with your people, share a favourite song and build a space that tells your story.</p></section><div class="sx-discover sx-scene-grid">
     <a class="sx-discover-card sx-photo-card sx-discover-people" href="#people">
       <img class="sx-card-photo" src="/assets/feature-scenes-dec01/courtside-friends-20261105-880.webp" alt="" width="880" height="587" loading="lazy" decoding="async">
       ${icon('people')}<small>YOUR PEOPLE</small><h3>Good company.<br>Wherever you are.</h3><span>Find your people ↗</span>
@@ -190,7 +190,33 @@
       if(focus){(page==='home'?app.querySelector('#sx-welcome-title'):heading.querySelector('h1')).focus({preventScroll:true});root.scrollTo?.({top:0,behavior:'instant'});}
     }
     s.show=show;
+    // First visit (Ops task 2465, 8 Dec 2026): "opened" vs "used" for the guest example room. Fixed words only, never typed text.
+    // try_it_open fires once per page (via button | scroll | tap); try_it_use fires once per page on the first real interaction.
+    const tryRoom=app.querySelector('.sx-hero-room');
+    const tried={open:false,use:false};
+    function tryEvent(name,props){try{root.SKEvent?.(name,props);}catch(_){}}
+    function tryOpen(via){if(tried.open)return;tried.open=true;tryEvent('try_it_open',{item:'guest_room',via});}
+    function tryUse(event){
+      if(tried.use)return;const t=event.target;if(!t||typeof t.closest!=='function')return;
+      if(event.type==='click'&&t.closest('a[href]'))return;
+      const what=t.closest('[data-guest-theme-search]')?'search':t.closest('[data-guest-theme-pick],[data-guest-theme-group],[data-guest-theme]')?'theme':t.closest('[data-guest-mate]')?'wave':t.closest('[data-guest-uro]')?'uro':t.closest('[data-sx-auth]')?'join':(event.type==='play'||t.closest('audio,.sx-room-track'))?'song':(event.type==='click'&&t.closest('button'))?'other':'';
+      if(!what)return;tried.use=true;tryOpen('tap');tryEvent('try_it_use',{item:'guest_room',what});
+    }
+    if(tryRoom){
+      for(const type of ['click','input','change','play']){tryRoom.addEventListener(type,tryUse,true);s.listeners.push(()=>tryRoom.removeEventListener(type,tryUse,true));}
+      // Opened = a deliberate step towards the room: the button, a scroll that brings it up, or a first tap in it.
+      const onScroll=()=>{if(tried.open){root.removeEventListener('scroll',onScroll);return;}if((root.scrollY||0)>40&&tryRoom.getBoundingClientRect().top<(root.innerHeight||800)*.5)tryOpen('scroll');};
+      root.addEventListener('scroll',onScroll,{passive:true});s.listeners.push(()=>root.removeEventListener('scroll',onScroll));
+    }
+    function tryNow(){
+      tryOpen('button');
+      const target=app.querySelector('.sx-hero-room');if(!target)return;
+      const still=root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      target.querySelector('[data-guest-theme-pick][aria-pressed="true"],[data-guest-theme-pick]')?.focus?.({preventScroll:true});
+      target.scrollIntoView?.({behavior:still?'auto':'smooth',block:'start'});
+    }
     listen(s,app,'click',event=>{
+      if(event.target.closest('[data-sx-try]')){tryNow();return;}
       const auth=event.target.closest('[data-sx-auth]');if(auth){app.querySelector(auth.dataset.sxAuth==='up'?'#sk-sign-up':'#sk-sign-in')?.click();return;}
       if(event.target.closest('[data-sx-design]')){root.SotaSpaceDesign?.open(event.target.closest('[data-sx-design]').dataset.sxDesign||s.page);return;}
 

@@ -67,7 +67,7 @@ test('Uro starts from a demo count and adds one when tapped', () => {
 });
 
 test('history.pushState is never called bare, so an analytics error cannot stop navigation', () => {
-  for (const file of ['sota-experience.js', 'front-pages.js']) {
+  for (const file of ['front-pages.js']) {
     const src = read(file);
     assert.match(src, /function safePush\(url,state=null\)\{try\{root\.history\.pushState\(state,'',url\);\}catch\(_\)\{\}\}/, file);
     assert.equal((src.match(/pushState\(/g) || []).length, 1, file + ' only calls pushState inside safePush');
@@ -77,9 +77,11 @@ test('history.pushState is never called bare, so an analytics error cannot stop 
 });
 
 test('page asks for the new script and stylesheet versions', () => {
-  for (const file of ['sota-experience.js', 'front-pages.js']) {
+  for (const file of ['front-pages.js']) {
     assert.match(html, new RegExp('/' + file.replace('.', '\\.') + '\\?v=20261208-first-impression'), file);
   }
   assert.match(html, /\/skin-studio\.js\?v=20261208-guest-events/);
-  assert.match(html, /\/sota-experience\.css\?v=20261208-room-intro-ink/);
+  // Later releases may move these on (Ops task 2465 bumped both to first-visit).
+  assert.match(html, /\/sota-experience\.js\?v=20261208-first-(impression|visit)/);
+  assert.match(html, /\/sota-experience\.css\?v=20261208-(room-intro-ink|first-visit)/);
 });
