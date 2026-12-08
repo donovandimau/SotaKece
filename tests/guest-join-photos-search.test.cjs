@@ -42,3 +42,7 @@ test('one join invite after the first wave or Uro, which can be closed for the v
   assert.match(js, /sessionStorage\.setItem\('bv-guest-join-closed','1'\)/);
   assert.match(js, /<button type="button" data-sx-auth="up">Join free<\/button>/, 'uses the existing sign-up handler');
 });
+
+test('the example handle and bio use the theme text colour (were cream on 67 light themes)', () => {
+  assert.match(css, /\[data-guest-demo\] :is\(\.bv-mini-card h3 small,\.bv-guest-circle small,\.bv-room-handle,\.bv-room-bio\) \{ color:var\(--bv-muted,var\(--bv-ink\)\)!important; \}/);
+});
