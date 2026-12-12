@@ -712,3 +712,60 @@ img.bv-theme-thumb[width="50"] { aspect-ratio:16/9; }
   .bv-uro-pop { animation:none; }
   [data-guest-demo] .bv-guest-circle button .sk-photo { transition:none; }
 }
+
+@layer dimau-premium {
+/* The guest room opens on its playable soundtrack. The member studio stays unchanged. */
+body.sx-guest #app.sx-app .sx-hero .sx-hero-copy {
+  display:flex; flex-direction:column; gap:16px; align-items:stretch;
+}
+body.sx-guest #app.sx-app .sx-hero .sx-hero-social { order:-1!important; display:block!important; margin:0; }
+body.sx-guest #app.sx-app .sx-hero .sx-hero-social img {width:100%;height:auto;object-fit:contain}
+body.sx-guest #app.sx-app .sx-hero #sx-welcome-title {
+  font:700 clamp(1.65rem,3.5vw,3.5rem)/1.08 system-ui,sans-serif!important;
+  letter-spacing:-.035em; margin:0; white-space:normal;
+}
+body.sx-guest #app.sx-app .sx-hero .sx-hero-copy p {margin:0; font:1rem/1.4 system-ui,sans-serif}
+body.sx-guest #app.sx-app .sx-hero .sx-hero-caption {display:none}
+body.sx-guest #app.sx-app .sx-hero .bv-guest-wave {height:60px;gap:2px}
+body.sx-guest #app.sx-app .sx-hero .bv-guest-wave i:not(.played) {background:#cc8fab}
+body.sx-guest #app.sx-app .sx-hero .bv-preview-soundtrack {padding:0;margin:0}
+body.sx-guest #app.sx-app .sx-hero .sx-room-track {margin:0; border-radius:0; padding:16px}
+body.sx-guest #app.sx-app .bv-room-request {text-align:left; font:500 .95rem/1.4 system-ui,sans-serif; color:#fff}
+.bv-room-request label {display:block;margin-top:10px}
+.bv-room-request input {width:100%;min-height:44px;padding:8px 12px;border-radius:6px;background:white!important;color:#2a1728!important;font-size:16px!important}
+.bv-room-request [data-demo-preview] {min-height:44px;margin:12px 0 8px;background:#ffd479!important;color:#311d29!important;padding:8px 16px;border:0;border-radius:6px;font:700 1rem system-ui,sans-serif}
+.bv-room-request output {display:block;color:#ffdc9a;overflow-wrap:anywhere}
+@media(max-width:760px){
+  body.sx-guest #app.sx-app .sx-content .sx-hero {display:flex!important;flex-direction:column;min-height:0;padding:12px;gap:10px}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-hero-copy {display:contents}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-hero-copy :is(.sx-eyebrow,p) {display:none}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-hero-social {order:-2!important;display:block!important;margin:0}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-hero-room {order:1;width:100%;margin:0}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-actions {display:flex;flex-direction:row;gap:6px;flex-wrap:wrap}
+  body.sx-guest #app.sx-app .sx-content .sx-hero .sx-actions button {width:auto;margin:0;min-height:44px;padding:6px 10px;font-size:14px}
+}
+
+@media(max-width:760px){
+  body.sx-guest #app.sx-app .sx-content .sx-hero[aria-labelledby] {
+    padding:10px!important; gap:8px!important; border-radius:10px!important;
+  }
+  body.sx-guest #app.sx-app .sx-hero .sx-hero-social {
+    width:min(100%, 244px)!important; margin:0 auto!important;
+  }
+  body.sx-guest #app.sx-app #sx-content #sx-welcome-title {
+    max-width:none!important; padding:0!important; margin:2px 0!important;
+    font:700 1.45rem/1.14 system-ui,sans-serif!important;letter-spacing:-.03em!important;
+  }
+  body.sx-guest #app.sx-app .sx-content .sx-hero[aria-labelledby] .sx-actions {
+    display:grid!important;grid-template-columns:1.35fr 1fr;align-items:center;gap:8px!important;
+  }
+  body.sx-guest #app.sx-app .sx-content .sx-hero[aria-labelledby] .sx-actions button {
+    width:100%!important; min-width:0!important; padding:5px!important;
+    min-height:44px!important;white-space:normal!important;font-size:13px!important;
+  }
+  body.sx-guest #app.sx-app .sx-hero .sx-room-track p {font-size:13px!important;line-height:1.3!important;margin:4px 0!important}
+  body.sx-guest #app.sx-app .sx-hero .bv-guest-wave {height:40px}
+  body.sx-guest #app.sx-app .sx-hero .sx-room-track h3 {margin:4px 0!important}
+  body.sx-guest #app.sx-app .sx-hero-room .sx-room-track {padding:10px!important}
+}
+}
