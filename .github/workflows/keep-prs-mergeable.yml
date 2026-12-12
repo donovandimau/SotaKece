@@ -16,8 +16,10 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
+  statuses: write
 
 concurrency:
   group: keep-prs-mergeable
@@ -26,7 +28,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +86,53 @@ jobs:
               fi
               git commit --no-edit -q
             fi
-            git push -q origin "HEAD:$br" && echo "pushed"
+            if git push -q origin "HEAD:$br"; then
+              echo "pushed"
+              sha=$(git rev-parse HEAD)
+              # GitHub holds pull_request runs started by this job's token for approval, so the
+              # checks on the new merge commit never ran (Dec 2026). Start each check workflow that
+              # opted in (marker line below, plus a workflow_dispatch trigger) on the branch instead;
+              # those runs are allowed. Only checks that are safe to run outside a PR opt in: no
+              # PR-only context, no path filters, no deploys or writes.
+              for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+                [ -f "$f" ] || continue
+                case "$f" in *keep-prs-mergeable*) continue ;; esac
+                grep -q '^# keep-prs-mergeable: run-after-bot-merge' "$f" || continue
+                grep -qE '^[[:space:]]+workflow_dispatch:?' "$f" || continue
+                if gh workflow run "$(basename "$f")" --repo "$REPO" --ref "$br"; then
+                  echo "started $(basename "$f") on $br"; echo "$br $sha $(basename "$f")" >> /tmp/started.txt
+                else echo "could not start $(basename "$f")"; fi
+              done
+            fi
             echo "::endgroup::"
           done
+
+      # Manual runs are not linked to the PR, so the PR would still show no checks. Wait for each
+      # run the bot started and put its real result on the merge commit as a commit status, which
+      # the PR does show ("CI (after bot merge)"). A run that never finishes stays "pending".
+      - name: Report the checks it started on each PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          [ -s /tmp/started.txt ] || { echo "no checks were started"; exit 0; }
+          end=$(( $(date +%s) + 1800 ))
+          while read -r br sha wf; do
+            id=""
+            while [ -z "$id" ] && [ "$(date +%s)" -lt "$end" ]; do
+              id=$(gh run list --repo "$REPO" --workflow "$wf" --branch "$br" --event workflow_dispatch --limit 20 \
+                --json databaseId,headSha --jq ".[] | select(.headSha == \"$sha\") | .databaseId" | head -1)
+              [ -n "$id" ] || sleep 10
+            done
+            [ -n "$id" ] || { echo "no run found for $wf on $br"; continue; }
+            name=$(gh run view "$id" --repo "$REPO" --json workflowName --jq .workflowName)
+            url="https://github.com/$REPO/actions/runs/$id"
+            ctx="$name (after bot merge)"
+            gh api "repos/$REPO/statuses/$sha" -f state=pending -f context="$ctx" -f target_url="$url" -f description="Running on the bot's merge commit" >/dev/null || true
+            gh run watch "$id" --repo "$REPO" --interval 15 >/dev/null 2>&1 || true
+            c=$(gh run view "$id" --repo "$REPO" --json conclusion --jq .conclusion)
+            case "$c" in success) st=success ;; failure|timed_out|startup_failure) st=failure ;; *) st=error ;; esac
+            gh api "repos/$REPO/statuses/$sha" -f state="$st" -f context="$ctx" -f target_url="$url" -f description="${c:-unknown}" >/dev/null && echo "$wf on $br: $c"
+          done < /tmp/started.txt

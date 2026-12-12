@@ -1,5 +1,7 @@
 name: Sota Kece checks
+# keep-prs-mergeable: run-after-bot-merge
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
