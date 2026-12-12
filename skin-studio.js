@@ -256,6 +256,15 @@
       card.append(box);
     }
     bindGuestCircle(room,offerJoin,guestEvent);
+    // Guests can try a song request without publishing or persisting any text.
+    const preview=room.querySelector('[data-demo-preview]');
+    preview?.addEventListener('click',()=>{
+      const song=room.querySelector('[data-demo-title]');
+      const note=room.querySelector('[data-demo-reply]');
+      const line=room.querySelector('[data-demo-output]');
+      if(!song.value.trim()){song.focus();line.textContent='Enter a song title first.';return;}
+      line.textContent='Up next · '+song.value.trim()+(note.value.trim()?' — '+note.value.trim():'');
+    });
     const audio=room.querySelector('audio');
     const bars=room.querySelectorAll('.bv-guest-wave i');
     function syncWave() {
@@ -317,14 +326,23 @@
     const interests=s.interests.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);
     const portraits=Array.from({length:16},(_,i)=>originalMate(i%14,`Example friend ${i+1}`));
     const avatar=profile.avatar_emoji?`<span class="bv-avatar-emoji">${esc(profile.avatar_emoji)}</span>`:frontAvatar('Sema — example profile portrait');
-    const soundtrack=guestSoundtrack ? `<section class="sx-room-track" aria-label="Sema’s soundtrack"><small>SEMA’S SOUNDTRACK · 15 SEC</small><h3>Kocokoco Ni Lomamu</h3><p>Malumu ni Tobu kei Naivaukura ft. Savu Ni Delai Lomai</p>${guestWave()}<audio controls preload="none" aria-label="Play 15 seconds of Kocokoco Ni Lomamu" src="/assets/kocokoco-room-preview.mp3"></audio></section>` : `${s.trackUrl||s.trackPath||s.songRef?trackMarkup(s):window.SotaLocalMusic?.hasSelected()?`<div class="bv-track"><span>♫ ${esc(window.SotaLocalMusic.title())}</span><button type="button" class="btn sm ghost" data-local-music-toggle>Play my music</button><small>Saved on this device.</small></div>`:`<div class="bv-skin-player"><span class="bv-vinyl" aria-hidden="true"></span><div><small>THE SOUND OF YOUR ROOM</small><b>Your own mixtape</b><p>Add a track in Create your own.</p></div><span class="bv-player-wave" aria-hidden="true">▂▅▃▇▂▆▃</span></div>`}${skinSongs(s)}`;
+    const soundtrack=guestSoundtrack ? `<section class="sx-room-track" aria-label="Sema’s soundtrack"><small>QUEUED · 15 SECOND CLIP</small><h3>Kocokoco Ni Lomamu</h3><p>Malumu ni Tobu kei Naivaukura ft. Savu Ni Delai Lomai</p>${guestWave()}<audio controls preload="none" aria-label="Play 15 seconds of Kocokoco Ni Lomamu" src="/assets/kocokoco-room-preview.mp3"></audio>
+      <div class="bv-room-request">
+        <label>Next song<input data-demo-title type="text" maxlength="100" autocomplete="off" placeholder="Song title"></label>
+        <label>Reply to Sema<input data-demo-reply type="text" maxlength="140" autocomplete="off" placeholder="Your note (optional)"></label>
+        <button type="button" data-demo-preview>Preview request</button>
+        <p>Example only. Nothing is sent.</p>
+        <output data-demo-output aria-live="polite"></output>
+      </div>
+    </section>` : `${s.trackUrl||s.trackPath||s.songRef?trackMarkup(s):window.SotaLocalMusic?.hasSelected()?`<div class="bv-track"><span>♫ ${esc(window.SotaLocalMusic.title())}</span><button type="button" class="btn sm ghost" data-local-music-toggle>Play my music</button><small>Saved on this device.</small></div>`:`<div class="bv-skin-player"><span class="bv-vinyl" aria-hidden="true"></span><div><small>THE SOUND OF YOUR ROOM</small><b>Your own mixtape</b><p>Add a track in Create your own.</p></div><span class="bv-player-wave" aria-hidden="true">▂▅▃▇▂▆▃</span></div>`}${skinSongs(s)}`;
     return `<div class="bv-preview bv-art-room" ${guestSoundtrack?'data-guest-demo':''} style="${esc(skins.inline(s))}" data-layout="${s.layout}" data-music-position="${s.musicPosition}" data-look="${p.look}" data-identity-layout="${roomLayout}">
+      ${guestSoundtrack?`<div class="bv-soundstage bv-preview-soundtrack">${soundtrack}</div>`:''}
       ${guestSoundtrack?guestThemePicker(s):''}
       <div class="bv-cover" data-pattern="${s.pattern}">${coverContent(s)}</div>
       <div class="bv-profile-intro"><div class="bv-profile-avatar">${avatar}</div><div class="bv-room-identity"><h2>${esc(profile.display_name||profile.handle||'Your name')}</h2><p class="bv-room-handle">@${esc(profile.handle||'yourhandle')}</p></div><span class="bv-room-sticker" aria-hidden="true">✦</span><p class="bv-room-bio">${esc(profile.bio||'Good people. Brighter days.')}</p>
         ${interests.length?`<div class="bv-interests">${interests.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>
       ${guestSoundtrack?guestRoomControls():'<div class="bv-room-tabs"><span>Talanoa</span><span>Top Mates · 16</span><span>My soundtrack</span></div>'}
-      ${guestSoundtrack||s.musicPosition==='top'||s.musicPosition==='auto'&&roomLayout==='music'?`<div class="bv-soundstage bv-preview-soundtrack">${soundtrack}</div>`:''}
+      ${!guestSoundtrack&&(s.musicPosition==='top'||s.musicPosition==='auto'&&roomLayout==='music')?`<div class="bv-soundstage bv-preview-soundtrack">${soundtrack}</div>`:''}
       <div class="bv-preview-columns"><section class="bv-mini-card bv-preview-wall"><h3>Talanoa <small>Example notes</small></h3><div class="bv-photo-note">${frontCrop(660,500,46,49,'Example portrait of Donu')}<div><b>Donu</b><p>Same time, same sunset?</p>${guestSoundtrack?guestUroButton('Donu'):''}</div></div><div class="bv-photo-note">${frontCrop(658,562,46,48,'Example portrait of Jo')}<div><b>Jo</b><p>Bring your favourite track.</p>${guestSoundtrack?guestUroButton('Jo'):''}</div></div></section>
       <section class="bv-mini-card bv-preview-mates">${guestSoundtrack?`<h3>Tanoa 8 <small data-guest-presence>3 of 8 in the room</small></h3><ul class="bv-guest-circle">${guestCircle.map((name,i)=>`<li><button type="button" data-guest-mate="${name}" data-state="${i%3===0?'in':'away'}" aria-pressed="false" aria-label="Say bula to ${name}">${originalMate(i,name)}<b>${name}</b><small>${i%3===0?'In the room':'Away'}</small></button></li>`).join('')}</ul><p class="bv-guest-circle-status" data-guest-circle-status role="status" aria-live="polite"></p>`:`<h3>My people <small>Example Top Mates</small></h3><div class="bv-photo-friends">${portraits.map(p=>`<span>${p}</span>`).join('')}</div>`}</section></div>
       ${!guestSoundtrack&&(s.musicPosition==='bottom'||s.musicPosition==='auto'&&roomLayout!=='music')?`<div class="bv-preview-soundtrack">${soundtrack}</div>`:''}</div>`;

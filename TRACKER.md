@@ -440,3 +440,10 @@ _Seeded 2026-11-02 from the Ops Room. From here on, this file is the record for 
 - 2026-12-07 — Claude — **Dimau apps switcher works on older browsers.** `dimau-shell.js` updated from the fixed master (dimau-platform-standard #59): `catch {}` without a binding, which stops the whole file on older Safari/Chrome, is now `catch (_err) {}`. Master-copy hash in the switcher test updated. Checks: hash test passes; CI runs the rest.
 
 - 2026-12-12 — Bot merges now start the PR checks (12 Dec 2026, Claude, Ops task 2555). `keep-prs-mergeable` pushes with GITHUB_TOKEN, and GitHub holds the pull_request runs that push starts, so checks never ran on the bot's merge commits. The bot now starts each check workflow carrying the `# keep-prs-mergeable: run-after-bot-merge` line (plus `workflow_dispatch`) on the branch, and posts its result on the PR as `<workflow> (after bot merge)`. Opted in: check.yml; migrations-check.yml (strict on default branch only); revised.yml; talanoa-security.yml. Same fix as myfiji PRs 285 and 288.
+
+
+## 12 December 2026 · Codex · Ops 2597 · Sota Kece design review
+
+Replaced the generated group scene with the existing rehearsal photo, moved Sema’s actual 15-second sample and waveform before the theme picker, and added a private request and reply preview. No guest message is published. Rebuilt first-paint CSS. 75 guest and layout checks passed with jsdom. Local Chrome at 320, 375 and 1280 px loaded the complete photograph, played the muted preview and tested the request and theme controls.
+
+12 December 2026 · Visual follow-up · Pair the rehearsal photo with an interactive waveform and sample request. Checked with 75 guest and layout checks plus 31 release and shell passes, four skips and three Chrome widths including muted playback.
