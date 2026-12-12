@@ -446,4 +446,4 @@ _Seeded 2026-11-02 from the Ops Room. From here on, this file is the record for 
 
 Replaced the generated group scene with the existing rehearsal photo, moved Sema’s actual 15-second sample and waveform before the theme picker, and added a private request and reply preview. No guest message is published. Rebuilt first-paint CSS. 75 guest and layout checks passed with jsdom. Local Chrome at 320, 375 and 1280 px loaded the complete photograph, played the muted preview and tested the request and theme controls.
 
-12 December 2026 · Visual follow-up · Pair the rehearsal photo with an interactive waveform and sample request. Checked with 75 guest and layout checks plus 31 release and shell passes, four skips and three Chrome widths including muted playback.
+12 December 2026 · Visual follow-up · Pair the rehearsal photo with an interactive waveform and sample request. Checked with 75 guest and layout checks plus 31 release and shell passes, four skips and three Chrome widths including muted playback. The service worker now saves the guest rehearsal photo on demand for offline visits. Signed queries still bypass it.
