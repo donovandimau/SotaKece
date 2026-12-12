@@ -1,3 +1,7 @@
+## 2026-12-12 — Church songs in the Sota Kece music list (Claude)
+- Done. Owner ask 12 Dec 2026: "all songs including the church songs are to be in sota kece music lists". `shared-music/core.mjs` now also reads the Fijian Bible's worship list (https://fijianbible.com/shared-music/worship-catalogue.json) and adds it as playlists Church · Methodist, Church · Catholic and Church · Gospel (92 songs on 12 Dec), after the 461 songs from fijihistory.com. If the worship list cannot load, the other songs still play. Hymns under `worship/` play from fijianbible.com (the Bible allows this since its branch worship-list-open-to-sota-kece); others from the fiji-audio bucket.
+- Release `v236-church-songs`. Test added to `tests/shared-music-catalogue.test.cjs`.
+
 ## 2026-12-08 — First visit: headline, try-it button and the example room on the first screen (Claude, Ops task 2465)
 - In review. Owner ask 8 Dec 2026: "543 visits, 1 action in 24h; people land and bounce". Most of the 543 are bots (Ops site_visits saw 4 real visitors that day; public.events 6). For the real ones, checked signed out at 375 and 1280 px:
   - Desktop: the guest hero rule (`body.sx-guest ... .sx-hero`) had `align-items: center`, so the words column was centred against the 1,600 px example room. The first screen was an empty teal block plus the theme settings; the headline sat at 932 px and the only button at 1,182 px (below an 800 px screen). Now `start`; words and button come first and the whole photo sits under them (headline 134 px, button 383 px at 1280x800; button 377 px at 1024x768).

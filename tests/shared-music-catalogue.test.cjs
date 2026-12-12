@@ -14,7 +14,7 @@ async function harness(){
   const dom=new JSDOM('<!doctype html><body><button data-playlist-open>Music</button><audio id="local"></audio>',{url:'https://sotakece.test/',runScripts:'outside-only'}),w=dom.window,calls=[],plays=[],state=new WeakMap(),storage=new Map(),old={fetch:global.fetch,localStorage:Object.getOwnPropertyDescriptor(global,'localStorage')};
   let value=remote(),offline=false,clock=Date.now();const oldNow=Date.now;Date.now=()=>clock;
   Object.defineProperty(global,'localStorage',{configurable:true,value:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
-  const fetch=async(url,opts)=>{calls.push({url,opts});if(String(url).startsWith('/music-playlist.json'))return{ok:true,json:async()=>fallback};if(offline)throw Error('offline');return{ok:true,json:async()=>value};};
+  const fetch=async(url,opts)=>{if(String(url).startsWith('https://fijianbible.com/'))return{ok:false,json:async()=>null};calls.push({url,opts});if(String(url).startsWith('/music-playlist.json'))return{ok:true,json:async()=>fallback};if(offline)throw Error('offline');return{ok:true,json:async()=>value};};
   global.fetch=fetch;w.fetch=fetch;
   const media=a=>{if(!state.has(a))state.set(a,{paused:true,ended:false,error:null});return state.get(a);};
   for(const key of ['paused','ended','error'])Object.defineProperty(w.HTMLMediaElement.prototype,key,{get(){return media(this)[key];}});
@@ -45,4 +45,23 @@ domTest('a cold failure uses the original known82 fallback without autoplay or p
 });
 domTest('invalid central media cannot enter the native queue and local media retains playback coordination',async()=>{
   const h=await harness();try{h.value=remote([{...extra,path:'https://private.invalid/signed.mp3?token=secret'}]);await h.open();assert.equal(h.w.document.querySelectorAll('[data-track-index]').length,82);h.w.document.querySelector('[data-track-index]').click();await tick();const audio=h.w.document.querySelector('#sota-playlist-audio'),local=h.w.document.querySelector('#local');assert.equal(audio.paused,false);await local.play();assert.equal(audio.paused,true);assert.equal(local.paused,false);assert(!h.calls.some(c=>String(c.url).includes('private.invalid')));}finally{h.close();}
+});
+
+test('church songs from the Bible worship list join as Church playlists and play from fijianbible.com',async()=>{
+  const core=await import(coreUrl+'?church-test='+ ++serial);
+  const main={version:1,tracks:rows()};
+  const worship={version:1,tracks:[
+    {id:'fhb-1-yamequ',title:'Sere 1 · Yamequ',path:'worship/worship-fhb-1-yamequ.mp3',size:10,type:'audio/mpeg',church:'methodist'},
+    {id:'cath-1',title:'Catholic hymn',path:'worship/worship-cath-1.mp3',size:10,type:'audio/mpeg',church:'catholic'},
+    {id:'one-day',title:'One Day At A Time',path:'worship-one-day.mp3',size:10,type:'audio/mpeg',church:'other'},
+    {id:fallback[0].id,title:'clash',path:'worship/worship-clash.mp3',size:10,type:'audio/mpeg'},
+    {id:'bad',title:'bad',path:'https://evil.example/x.mp3',size:10,type:'audio/mpeg'}]};
+  const church=core.worshipTracks(worship,new Set(main.tracks.map(t=>t.id)));
+  assert.deepEqual(church.map(t=>t.playlist),['Church · Methodist','Church · Catholic','Church · Gospel']);
+  const all=core.validateCatalogue({version:1,tracks:[...main.tracks,...church]});
+  assert.equal(all.length,main.tracks.length+3);
+  assert.equal(all.find(t=>t.id==='fhb-1-yamequ').url,'https://fijianbible.com/shared-music/worship/worship-fhb-1-yamequ.mp3');
+  assert.equal(all.find(t=>t.id==='one-day').url,core.AUDIO_BASE+'worship-one-day.mp3');
+  assert.deepEqual(core.worshipTracks(null),[]);
+  assert.throws(()=>core.validateCatalogue({version:1,tracks:[{...church[0],path:'worship/../x.mp3'}]}));
 });
