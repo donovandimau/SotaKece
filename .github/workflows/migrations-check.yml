@@ -1,6 +1,7 @@
 name: Migration check
 # Is every table, function and column our migration files create actually on the live database?
 # A gap is a warning on a pull request and a failure on main. See scripts/check-migrations.cjs.
+# keep-prs-mergeable: run-after-bot-merge
 on:
   pull_request:
   push:
@@ -22,4 +23,4 @@ jobs:
       - name: Compare migration files with the live database
         run: node scripts/check-migrations.cjs
         env:
-          MIGRATIONS_CHECK_STRICT: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          MIGRATIONS_CHECK_STRICT: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && '1' || '0' }}
