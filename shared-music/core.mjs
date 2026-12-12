@@ -23,10 +23,11 @@ export function validateCatalogue(value){
 export const ALL='All songs',OTHER='Dimau Mix';
 export function playlists(tracks){const names=[];for(const t of tracks)if(!names.includes(t.playlist))names.push(t.playlist);return names;}
 /* The Bible's worship list, turned into Church playlists. Ids that clash with a song id are skipped. */
-export function worshipTracks(value,taken=new Set()){
+export function worshipTracks(value,taken=new Set(),usedPaths=new Set(),room=500){
   if(!value||value.version!==1||!Array.isArray(value.tracks)||value.tracks.length>500)return [];
-  const out=[],paths=new Set();
+  const out=[],paths=new Set(usedPaths);
   for(const t of value.tracks){
+    if(out.length>=room)break;
     if(!t||typeof t.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,79}$/.test(t.id)||taken.has(t.id)||typeof t.title!=='string'||!t.title.trim()||t.title.length>250||typeof t.path!=='string'||!HYMN.test(t.path)||paths.has(t.path)||!Number.isSafeInteger(t.size)||t.size<1||t.size>262144000||t.type!=='audio/mpeg')continue;
     taken.add(t.id);paths.add(t.path);
     out.push({id:t.id,title:t.title.trim(),path:t.path,...(typeof t.fileName==='string'&&t.fileName.trim()&&t.fileName.length<=250&&!/[\u0000-\u001f\u007f]/.test(t.fileName)?{fileName:t.fileName}:{}),size:t.size,type:'audio/mpeg',playlist:CHURCH[t.church]||CHURCH_OTHER});
@@ -53,8 +54,8 @@ export async function loadCatalogue({force=false}={}){
       const response=await globalThis.fetch(CATALOGUE_URL,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:controller.signal});
       if(!response.ok)throw Error('Music catalogue unavailable.');
       const main=await response.json();validateCatalogue(main);
-      const church=worshipTracks(await hymns,new Set(main.tracks.map(t=>t.id)));
-      const tracks=validateCatalogue(church.length?{version:1,tracks:[...main.tracks,...church]}:main);saved={tracks,savedAt:Date.now()};
+      const church=worshipTracks(await hymns,new Set(main.tracks.map(t=>t.id)),new Set(main.tracks.map(t=>t.path)),999-main.tracks.length);
+      let tracks;try{tracks=validateCatalogue({version:1,tracks:[...main.tracks,...church]});}catch(_){tracks=validateCatalogue(main);}saved={tracks,savedAt:Date.now()};
       try{globalThis.localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:saved.savedAt,tracks:raw(tracks)}));}catch(_){}
       return {tracks,source:'network',stale:false};
     }catch(_){if(previous)return {tracks:previous.tracks,source:'cache',stale:true};throw Error('Music could not connect. Please try again.');}
