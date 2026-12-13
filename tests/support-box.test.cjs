@@ -1,18 +1,27 @@
 // Support box: a voluntary Stripe Payment Link, nothing unlocked (13 Dec 2026).
-// Hidden until the owner switches it on (13 Dec 2026: "set it up but keep it all hidden, for now").
+// Hidden until the owner switches it on ("set it up but keep it all hidden, for now").
 // Owner rule "All apps free until 7 Nov 2027": this is a pay-what-you-like link, not a product.
+// The behavioural checks run the real dimau-support.js in node:vm (tests/support-harness.mjs).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 const LINK = 'https://buy.stripe.com/4gM00jdemdlLet03z07kc09';
+const harness = () => import('./support-harness.mjs');
+const pageTag = () => {
+  const tags = read('index.html').match(/<script[^>]*dimau-support\.js[^>]*>/g) || [];
+  assert.equal(tags.length, 1);
+  return tags[0];
+};
 
-test('the home page mounts the box once, outside #app so app renders keep it, with the Sota Kece link', () => {
+test('the home page mounts the box once, outside #app so app renders keep it, with the Sota Kece link and no data-show', () => {
   const html = read('index.html');
   assert.equal((html.match(/<div id="dimauSupport"[^>]*><\/div>/g) || []).length, 1);
-  assert.ok(html.includes('<div id="app"></div>\n<div id="dimauSupport"'));
-  assert.ok(html.includes('<script src="/dimau-support.js?v=20261213" data-link="' + LINK + '" data-name="Sota Kece" defer></script>'));
+  assert.match(html, /<div id="app"><\/div>\s*<div id="dimauSupport"/);
+  assert.equal(pageTag(), '<script src="/dimau-support.js?v=20261213" data-link="' + LINK + '" data-name="Sota Kece" defer>');
+  for (const f of fs.readdirSync(path.join(__dirname, '..')).filter((n) => n.endsWith('.html')))
+    assert.doesNotMatch(read(f), /data-show="on"/, f);
 });
 
 test('the script tag sits inside a js-later block (first-paint rule)', () => {
@@ -22,24 +31,42 @@ test('the script tag sits inside a js-later block (first-paint rule)', () => {
   assert.ok(open > close, 'inside an open js-later comment');
 });
 
-test('script accepts only Stripe Payment Links, makes no network call, unlocks nothing', () => {
+test('the real script stays hidden without data-show="on"', async () => {
+  const { runSupport } = await harness();
+  const r = runSupport(read('dimau-support.js'), { link: LINK, name: 'Sota Kece' });
+  assert.equal(r.rendered, false);
+  assert.equal(r.network, false);
+});
+
+test('switched on, the real script draws the exact link and makes no network call', async () => {
+  const { runSupport } = await harness();
+  const r = runSupport(read('dimau-support.js'), { link: LINK, show: 'on', name: 'Sota Kece' });
+  assert.equal(r.rendered, true);
+  assert.equal(r.href, LINK);
+  assert.equal(r.network, false);
+});
+
+test('the real script draws nothing for links that are not a bare Stripe Payment Link', async () => {
+  const { runSupport } = await harness();
+  for (const bad of ['https://evil.example/x', 'javascript:alert(1)', 'https://buy.stripe.com.evil.io/abcdef', LINK + '?x=1', ''])
+    assert.equal(runSupport(read('dimau-support.js'), { link: bad, show: 'on' }).rendered, false, bad);
+});
+
+test('the wording says it is optional and not a charity donation; not a money-engine product', () => {
   const js = read('dimau-support.js');
-  assert.match(js, /\^https:\\\/\\\/buy\\\.stripe\\\.com\\\//);
-  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|sendBeacon|innerHTML/);
   assert.match(js, /not a charity donation/);
   assert.match(js, /nothing locked away/);
+  assert.doesNotMatch(pageTag(), /data-product=/);
 });
 
-test('it is hidden: the tag has no data-show="on" and the script draws nothing without it', () => {
-  const tag = read('index.html').match(/<script src="\/dimau-support\.js[^>]*>/)[0];
-  assert.doesNotMatch(tag, /data-show="on"/);
-  assert.doesNotMatch(tag, /data-product=/, 'not a money-engine product');
-  assert.match(read('dimau-support.js'), /if \(tag\.getAttribute\('data-show'\) !== 'on'\) return;/);
-});
-
-test('service worker may keep it (pathname match, ?v= allowed) and the release matches the page', () => {
+test('the service worker keeps the exact versioned address the page loads', () => {
   const sw = read('sw.js');
-  assert.match(sw, /const ON_DEMAND=\[[^\]]*'\/dimau-support\.js'\];/);
+  const src = pageTag().match(/src="([^"]+)"/)[1];
+  const url = new URL(src, 'https://sotakece.com');
+  const onDemand = JSON.parse(sw.match(/const ON_DEMAND=(\[[^\]]*\]);/)[1].replace(/'/g, '"'));
+  assert.ok(onDemand.includes(url.pathname), url.pathname + ' is not in ON_DEMAND');
+  const versionOnly = new Function('return ' + sw.match(/function versionOnly\(url\)\{[^\n]*\}/)[0])();
+  assert.equal(versionOnly(url), true, src + ' would not be cached (its query is not a bare ?v=)');
   const release = sw.match(/const CACHE='([^']+)'/)[1];
   assert.ok(read('index.html').includes('<meta name="sota-release" content="' + release + '">'));
 });
