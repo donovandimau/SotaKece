@@ -44,6 +44,9 @@ test('switched on, the real script draws the exact link and makes no network cal
   const r = runSupport(read('dimau-support.js'), { link: LINK, show: 'on', name: 'Sota Kece' });
   assert.equal(r.rendered, true);
   assert.equal(r.href, LINK);
+  assert.deepEqual(r.hrefs, [LINK]);
+  assert.match(r.text, /not a charity donation/);
+  assert.match(r.text, /nothing locked away/);
   assert.equal(r.network, false);
   assert.equal(r.unsafeHtml, false);
 });
@@ -54,10 +57,7 @@ test('the real script draws nothing for links that are not a bare Stripe Payment
     assert.equal(runSupport(read('dimau-support.js'), { link: bad, show: 'on' }).rendered, false, bad);
 });
 
-test('the wording says it is optional and not a charity donation; not a money-engine product', () => {
-  const js = read('dimau-support.js');
-  assert.match(js, /not a charity donation/);
-  assert.match(js, /nothing locked away/);
+test('not a money-engine product', () => {
   assert.doesNotMatch(pageTag(), /data-product=/);
 });
 
@@ -71,4 +71,29 @@ test('the service worker keeps the exact versioned address the page loads', () =
   assert.equal(versionOnly(url), true, src + ' would not be cached (its query is not a bare ?v=)');
   const release = sw.match(/const CACHE='([^']+)'/)[1];
   assert.ok(read('index.html').includes('<meta name="sota-release" content="' + release + '">'));
+});
+
+// Standard check: no page or component anywhere in the repo switches the box on.
+test('no page switches it on (recursive scan of .html/.htm/.tsx/.jsx/.astro/.njk)', () => {
+  const root = path.join(__dirname, '..'), skip = new Set(['node_modules', '.git', 'dist', 'build', '.next']), hits = [];
+  const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) { if (!skip.has(e.name)) walk(path.join(dir, e.name)); }
+    else if (/\.(html?|tsx|jsx|astro|njk)$/i.test(e.name) && /data-show\s*=\s*["']?on\b/i.test(fs.readFileSync(path.join(dir, e.name), 'utf8'))) hits.push(path.relative(root, path.join(dir, e.name)));
+  } };
+  walk(root);
+  assert.deepEqual(hits, []);
+});
+
+test('static check: the script has no network or HTML-writing calls (alongside the harness)', () => {
+  assert.doesNotMatch(read('dimau-support.js'), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|insertAdjacentHTML|document\.write/);
+});
+
+test('?support=1: thank-you only when switched on; nothing drawn while hidden', async () => {
+  const { runSupport } = await harness();
+  const on = runSupport(read('dimau-support.js'), { link: LINK, show: 'on', name: 'Sota Kece', search: '?support=1' });
+  assert.equal(on.thanks, true);
+  assert.equal(on.network, false);
+  assert.equal(on.unsafeHtml, false);
+  assert.equal(runSupport(read('dimau-support.js'), { link: LINK, show: 'on', name: 'Sota Kece' }).thanks, false);
+  assert.equal(runSupport(read('dimau-support.js'), { link: LINK, name: 'Sota Kece', search: '?support=1' }).rendered, false);
 });
