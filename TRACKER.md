@@ -453,3 +453,4 @@ Replaced the generated group scene with the existing rehearsal photo, moved Sema
 
 Room, listening, media and account walkthroughs use local music, beach and friends imagery. Existing music playback, join, privacy and account flows stay separate.
 The room guide uses the older-phone object lookup and stays in the optional cache alongside the Pulse assets.
+Added Photo Sing root and member view hash support. Larger screens use the wider photo treatment. App connection permission now has a native disclosure and a local picture, with no walkthrough script on that page.
