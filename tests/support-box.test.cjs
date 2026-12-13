@@ -1,5 +1,5 @@
 // Support box: a voluntary Stripe Payment Link, nothing unlocked (13 Dec 2026).
-// Hidden until the owner switches it on ("set it up but keep it all hidden, for now").
+// Switched on by the owner, 13 Dec 2026: "switch on the support box for the other apps too".
 // Owner rule "All apps free until 7 Nov 2027": this is a pay-what-you-like link, not a product.
 // The behavioural checks run the real dimau-support.js in node:vm (tests/support-harness.mjs).
 const test = require('node:test');
@@ -15,13 +15,11 @@ const pageTag = () => {
   return tags[0];
 };
 
-test('the home page mounts the box once, outside #app so app renders keep it, with the Sota Kece link and no data-show', () => {
+test('the home page mounts the box once, outside #app so app renders keep it, with the Sota Kece link, switched on', () => {
   const html = read('index.html');
   assert.equal((html.match(/<div id="dimauSupport"[^>]*><\/div>/g) || []).length, 1);
   assert.match(html, /<div id="app"><\/div>\s*<div id="dimauSupport"/);
-  assert.equal(pageTag(), '<script src="/dimau-support.js?v=20261213" data-link="' + LINK + '" data-name="Sota Kece" defer>');
-  for (const f of fs.readdirSync(path.join(__dirname, '..')).filter((n) => n.endsWith('.html')))
-    assert.doesNotMatch(read(f), /data-show="on"/, f);
+  assert.equal(pageTag(), '<script src="/dimau-support.js?v=20261213" data-link="' + LINK + '" data-name="Sota Kece" data-show="on" defer>');
 });
 
 test('the script tag sits inside a js-later block (first-paint rule)', () => {
@@ -73,15 +71,19 @@ test('the service worker keeps the exact versioned address the page loads', () =
   assert.ok(read('index.html').includes('<meta name="sota-release" content="' + release + '">'));
 });
 
-// Standard check: no page or component anywhere in the repo switches the box on.
-test('no page switches it on (recursive scan of .html/.htm/.tsx/.jsx/.astro/.njk)', () => {
-  const root = path.join(__dirname, '..'), skip = new Set(['node_modules', '.git', 'dist', 'build', '.next']), hits = [];
+// Standard check (switched on 13 Dec 2026): every support script tag in the served pages has data-show="on" and this app's exact link.
+test('switched on: every support script tag in the served pages has data-show="on" and the Sota Kece link', () => {
+  const root = path.join(__dirname, '..'), skip = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'tests']), tags = [];
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.isDirectory()) { if (!skip.has(e.name)) walk(path.join(dir, e.name)); }
-    else if (/\.(html?|tsx|jsx|astro|njk)$/i.test(e.name) && /data-show\s*=\s*["']?on\b/i.test(fs.readFileSync(path.join(dir, e.name), 'utf8'))) hits.push(path.relative(root, path.join(dir, e.name)));
+    else if (/\.(html?|tsx|jsx|astro|njk)$/i.test(e.name)) for (const t of fs.readFileSync(path.join(dir, e.name), 'utf8').match(/<script[^>]*dimau-support\.js[^>]*>/g) || []) tags.push([path.relative(root, path.join(dir, e.name)), t]);
   } };
   walk(root);
-  assert.deepEqual(hits, []);
+  assert.ok(tags.length >= 1, 'at least one page carries the support script');
+  for (const [f, t] of tags) {
+    assert.match(t, /\sdata-show="on"[\s>]/, f);
+    assert.ok(t.includes('data-link="' + LINK + '"'), f);
+  }
 });
 
 test('static check: the script has no network or HTML-writing calls (alongside the harness)', () => {
