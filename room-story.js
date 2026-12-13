@@ -304,7 +304,7 @@
     @media print{ :host{display:none} }
   `;
   function showGuide(target, key) {
-    if (!target || !Object.hasOwn(entries,key)) return;
+    if (!target || !Object.prototype.hasOwnProperty.call(entries,key)) return;
     const prev=target.querySelector(':scope > .'+slot);
     if (prev?.dataset.guide===key) return;
     const [heading,...choices]=entries[key];

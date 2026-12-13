@@ -452,3 +452,4 @@ Replaced the generated group scene with the existing rehearsal photo, moved Sema
 ## 13 December 2026 · Codex · Ops 2696 · Sota Kece design review
 
 Room, listening, media and account walkthroughs use local music, beach and friends imagery. Existing music playback, join, privacy and account flows stay separate.
+The room guide uses the older-phone object lookup and stays in the optional cache alongside the Pulse assets.
