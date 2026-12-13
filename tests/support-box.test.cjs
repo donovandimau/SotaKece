@@ -36,6 +36,7 @@ test('the real script stays hidden without data-show="on"', async () => {
   const r = runSupport(read('dimau-support.js'), { link: LINK, name: 'Sota Kece' });
   assert.equal(r.rendered, false);
   assert.equal(r.network, false);
+  assert.equal(r.unsafeHtml, false);
 });
 
 test('switched on, the real script draws the exact link and makes no network call', async () => {
@@ -44,6 +45,7 @@ test('switched on, the real script draws the exact link and makes no network cal
   assert.equal(r.rendered, true);
   assert.equal(r.href, LINK);
   assert.equal(r.network, false);
+  assert.equal(r.unsafeHtml, false);
 });
 
 test('the real script draws nothing for links that are not a bare Stripe Payment Link', async () => {

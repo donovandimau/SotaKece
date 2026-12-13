@@ -1,22 +1,30 @@
 // Behavioural harness for dimau-support.js: runs the real script in a vm with a tiny DOM stub.
-// Usage: const r = runSupport(src, {link, show:'on', search:''}); r.rendered, r.href, r.network
+// Usage: const r = runSupport(src, {link, show:'on', search:''}); r.rendered, r.href, r.network, r.unsafeHtml
+// network: fetch/XHR/WebSocket/sendBeacon/dynamic import, or any element given a src (img/script/iframe) or a link/stylesheet.
+// unsafeHtml: innerHTML/outerHTML/insertAdjacentHTML/document.write (markup injection, reported separately).
 import vm from 'node:vm';
 export function runSupport(src, { link = '', show = null, name = 'App', host = null, search = '' } = {}) {
-  const made = []; let network = false;
+  const made = []; let network = false; let unsafeHtml = false;
   const el = (tag) => { const o = { tag, children: [], style: {}, attrs: {}, textContent: '', href: '',
     appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = String(v); },
-    getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener() {}, insertAdjacentHTML() { network = true; },
-    set innerHTML(v) { network = true; } }; made.push(o); return o; };
+    getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener() {}, insertAdjacentHTML() { unsafeHtml = true; },
+    set innerHTML(v) { unsafeHtml = true; }, set outerHTML(v) { unsafeHtml = true; },
+    set src(v) { network = true; }, get src() { return ''; } };
+    const sa = o.setAttribute; o.setAttribute = function (k, v) { if (/^(src|srcset)$/i.test(k)) network = true; return sa.call(this, k, v); };
+    if (/^(script|img|iframe|link|object|embed|audio|video|source)$/i.test(tag)) network = true;
+    made.push(o); return o; };
   const slot = el('div');
   const tag = { getAttribute: (k) => ({ 'data-link': link, 'data-show': show, 'data-name': name, 'data-host': host })[k] ?? null };
   const document = { currentScript: tag, createElement: el, getElementById: (id) => id === 'dimauSupport' ? slot : null,
-    querySelector: () => slot, readyState: 'complete', addEventListener() {}, createTextNode: (t) => ({ textContent: t }) };
+    querySelector: () => slot, readyState: 'complete', addEventListener() {}, createTextNode: (t) => ({ textContent: t }),
+    write() { unsafeHtml = true; }, writeln() { unsafeHtml = true; } };
   const ctx = { document, location: { hostname: 'example.test', search, pathname: '/', hash: '' },
     history: { replaceState() {} }, URLSearchParams, encodeURIComponent, console,
     fetch: () => { network = true; }, XMLHttpRequest: function () { network = true; }, WebSocket: function () { network = true; },
-    navigator: { sendBeacon: () => { network = true; } } };
+    navigator: { sendBeacon: () => { network = true; } }, Image: function () { network = true; } };
   ctx.window = ctx; ctx.self = ctx;
+  if (/\bimport\s*\(/.test(src)) network = true; // dynamic import cannot be trapped in vm without a loader
   vm.runInNewContext(src, ctx);
   const anchors = made.filter((m) => m.tag === 'a');
-  return { rendered: slot.children.length > 0, href: anchors[0]?.href || anchors[0]?.attrs.href || null, network };
+  return { rendered: slot.children.length > 0, href: anchors[0]?.href || anchors[0]?.attrs.href || null, network, unsafeHtml };
 }
