@@ -200,24 +200,6 @@
       "Check the preview before sharing it."
     ]
   ],
-  "link": [
-    "Connecting to Mataka",
-    [
-      "Account",
-      "friends",
-      "Check the account on this phone."
-    ],
-    [
-      "Access",
-      "music",
-      "Read what the connection shares."
-    ],
-    [
-      "Choice",
-      "beach",
-      "Only continue if you want this link."
-    ]
-  ],
   "privacy": [
     "Follow a post",
     [
@@ -297,10 +279,9 @@
     .copy strong{font:700 clamp(17px,3cqw,22px)/1.2 Georgia,serif}
     .copy p{margin:6px 0 0;font:400 16px/1.35 system-ui,sans-serif}
     .copy{padding:0 3px}
-    .feature{display:none}
-    .feature{display:block;max-height:200px;width:auto;max-width:100%;margin:auto}.mark{margin-bottom:4px}
+    .feature{display:block;max-height:166px;width:auto;max-width:100%;margin:auto}.mark{margin-bottom:4px}
  @container(min-width:550px){.story{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:10px 18px}.feature{grid-row:1/3;width:100%;max-height:220px}.trail{align-self:end}.copy{align-self:start}}
- .feature{max-height:166px}.mark b{border-radius:0;border:none}.story{border-top:3px solid #54cfba}
+.mark b{border-radius:0;border:none}.story{border-top:3px solid #54cfba}
     @media print{ :host{display:none} }
   `;
   function showGuide(target, key) {
@@ -336,13 +317,6 @@
       const marker=element('span','mark');
       marker.setAttribute('aria-hidden','true');
       marker.append(element('b','',String(i+1)));
-      if (!true) {
-        const image=element('img');
-        image.alt='';
-        image.src=scenes[photo]||photo;
-        image.loading='lazy';
-        option.append(image);
-      }
       option.append(marker,element('span','',label));
       option.addEventListener('click',()=>select(i));
       trail.append(option);
@@ -351,7 +325,7 @@
     function select(i){
       const [label,photo,explanation]=choices[i];
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-      if (true) feature.src=scenes[photo]||photo;
+      feature.src=scenes[photo]||photo;
       detail.textContent=explanation;
     }
     select(0);
@@ -360,9 +334,10 @@
     if(prev)prev.replaceWith(holder);
     else target.prepend(holder);
   }
-  const page=location.pathname.includes('/sere/')?'sere':location.pathname.split('/').pop().replace(/\.html$/,'');
+  const photoSing=location.hostname==='sere.sotakece.com'||location.pathname.includes('/sere/');
+  const page=photoSing?'sere':location.pathname.split('/').pop().replace(/\.html$/,'');
   if (page&&page!=='index'){
-    const host=document.querySelector('#crLobby,main');
+    const host=photoSing?document.getElementById('app'):document.querySelector('#crLobby,main');
     if(host){
       showGuide(host,page);
       if(page==='sere')new MutationObserver(()=>showGuide(host,page)).observe(host,{childList:true});
@@ -374,11 +349,12 @@
     if(root)for(const panel of root.querySelectorAll('[data-sx-page]'))showGuide(panel,panel.dataset.sxPage);
     const member=document.querySelector('#view.sx-member-content');
     if(member){
-      const key=location.hash.slice(1).split('?')[0];
+      const key=location.hash.slice(1).replace(/^view=/,'').split(/[?&]/)[0];
       showGuide(member,({pulse:'profile',friends:'people',wall:'talanoa',room:'profile'})[key]||key||'profile');
     }
   }
   const app=document.querySelector('#app');
   if(app)new MutationObserver(sync).observe(app,{childList:true,subtree:true});
+  window.addEventListener('hashchange',sync);
   sync();
 })();
