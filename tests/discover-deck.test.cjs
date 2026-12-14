@@ -9,15 +9,15 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html'), sw = read('sw.js'), home = read('sota-deck-home.js');
 
-test('dimau-deck.js is the shared copy, unchanged (git blob e2f2706)', () => {
+test('dimau-deck.js is the shared copy, unchanged (git blob bd0152b)', () => {
   const buf = fs.readFileSync(path.join(root, 'dimau-deck.js'));
   const blob = crypto.createHash('sha1').update('blob ' + buf.length + '\0').update(buf).digest('hex');
-  assert.equal(blob.slice(0, 7), 'e2f2706');
+  assert.equal(blob.slice(0, 7), 'bd0152b');
 });
 
 test('the page loads the deck after the shared files, preloads it and the worker keeps it', () => {
   const pre = html.match(/var pre="([^"]+)"/)[1];
-  for (const f of ['/dimau-deck.js?v=20261214-deck2b', '/sota-deck-home.js?v=20261213-deck1']) {
+  for (const f of ['/dimau-deck.js?v=20261214-deck2c', '/sota-deck-home.js?v=20261213-deck1']) {
     assert.ok(pre.split(' ').includes(f), f + ' is preloaded');
     assert.ok(html.includes('<script src="' + f + '" defer></script>'), f + ' is loaded');
   }
