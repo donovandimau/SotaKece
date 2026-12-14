@@ -115,12 +115,13 @@
     let x0 = null, y0 = 0, moved = false, step = 1, last = [];
     root.addEventListener('dragstart', e => e.preventDefault());
     root.addEventListener('pointerdown', e => {
-      if (!cards.length || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return; // empty deck, or a second finger mid-drag
+      if (cards.length < 2 || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return; // 0-1 photos, or a second finger mid-drag
       x0 = e.clientX; y0 = e.clientY; moved = false; last = [{ x: e.clientX, t: e.timeStamp }];
       step = (cards[0].offsetWidth || 300) * (innerWidth <= 640 ? 0.36 : 0.62);
     });
     root.addEventListener('pointermove', e => {
-      if (x0 === null) return;
+      if (x0 === null || !e.isPrimary) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { release(null, true); return; } // the press ended outside the deck
       const dx = e.clientX - x0;
       if (!moved) {
         if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) { moved = true; root.classList.add('dd-dragging'); try { root.setPointerCapture(e.pointerId); } catch (_) {} }
@@ -141,8 +142,8 @@
       if (to === i) layout(); else go(to);
       setTimeout(() => { moved = false; }, 0);
     }
-    root.addEventListener('pointerup', e => release(e, false));
-    root.addEventListener('pointercancel', () => release(null, true));
+    root.addEventListener('pointerup', e => { if (e.isPrimary) release(e, false); });
+    root.addEventListener('pointercancel', e => { if (e.isPrimary) release(null, true); });
     root.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(i - 1); e.preventDefault(); } });
     if (opt.pageKeys) document.addEventListener('keydown', e => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
