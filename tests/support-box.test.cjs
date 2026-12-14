@@ -99,3 +99,14 @@ test('?support=1: thank-you only when switched on; nothing drawn while hidden', 
   assert.equal(runSupport(read('dimau-support.js'), { link: LINK, show: 'on', name: 'Sota Kece' }).thanks, false);
   assert.equal(runSupport(read('dimau-support.js'), { link: LINK, name: 'Sota Kece', search: '?support=1' }).rendered, false);
 });
+
+test('small print stays clear of the floating "Ask Volau" button on narrower screens', () => {
+  // dimau-shell.js: the Volau button is 56px wide, 16px from the right edge.
+  assert.match(read('dimau-shell.js'), /\.volau\{right:16px/);
+  assert.match(read('dimau-shell.js'), /\.fab\{position:fixed;[^}]*width:56px/);
+  const css = read('premium-finish.css');
+  assert.match(css, /@media \(max-width:1100px\)\{\s*#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}/);
+  // The built bundle the page loads carries the rule too, and the page asks for the new premium-finish.css.
+  assert.match(read('sota-styles.css'), /#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}/);
+  assert.match(read('index.html'), /\/premium-finish\.css\?v=20261214-support-print-1/);
+});

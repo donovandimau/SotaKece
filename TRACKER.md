@@ -1,3 +1,10 @@
+## 2026-12-14 — Support box small print kept clear of the Volau button (Claude)
+- Donovan, 14 Dec 2026: "keep the small print clear of the Volau button on phones". dimau-shell.js floats the 56px "Ask Volau" button 16px from the right edge, and the support box's small print ran under it while the page scrolled (at the end of the page it was already clear).
+- `premium-finish.css`: `@media (max-width:1100px){#dimauSupport .dimau-support>p:not(:first-of-type){padding-right:44px}}`, so the two small-print lines (and the thank-you line) wrap before the button's strip. `dimau-support.js` is untouched (shared byte copy). `?v` bumped to `20261214-support-print-1`, bundles rebuilt with `node scripts/build-css.cjs`.
+- Release bumped: sw.js `CACHE`, the `sota-release` meta and `tests/guest-first-visit.test.cjs` are `sota-kece-shell-20261214-v244-support-print`.
+- New test in `tests/support-box.test.cjs` checks the rule is in premium-finish.css and the built bundle, and that the page asks for the new file.
+- Checks: `node --test tests/*.test.cjs` with the CI test tools 892 pass, 0 fail, 0 skipped. Browser (local copy, outside requests blocked): the small print's right edge was past the button's left edge at 360, 390 and 768px before (304/273, 335/303, 702/681) and is clear after (260/273, 292/303, 626/681); 1280px unchanged and clear; no sideways scroll, no page errors. Live site and a real phone not checked.
+
 ## 2026-12-13 — Support box switched ON (Claude)
 - Donovan, 13 Dec 2026: "switch on the support box for the other apps too". `data-show="on"` added to the one `dimau-support.js` script tag in index.html (still inside its js-later block), so the "Support Sota Kece" box now shows under the app, outside `#app`, with one button to the Stripe Payment Link https://buy.stripe.com/4gM00jdemdlLet03z07kc09 (checked live and active on 13 Dec 2026). `dimau-support.js` itself is unchanged (byte copy).
 - Release bumped so returning phones get the new page: sw.js `CACHE` and the `sota-release` meta are now `sota-kece-shell-20261213-v239-support-on` (and the release line in `tests/guest-first-visit.test.cjs`).
