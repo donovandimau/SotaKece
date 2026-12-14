@@ -4,6 +4,7 @@
    the front photo (item.badge top left, item.cta bottom right); the left and right edges fade out; optional page-wide
    arrow keys (opt.pageKeys) while the deck is on screen and nobody is typing (with two such decks, the one nearest the middle moves).
    v2.1 (14 Dec 2026): an empty list leaves the box alone; reduced motion also stops the shade fade.
+   v2.2 (14 Dec 2026): the side arrows are dark glass instead of white circles, so they sit quietly over the side photos (a little darker on hover or focus).
    Swipe, drag, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
    Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, ratio, label, pageKeys})
    items: [{title, sub, src, alt, href, track, badge, cta}]. The position survives going back (sessionStorage per page and key). */
@@ -34,7 +35,8 @@
 .dd-card:focus-visible{outline:3px solid #1a73e8;outline-offset:3px}
 .dd:focus{outline:none}.dd:focus-visible{outline:2px solid #1a73e8;outline-offset:4px;border-radius:10px}
 .dd-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:50;width:44px;height:44px;border-radius:50%;border:0;
-  background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:22px;cursor:pointer}
+  background:rgba(12,16,22,.55);color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 16px rgba(0,0,0,.28);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:22px;cursor:pointer}
 .dd-prev{left:8px}.dd-next{right:8px}
 .dd-dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
 .dd-dots button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:#c4c4c4;cursor:pointer}
@@ -98,7 +100,10 @@
     });
     const live = document.createElement('div'); live.setAttribute('aria-live', 'polite'); live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
     root.appendChild(live);
-    const mk = (c, t, f) => { const b = document.createElement('button'); b.className = 'dd-nav ' + c; b.type = 'button'; b.setAttribute('aria-label', t); b.textContent = c === 'dd-prev' ? '‹' : '›'; b.onclick = f; force(b, Object.assign({}, BTN, { position: 'absolute', top: '50%', transform: 'translateY(-50%)', width: '44px', height: '44px', padding: '0', 'border-radius': '50%', border: '0', background: 'rgba(255,255,255,.94)', color: '#202124', 'box-shadow': '0 2px 8px rgba(0,0,0,.25)', 'font-size': '24px', 'z-index': '50' }, c === 'dd-prev' ? { left: '8px' } : { right: '8px' })); root.appendChild(b); };
+    const mk = (c, t, f) => { const b = document.createElement('button'); b.className = 'dd-nav ' + c; b.type = 'button'; b.setAttribute('aria-label', t); b.textContent = c === 'dd-prev' ? '‹' : '›'; b.onclick = f; force(b, Object.assign({}, BTN, { position: 'absolute', top: '50%', transform: 'translateY(-50%)', width: '44px', height: '44px', padding: '0', 'border-radius': '50%', border: '1px solid rgba(255,255,255,.22)', background: 'rgba(12,16,22,.55)', color: '#fff', 'box-shadow': '0 4px 16px rgba(0,0,0,.28)', '-webkit-backdrop-filter': 'blur(10px)', 'backdrop-filter': 'blur(10px)', transition: 'background-color .16s', 'font-size': '24px', 'z-index': '50' }, c === 'dd-prev' ? { left: '8px' } : { right: '8px' }));
+      const tone = on => b.style.setProperty('background', on ? 'rgba(12,16,22,.8)' : 'rgba(12,16,22,.55)', 'important');
+      b.addEventListener('pointerenter', () => tone(true)); b.addEventListener('pointerleave', () => tone(b === document.activeElement)); b.addEventListener('focus', () => tone(true)); b.addEventListener('blur', () => tone(false));
+      root.appendChild(b); };
     mk('dd-prev', 'Previous', () => go(i - 1)); mk('dd-next', 'Next', () => go(i + 1));
     const dots = document.createElement('div'); dots.className = 'dd-dots';
     items.forEach((it, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + it.title); b.onclick = () => go(k); force(b, Object.assign({}, BTN, { width: '9px', height: '9px', padding: '0', border: '0', 'border-radius': '5px', background: '#c4c4c4', 'box-shadow': 'none', transition: 'width .3s' })); dots.appendChild(b); });
