@@ -93,6 +93,8 @@
       cards.forEach((c, k) => {
         let d = ((k - pos) % n + n) % n; if (d > n / 2) d -= n; const a = Math.abs(d);
         const p = pose(a, narrow);
+        // 3+ photos: fade a photo out as it nears the wrap point, so it never jumps from one side to the other mid-drag.
+        if (n >= 3) p.opacity = Math.min(p.opacity, Math.max(0, Math.min(1, (n / 2 - a) * 2)));
         c.style.transform = `translate(calc(-50% + ${(Math.sign(d) * p.shift).toFixed(2)}%), -50%) scale(${p.scale.toFixed(4)})`;
         c.style.zIndex = Math.round(100 - a * 10); c.style.opacity = p.opacity.toFixed(3);
         c.style.pointerEvents = p.opacity < 0.5 ? 'none' : '';
@@ -113,7 +115,7 @@
     let x0 = null, y0 = 0, moved = false, step = 1, last = [];
     root.addEventListener('dragstart', e => e.preventDefault());
     root.addEventListener('pointerdown', e => {
-      if (e.target.closest('.dd-nav') || e.button > 0) return;
+      if (!cards.length || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return; // empty deck, or a second finger mid-drag
       x0 = e.clientX; y0 = e.clientY; moved = false; last = [{ x: e.clientX, t: e.timeStamp }];
       step = (cards[0].offsetWidth || 300) * (innerWidth <= 640 ? 0.36 : 0.62);
     });
