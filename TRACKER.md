@@ -470,3 +470,5 @@ Replaced the generated group scene with the existing rehearsal photo, moved Sema
 Room, listening, media and account walkthroughs use local music, beach and friends imagery. Existing music playback, join, privacy and account flows stay separate.
 The room guide uses the older-phone object lookup and stays in the optional cache alongside the Pulse assets.
 Added Photo Sing root and member view hash support. Larger screens use the wider photo treatment. App connection permission now has a native disclosure and a local picture, with no walkthrough script on that page.
+
+- 2026-12-14 — Claude — **Discover deck v2 (shared dimau-deck.js)** (Ops task 2938; Donovan: rollout + "merge when green"). `dimau-deck.js` replaced with v2 from myfiji PR 307 (82ff46c) plus one Graphify fix (no flick after the finger is held still; blob 7a3d376): photos follow the finger while dragging, words on the front photo only, 78vw cards on phones (was 64vw), optional `badge`/`cta` pills and `opt.pageKeys`; same `DimauDeck.mount` API. Other files: index.html, tests/discover-deck.test.cjs, sw.js. Checks: deck tests (tests/discover-deck.test.cjs): 3 pass, 0 fail (main: 0 fail).
