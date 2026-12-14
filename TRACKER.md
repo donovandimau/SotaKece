@@ -5,6 +5,10 @@
 - New test in `tests/support-box.test.cjs` checks the rule is in premium-finish.css and the built bundle, and that the page asks for the new file.
 - Checks: `node --test tests/*.test.cjs` with the CI test tools 892 pass, 0 fail, 0 skipped. Browser (local copy, outside requests blocked): the small print's right edge was past the button's left edge at 360, 390 and 768px before (304/273, 335/303, 702/681) and is clear after (260/273, 292/303, 626/681); 1280px unchanged and clear; no sideways scroll, no page errors. Live site and a real phone not checked.
 
+## 2026-12-14 — Shared PWA kit: the same file as every other app (Claude)
+
+Ops task 3238. `dimau-pwa.js` is now a byte copy of the canonical kit (donovandimau/dimau-account `tools/pwa-kit/dimau-pwa.js`, PR 38); the 29 app copies had drifted into 23 versions. This app keeps its behaviour through settings on its script tag: data-vendor="cdn" (vendor files: cdn; updates: auto). New for this app where it lacked them: no reload on a first visit, no worker or install offer inside an Ops Room frame, no automatic install offer for automated browsers, the install dialog shows the app's real name and icon. A nightly check in dimau-account compares the live copy with the canonical file. Never edit this copy; change the canonical one and copy it. Checks: kit/worker tests (25 files, on this PC): 91 pass, 11 fail (main: 11 fail).
+
 ## 2026-12-13 — Support box switched ON (Claude)
 - Donovan, 13 Dec 2026: "switch on the support box for the other apps too". `data-show="on"` added to the one `dimau-support.js` script tag in index.html (still inside its js-later block), so the "Support Sota Kece" box now shows under the app, outside `#app`, with one button to the Stripe Payment Link https://buy.stripe.com/4gM00jdemdlLet03z07kc09 (checked live and active on 13 Dec 2026). `dimau-support.js` itself is unchanged (byte copy).
 - Release bumped so returning phones get the new page: sw.js `CACHE` and the `sota-release` meta are now `sota-kece-shell-20261213-v239-support-on` (and the release line in `tests/guest-first-visit.test.cjs`).
