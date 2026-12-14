@@ -2,7 +2,8 @@
    v2: the photos follow your finger (or mouse) while you drag and settle on the nearest one, a quick flick moves one on;
    words show on the front photo only (they fade in as it reaches the middle) over a stronger dark shade; optional pills on
    the front photo (item.badge top left, item.cta bottom right); the left and right edges fade out; optional page-wide
-   arrow keys (opt.pageKeys) while the deck is on screen and nobody is typing.
+   arrow keys (opt.pageKeys) while the deck is on screen and nobody is typing (with two such decks, the one nearest the middle moves).
+   v2.1 (14 Dec 2026): an empty list leaves the box alone; reduced motion also stops the shade fade.
    Swipe, drag, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
    Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, ratio, label, pageKeys})
    items: [{title, sub, src, alt, href, track, badge, cta}]. The position survives going back (sessionStorage per page and key). */
@@ -42,7 +43,7 @@
   .dd-card .dd-t{left:14px;right:12px;bottom:12px;gap:8px}.dd-card .dd-badge{left:10px;top:10px;font-size:11px;padding:4px 9px}
   .dd-card .dd-t small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .dd-stage{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%)}}
-@media (prefers-reduced-motion:reduce){.dd-card,.dd-card .dd-t,.dd-card .dd-badge{transition:none}}`;
+@media (prefers-reduced-motion:reduce){.dd-card,.dd-card .dd-t,.dd-card .dd-badge,.dd-card::after{transition:none}}`;
   if (!document.getElementById('dd-style')) { const s = document.createElement('style'); s.id = 'dd-style'; s.textContent = css; document.head.appendChild(s); }
 
   function force(n, props) { Object.keys(props).forEach(k => n.style.setProperty(k, props[k], 'important')); return n; }
@@ -56,7 +57,23 @@
     const last = narrow ? 1 : 2, opacity = a <= last ? 1 : Math.max(0, 1 - (a - last));
     return { scale, shift, opacity };
   }
+  // One page-wide arrow-key listener for every deck that asked for pageKeys: the key moves the deck nearest the middle of the screen.
+  const keyDecks = [];
+  function onPageKey(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    const t = e.target; if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO|IFRAME)$/.test(t.tagName) || t.closest('[role=slider],[role=tablist],[role=listbox],[role=menu],[role=menubar],[role=radiogroup],[role=radio],[role=combobox],[role=grid],[role=treegrid],[role=tree],[role=spinbutton]'))) return;
+    if (document.querySelector('dialog[open]')) return;
+    let best = null, bestGap = Infinity;
+    keyDecks.forEach(d => {
+      if (!d.root.isConnected || !d.root.offsetParent) return;
+      const r = d.root.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return; // only while the deck is on screen
+      const gap = Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); if (gap < bestGap) { bestGap = gap; best = d; }
+    });
+    if (!best) return;
+    best.step(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault();
+  }
   function mount(root, items, opt = {}) {
+    if (!items || !items.length) return { go() {}, get index() { return 0; } }; // nothing to show: leave the box as it is
     const key = 'dd:' + location.pathname + ':' + (root.dataset.ddKey || '');
     const n = items.length;
     let i = 0; try { i = Math.min(Math.max(0, Math.floor(+sessionStorage.getItem(key) || 0)), n - 1); } catch (_) {}
@@ -145,13 +162,7 @@
     root.addEventListener('pointerup', e => { if (e.isPrimary) release(e, false); });
     root.addEventListener('pointercancel', e => { if (e.isPrimary) release(null, true); });
     root.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(i - 1); e.preventDefault(); } });
-    if (opt.pageKeys) document.addEventListener('keydown', e => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
-      const t = e.target; if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO|IFRAME)$/.test(t.tagName) || t.closest('[role=slider],[role=tablist],[role=listbox],[role=menu],[role=menubar],[role=radiogroup],[role=radio],[role=combobox],[role=grid],[role=treegrid],[role=tree],[role=spinbutton]'))) return;
-      if (document.querySelector('dialog[open]') || !root.offsetParent) return;
-      const r = root.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return; // only while the deck is on screen
-      go(i + (e.key === 'ArrowRight' ? 1 : -1)); e.preventDefault();
-    });
+    if (opt.pageKeys) { if (!keyDecks.length) document.addEventListener('keydown', onPageKey); keyDecks.push({ root, step: d => go(i + d) }); }
     addEventListener('resize', () => layout());
     layout(); opt.onChange && opt.onChange(i, items[i]);
     return { go, get index() { return i; } };
