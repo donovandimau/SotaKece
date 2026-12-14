@@ -5,6 +5,9 @@
    arrow keys (opt.pageKeys) while the deck is on screen and nobody is typing (with two such decks, the one nearest the middle moves).
    v2.1 (14 Dec 2026): an empty list leaves the box alone; reduced motion also stops the shade fade.
    v2.2 (14 Dec 2026): the side arrows are dark glass instead of white circles, so they sit quietly over the side photos (a little darker on hover or focus).
+   v2.3 (14 Dec 2026): arrow keys are left alone inside sideways-scrolling areas and while a pop-up is open, with Alt/Ctrl/Cmd held
+   (Alt+Left is the browser's Back), and during a drag; a deck whose dots have focus gets the keys; a one-photo deck hides its
+   arrows and dots and takes no keys; decks taken off the page drop out of the page-key list.
    Swipe, drag, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
    Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, ratio, label, pageKeys})
    items: [{title, sub, src, alt, href, track, badge, cta}]. The position survives going back (sessionStorage per page and key). */
@@ -61,12 +64,27 @@
   }
   // One page-wide arrow-key listener for every deck that asked for pageKeys: the key moves the deck nearest the middle of the screen.
   const keyDecks = [];
+  // A key the page or browser may want: modifiers held, or focus in something that scrolls sideways.
+  function sideScroller(t) {
+    for (let el = t; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const ox = getComputedStyle(el).overflowX; if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true;
+    }
+    return false;
+  }
+  function popupOpen() {
+    for (const el of document.querySelectorAll('dialog[open],[aria-modal="true"],[role=dialog],[role=alertdialog]'))
+      if (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') return true;
+    try { if (document.querySelector(':popover-open')) return true; } catch (_) {}
+    return false;
+  }
   function onPageKey(e) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    for (let k = keyDecks.length - 1; k >= 0; k--) if (!keyDecks[k].root.isConnected) keyDecks.splice(k, 1); // deck taken off the page
+    if (!keyDecks.length) { document.removeEventListener('keydown', onPageKey); return; }
     const t = e.target; if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO|IFRAME)$/.test(t.tagName) || t.closest('[role=slider],[role=tablist],[role=listbox],[role=menu],[role=menubar],[role=radiogroup],[role=radio],[role=combobox],[role=grid],[role=treegrid],[role=tree],[role=spinbutton]'))) return;
-    if (document.querySelector('dialog[open]')) return;
-    let best = null, bestGap = Infinity;
-    keyDecks.forEach(d => {
+    if (popupOpen() || (t && t.nodeType === 1 && (sideScroller(t) || t.closest('.dd')))) return; // keys pressed inside a deck belong to that deck
+    let best = t && t.nodeType === 1 ? keyDecks.find(d => d.dots.contains(t)) : null, bestGap = Infinity; // focus on a deck's dots: that deck
+    if (!best) keyDecks.forEach(d => {
       if (!d.root.isConnected || !d.root.offsetParent) return;
       const r = d.root.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return; // only while the deck is on screen
       const gap = Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); if (gap < bestGap) { bestGap = gap; best = d; }
@@ -108,6 +126,7 @@
     const dots = document.createElement('div'); dots.className = 'dd-dots';
     items.forEach((it, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show ' + it.title); b.onclick = () => go(k); force(b, Object.assign({}, BTN, { width: '9px', height: '9px', padding: '0', border: '0', 'border-radius': '5px', background: '#c4c4c4', 'box-shadow': 'none', transition: 'width .3s' })); dots.appendChild(b); });
     root.after(dots);
+    if (n < 2) { root.querySelectorAll('.dd-nav').forEach(b => b.remove()); dots.style.setProperty('display', 'none', 'important'); } // one photo: nothing to move to
 
     // pos = i while resting; i plus a fraction while a finger is dragging.
     function layout(pos = i) {
@@ -125,7 +144,7 @@
         c.tabIndex = k === i ? 0 : -1; c.setAttribute('aria-hidden', a > 2 ? 'true' : 'false');
       });
       [...dots.children].forEach((b, k) => { b.setAttribute('aria-current', k === i); force(b, { width: k === i ? '22px' : '9px', background: k === i ? '#1a73e8' : '#c4c4c4' }); });
-      root.querySelectorAll('.dd-nav').forEach(nv => nv.style.setProperty('display', narrow ? 'none' : 'block', 'important'));
+      if (n > 1) root.querySelectorAll('.dd-nav').forEach(nv => nv.style.setProperty('display', narrow ? 'none' : 'block', 'important'));
     }
     function go(m) {
       m = ((m % n) + n) % n; if (m === i) return layout();
@@ -166,8 +185,16 @@
     }
     root.addEventListener('pointerup', e => { if (e.isPrimary) release(e, false); });
     root.addEventListener('pointercancel', e => { if (e.isPrimary) release(null, true); });
-    root.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(i - 1); e.preventDefault(); } });
-    if (opt.pageKeys) { if (!keyDecks.length) document.addEventListener('keydown', onPageKey); keyDecks.push({ root, step: d => go(i + d) }); }
+    const dragging = () => x0 !== null && moved;
+    root.addEventListener('keydown', e => {
+      if (n < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      e.preventDefault(); if (!dragging()) go(i + (e.key === 'ArrowRight' ? 1 : -1)); // a key mid-drag is ignored: the drag decides
+    });
+    if (opt.pageKeys && n > 1) {
+      for (let k = keyDecks.length - 1; k >= 0; k--) if (keyDecks[k].root === root || !keyDecks[k].root.isConnected) keyDecks.splice(k, 1);
+      if (!keyDecks.length) document.addEventListener('keydown', onPageKey);
+      keyDecks.push({ root, dots, step: d => { if (!dragging()) go(i + d); } });
+    }
     addEventListener('resize', () => layout());
     layout(); opt.onChange && opt.onChange(i, items[i]);
     return { go, get index() { return i; } };
