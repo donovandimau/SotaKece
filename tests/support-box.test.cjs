@@ -107,6 +107,6 @@ test('small print stays clear of the floating "Ask Volau" button on narrower scr
   const css = read('premium-finish.css');
   assert.match(css, /@media \(max-width:1100px\)\{\s*#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}/);
   // The built bundle the page loads carries the rule too, and the page asks for the new premium-finish.css.
-  assert.match(read('sota-styles.css'), /#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}/);
+  assert.match(read('sota-styles.css'), /@media \(max-width:1100px\)\{#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}\}/);
   assert.match(read('index.html'), /\/premium-finish\.css\?v=20261214-support-print-1/);
 });
