@@ -106,10 +106,14 @@ test('small print and the thank-you message stay clear of the floating "Ask Vola
   assert.match(shell, /class: 'fab volau'/);
   assert.match(shell, /\.volau\{right:16px/);
   assert.match(shell, /\.fab\{position:fixed;[^}]*width:56px/);
-  const rule = '#dimauSupport .dimau-support>p:not(:first-of-type),#dimauSupport .dimau-support:not(:has(a[data-support-kind]))>p{padding-right:44px}';
-  const esc = rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  assert.match(read('premium-finish.css'), new RegExp('@media \\(max-width:1100px\\)\\{\\s*' + esc + '\\s*\\}'));
-  // The built bundle the page loads carries the rule inside the same narrow-screen wrapper.
-  assert.ok(read('sota-styles.css').includes('@media (max-width:1100px){' + rule + '}'));
+  // Two separate rules, so a browser without :has() drops only the thank-you one and keeps the small-print one.
+  const small = '#dimauSupport .dimau-support>p:not(:first-of-type){padding-right:44px}';
+  const thanks = '#dimauSupport .dimau-support:not(:has(a[data-support-kind]))>p{padding-right:44px}';
+  const src = read('premium-finish.css');
+  const block = src.slice(src.indexOf('@media (max-width:1100px){'));
+  assert.ok(block.includes(small) && block.includes(thanks), 'both rules sit in the 1100px block');
+  assert.doesNotMatch(src, /p:not\(:first-of-type\),[^{]*:has\(/, 'the :has() selector must not share a rule with the small-print selector');
+  // The built bundle the page loads carries both, inside the same narrow-screen wrapper.
+  assert.ok(read('sota-styles.css').includes('@media (max-width:1100px){' + small + thanks + '}'));
   assert.match(read('index.html'), /\/premium-finish\.css\?v=20261215-support-thanks-1/);
 });
