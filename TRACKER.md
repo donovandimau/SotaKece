@@ -1,3 +1,7 @@
+## 2026-12-15 — Discover deck v3.0: Google Arts & Culture smooth physics (Antigravity)
+
+- Updated shared `dimau-deck.js` to byte-identical v3.0 (blob `0ecbda0`): 60/120fps critically-damped spring swipe engine, GPU-only rendering (zero `filter: brightness()` repaints), Google Arts & Culture scale curve and `#202124` depth veil, 5-card symmetric fan, desktop hover-to-front and 1s active zoom.
+
 ## 2026-12-15 — Top pictures (Claude)
 
 - 2026-12-15 — Claude — **All-apps picture row removed** (owner: "I only want the apps own main swipable images at the top, not of all apps"). Only this app's own pictures stay at the top. Do not bring the row back.
