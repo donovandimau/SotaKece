@@ -36,7 +36,7 @@
     { id: 'money', name: 'Money', apps: [
       { id: 'lavo', name: 'Lavo', purpose: 'Budget every dollar', url: 'https://lavo.dimau-fintech.com/', flag: 'live' },
       { id: 'debt-calculator', name: 'My Debt Calculator', purpose: 'Plan your way out of debt', url: 'https://mydebtcalculator.app/', flag: 'live' },
-      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema-accounting.donovan-dimau.workers.dev/', flag: 'sandbox' }] },
+      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema.dimau-fintech.com/', flag: 'sandbox' }] },
     { id: 'explore', name: 'Explore', apps: [
       { id: 'fiji-navigate', name: 'Fiji Navigate', purpose: 'Directions across Fiji', url: 'https://nav.fijimap.com/', flag: 'live' },
       { id: 'fiji-3d-maps', name: 'Fiji 3D Maps', purpose: 'See Fiji in 3D', url: 'https://3d.fijimap.com/', flag: 'live' },

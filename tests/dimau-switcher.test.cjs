@@ -15,7 +15,7 @@ test('dimau-shell.js is the unchanged master copy', () => {
   // 1 Dec 2026: this copy carries the Sota member sign-out controls (27 Nov) that the master does not have yet;
   // the hash below is that copy. Port those lines to the master, then go back to a byte copy.
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'dimau-shell.js'))).digest('hex');
-  assert.equal(sha, 'c5eb262a279fdd12670db6d62136db375c267a2f69585345de7a09cfce69e13b');
+  assert.equal(sha, 'dcd17027500932bdfe964542e1095753f8daaae21ef95b9abdd50e7a6683ec1a');
 });
 
 test('the page loads the shell once, deferred, as Sota Kece, with no floating button and no second sign-in', () => {

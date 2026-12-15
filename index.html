@@ -483,7 +483,7 @@ async function signIn(){
   if(error){ $("#a-err").textContent=error.message; b.disabled=false; window.SKFunnel("signup_error",{provider:"email",step:"signin"}); }
   else { window.SKFunnel("signup_signed_in",{provider:"email",new_account:0}); boot(); }
 }
-/* Supabase turns down passwords that appear in public data leaks (Donovan keeps this check on,
+/* Supabase turns down passwords that appear in public data leaks (the owner keeps this check on,
    19 Nov 2026) and passwords under 6 characters. Its own wording ("Password is known to be weak
    and easy to guess") left one visitor retrying the same sign-up 11 times on 21 Nov, so say
    plainly what is wrong and what to do instead. Returns "" for any other error. */

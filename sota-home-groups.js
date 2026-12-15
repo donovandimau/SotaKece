@@ -1,4 +1,4 @@
-/* Home groups (15 Nov 2026, Donovan: "All similar-themed features must stay together").
+/* Home groups (15 Nov 2026, the owner: "All similar-themed features must stay together").
    On the signed-in Home page the Talanoa wall stays in the main column, and everything else is
    gathered into three labelled groups beside it: Music, Your people, and Make it yours.
    Other scripts keep drawing their own blocks; this only moves them into the right group, and

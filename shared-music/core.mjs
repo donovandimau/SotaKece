@@ -1,7 +1,7 @@
 export const AUDIO_BASE='https://xnxmumbvgtmlpenutlii.supabase.co/storage/v1/object/public/fiji-audio/';
 export const CATALOGUE_URL='https://fijihistory.com/shared-music/catalogue.json';
 /* Church songs live in the Fijian Bible's worship list. Sota Kece plays every song, church songs included
-   (Donovan, 12 Dec 2026), so that list is added as Church playlists. If it cannot load, the rest still plays. */
+   (the owner, 12 Dec 2026), so that list is added as Church playlists. If it cannot load, the rest still plays. */
 export const WORSHIP_URL='https://fijianbible.com/shared-music/worship-catalogue.json';
 const WORSHIP_BASE='https://fijianbible.com/shared-music/';
 const CHURCH={methodist:'Church · Methodist',catholic:'Church · Catholic'},CHURCH_OTHER='Church · Gospel';

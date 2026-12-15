@@ -1,4 +1,4 @@
-/* Dimau glow kit, 1 Dec 2026 (Donovan: "Every image is to animate and expand, and all content is to light up when you hover over them").
+/* Dimau glow kit, 1 Dec 2026 (the owner: "Every image is to animate and expand, and all content is to light up when you hover over them").
    Shared file: the same bytes go into every Dimau app, with /dimau-glow.css.
    - Content photos (at least 120 x 90 on screen) drift slowly, grow and brighten on hover, and open full size in a glass box on click/tap.
      A photo inside a link or button still follows the link; it only animates.
@@ -44,7 +44,7 @@
     }
   }
 
-  // Glass pop-ups (2 Dec 2026, Donovan: "glassmorphism to popup boxes"): any floating box (dialog, modal, popover, tooltip,
+  // Glass pop-ups (2 Dec 2026, the owner: "glassmorphism to popup boxes"): any floating box (dialog, modal, popover, tooltip,
   // menu, drawer, sheet, toast) with a solid background keeps its own colour but turns see-through, over a blur of the page.
   // Boxes an app already made see-through, and full-screen overlays, are left as they are. Opt out with data-no-glass.
   var POP = "dialog,[popover],[role=dialog],[role=alertdialog],[role=tooltip],[role=menu],[role=listbox],[aria-modal=true],[class*=modal i],[class*=popup i],[class*=popover i],[class*=tooltip i],[class*=dropdown i],[class*=sheet i],[class*=drawer i],[class*=toast i],[class*=lightbox i]";

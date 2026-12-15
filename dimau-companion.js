@@ -10,10 +10,10 @@
     'myfiji': 'myfiji', 'fiji-guide': 'fiji-guide', 'fijilearn': 'fijilearn', 'fijian-bible': 'bible',
     'fiji-history-virtual-museum': 'museum', 'fiji-history-library': 'reading-room', 'fiji-corpus-desk': 'reading-room',
     'fiji-3d-living-topography': 'fiji-3d', 'fiji-navigate': 'fiji-navigate', 'dimau-3d-studio': '3d-studio',
-    'sota-kece': 'sota-kece', 'bulavata': 'sota-kece', 'qele': 'vanua-os', 'donovandimau-fiji-agriculture': 'vanua-grow',
+    'sota-kece': 'sota-kece', 'bulavata': 'sota-kece', 'qele': 'vanua-os',
     'sema-accounting': 'sema', 'bula-score': 'bula-score', 'fiji-tap': 'fiji-tap', 'dimau-fintech': 'dimau-fintech',
     'dimau-group': 'dimau-group', 'soli-fiji': 'soli-fiji', 'mydebtcalculator': 'debt-calculator', 'fhtb-calculator-site': 'fhtb',
-    'fiji-digital': 'fiji-digital', 'dimau-rating-hub': 'rating-hub', 'dimau-ops': 'dimau-ops', 'donovan-command-centre': 'dimau-ops'
+    'fiji-digital': 'fiji-digital', 'dimau-rating-hub': 'rating-hub', 'dimau-ops': 'dimau-ops'
   };
   var HOSTS = [
     [/fijiculturecorner/, 'culture-corner'], [/fijihistory/, 'museum'], [/dimau-fintech/, 'dimau-fintech'], [/dimau-?group/, 'dimau-group'],

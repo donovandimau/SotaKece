@@ -173,7 +173,7 @@
 @media(max-width:760px){.bv-welcome :is(.bv-circle-feature h2,.bv-classic-actions h2,.bv-room-entry h2){font-size:26px!important}.bv-welcome .bv-music-copy h1{font-size:32px}.bv-welcome .bv-join-strip .btn{font-size:22px}.bv-welcome :is(.bv-home-search,.bv-header-auth,.bv-register) input,.bv-studio .bv-studio-body>div :is(input,select,textarea){font-size:16px;line-height:1.4}.bv-studio .bv-studio-body>div :is(h3,h4){font-size:18px}}
 
 
-/* Reflow the existing content to Donovan's phone references; desktop keeps its grid. */
+/* Reflow the existing content to the owner's phone references; desktop keeps its grid. */
 .bv-mobile-join{display:none}
 .bv-action-content{display:contents}
 @media(max-width:760px){

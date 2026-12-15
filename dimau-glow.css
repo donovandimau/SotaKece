@@ -1,4 +1,4 @@
-/* Dimau glow kit, 1 Dec 2026 (Donovan: "Every image is to animate and expand, and all content is to light up when you hover over them").
+/* Dimau glow kit, 1 Dec 2026 (the owner: "Every image is to animate and expand, and all content is to light up when you hover over them").
    Shared file: the same bytes go into every Dimau app. dimau-glow.js tags the page; this file styles the tags.
    [data-dg]    a content photo: slow drift, grows and brightens on hover, opens full size on click/tap
    [data-dg-frame]  the photo's own box, clips the growth so it never spills over neighbours
