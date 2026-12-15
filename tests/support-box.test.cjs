@@ -100,13 +100,20 @@ test('?support=1: thank-you only when switched on; nothing drawn while hidden', 
   assert.equal(runSupport(read('dimau-support.js'), { link: LINK, name: 'Sota Kece', search: '?support=1' }).rendered, false);
 });
 
-test('small print stays clear of the floating "Ask Volau" button on narrower screens', () => {
-  // dimau-shell.js: the Volau button is 56px wide, 16px from the right edge.
-  assert.match(read('dimau-shell.js'), /\.volau\{right:16px/);
-  assert.match(read('dimau-shell.js'), /\.fab\{position:fixed;[^}]*width:56px/);
-  const css = read('premium-finish.css');
-  assert.match(css, /@media \(max-width:1100px\)\{\s*#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}/);
-  // The built bundle the page loads carries the rule too, and the page asks for the new premium-finish.css.
-  assert.match(read('sota-styles.css'), /@media \(max-width:1100px\)\{#dimauSupport \.dimau-support>p:not\(:first-of-type\)\{padding-right:44px\}\}/);
-  assert.match(read('index.html'), /\/premium-finish\.css\?v=20261214-support-print-1/);
+test('small print and the thank-you message stay clear of the floating "Ask Volau" button on narrower screens', () => {
+  // dimau-shell.js: the Volau button carries both classes, so it is 56px wide (.fab) and 16px from the right (.volau).
+  const shell = read('dimau-shell.js');
+  assert.match(shell, /class: 'fab volau'/);
+  assert.match(shell, /\.volau\{right:16px/);
+  assert.match(shell, /\.fab\{position:fixed;[^}]*width:56px/);
+  // Two separate rules, so a browser without :has() drops only the thank-you one and keeps the small-print one.
+  const small = '#dimauSupport .dimau-support>p:not(:first-of-type){padding-right:44px}';
+  const thanks = '#dimauSupport .dimau-support:not(:has(a[data-support-kind]))>p{padding-right:44px}';
+  const src = read('premium-finish.css');
+  const block = src.slice(src.indexOf('@media (max-width:1100px){'));
+  assert.ok(block.includes(small) && block.includes(thanks), 'both rules sit in the 1100px block');
+  assert.doesNotMatch(src, /p:not\(:first-of-type\),[^{]*:has\(/, 'the :has() selector must not share a rule with the small-print selector');
+  // The built bundle the page loads carries both, inside the same narrow-screen wrapper.
+  assert.ok(read('sota-styles.css').includes('@media (max-width:1100px){' + small + thanks + '}'));
+  assert.match(read('index.html'), /\/premium-finish\.css\?v=20261215-support-thanks-1/);
 });
