@@ -45,8 +45,8 @@
 
 /* Support box small print (dimau-support.js, mounted in #dimauSupport). dimau-shell.js floats the 56px
    "Ask Volau" button 16px from the right edge, so on narrower screens keep the two small-print lines
-   out of that strip while the page scrolls under it. In the thank-you view (?support=1) only the
-   payments line is small print; the thank-you message itself is the box's first paragraph and is not padded. */
+   out of that strip while the page scrolls under it. The thank-you view (?support=1) has no button, and
+   its thank-you message (the first paragraph) gets the same room. */
 @media (max-width:1100px){
-  #dimauSupport .dimau-support>p:not(:first-of-type){padding-right:44px}
+  #dimauSupport .dimau-support>p:not(:first-of-type),#dimauSupport .dimau-support:not(:has(a[data-support-kind]))>p{padding-right:44px}
 }
