@@ -1,9 +1,13 @@
 ## 2026-12-14 — Support box small print kept clear of the Volau button (Claude)
 - Donovan, 14 Dec 2026: "keep the small print clear of the Volau button on phones". dimau-shell.js floats the 56px "Ask Volau" button 16px from the right edge, and the support box's small print ran under it while the page scrolled (at the end of the page it was already clear).
 - `premium-finish.css`: `@media (max-width:1100px){#dimauSupport .dimau-support>p:not(:first-of-type){padding-right:44px}}`, so the two small-print lines (and the thank-you line) wrap before the button's strip. `dimau-support.js` is untouched (shared byte copy). `?v` bumped to `20261214-support-print-1`, bundles rebuilt with `node scripts/build-css.cjs`.
-- Release bumped: sw.js `CACHE`, the `sota-release` meta and `tests/guest-first-visit.test.cjs` are `sota-kece-shell-20261214-v244-support-print`.
+- Release bumped: sw.js `CACHE`, the `sota-release` meta and `tests/guest-first-visit.test.cjs` are `sota-kece-shell-20261215-v245-support-print`.
 - New test in `tests/support-box.test.cjs` checks the rule is in premium-finish.css and the built bundle, and that the page asks for the new file.
 - Checks: `node --test tests/*.test.cjs` with the CI test tools 892 pass, 0 fail, 0 skipped. Browser (local copy, outside requests blocked): the small print's right edge was past the button's left edge at 360, 390 and 768px before (304/273, 335/303, 702/681) and is clear after (260/273, 292/303, 626/681); 1280px unchanged and clear; no sideways scroll, no page errors. Live site and a real phone not checked.
+
+## 2026-12-15 — All-apps picture row first on Home (Claude)
+
+Ops task 3282 (owner 15 Dec 2026: "the first row of swipable cards should be all about what and how all my products help Fijians", "do the same on all my other app sites" -> "Yes, all 29"). New `sota-apps-row.js?v=20261215` (js-later block after the deck, preloaded, `ON_DEMAND` in sw.js) puts `<div data-dimau-apps-row data-current="sota-kece">` first in Home's `main`, above the first-impression room and the Discover deck (kept), and adds `https://dimaugroup.com/apps-row.js` (generated in dimau-group; 31 photo cards, words on the photos, "Waiting for Reserve Bank authorisation" on the four money apps). Home only; the app redraws Home, so a new box gets the script again (it skips filled boxes). Release `sota-kece-shell-20261215-v244-appsrow` (sw.js CACHE, sota-release meta, guest-first-visit test). CSP is frame-ancestors only. Test: tests/apps-row.test.cjs.
 
 ## 2026-12-14 — Shared PWA kit: the same file as every other app (Claude)
 
