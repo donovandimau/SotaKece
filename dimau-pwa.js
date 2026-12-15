@@ -1,5 +1,5 @@
 /* Dimau PWA kit (2026-12-14) — one script, the same bytes in every Dimau app.
-   CANONICAL COPY: donovandimau/dimau-account tools/pwa-kit/dimau-pwa.js. Never edit an app's copy: change this
+   CANONICAL COPY: dimau-account tools/pwa-kit/dimau-pwa.js. Never edit an app's copy: change this
    file, run its tests, then copy it byte for byte into every app (tools/pwa-kit/README.md). A nightly check
    (pwa-kit-drift workflow) compares the copy every live app serves with this file.
    Gives an app: (1) install-to-home-screen prompt (Android + iPhone), via khmyznikov/pwa-install

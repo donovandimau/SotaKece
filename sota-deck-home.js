@@ -1,4 +1,4 @@
-/* 13 Dec 2026: Donovan's approved "Discover" deck (shared /dimau-deck.js, byte-identical in every app; do not edit it here).
+/* 13 Dec 2026: the owner's approved "Discover" deck (shared /dimau-deck.js, byte-identical in every app; do not edit it here).
    On Home, after the first-impression room, one big photo sits in front with smaller ones overlapping behind it:
    swipe, arrows, dots or arrow keys. The six public pages' own photos (assets/page-scenes-dec01b/*-1200.webp, all 1200x800),
    so the card shape is the photo shape and nothing is cropped. Words from sota-worlds.js. The app redraws Home, so the deck

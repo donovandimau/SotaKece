@@ -1,4 +1,4 @@
-/* Dimau Discover deck v2 (14 Dec 2026; v1 13 Dec 2026, Donovan's approved design): one big centre photo with smaller photos overlapping behind it on each side.
+/* Dimau Discover deck v2 (14 Dec 2026; v1 13 Dec 2026, the owner's approved design): one big centre photo with smaller photos overlapping behind it on each side.
    v2: the photos follow your finger (or mouse) while you drag and settle on the nearest one, a quick flick moves one on;
    words show on the front photo only (they fade in as it reaches the middle) over a stronger dark shade; optional pills on
    the front photo (item.badge top left, item.cta bottom right); the left and right edges fade out; optional page-wide

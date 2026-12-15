@@ -580,7 +580,7 @@
     return `<svg class="sk-photo" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(label)}"><image href="${ORIGINAL_SHEET}" width="1008" height="1792"/></svg>`;
   }
   function originalMate(index,label) {
-    // Native portraits from Donovan's original mobile artwork, without re-encoding.
+    // Native portraits from the owner's original mobile artwork, without re-encoding.
     return originalCrop(150+(index%7)*103,1452+Math.floor(index/7)*85,80,80,label);
   }
   function frontCrop(x,y,w,h,label) {
