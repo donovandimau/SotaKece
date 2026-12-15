@@ -1,3 +1,7 @@
+## 2026-12-15 — Top pictures (Claude)
+
+- 2026-12-15 — Claude — **All-apps picture row removed** (owner: "I only want the apps own main swipable images at the top, not of all apps"). Only this app's own pictures stay at the top. Do not bring the row back.
+
 ## 2026-12-15 — Support box thank-you message kept clear of the Volau button (Claude)
 - Donovan, 15 Dec 2026: "keep the thank-you message clear of the Volau button too". In the `?support=1` view the box has no button and its thank-you message is the first paragraph, which the 14 Dec rule (`p:not(:first-of-type)`) did not pad.
 - `premium-finish.css`: added a separate rule `#dimauSupport .dimau-support:not(:has(a[data-support-kind]))>p{padding-right:44px}` in the same `@media (max-width:1100px)` block. The normal view is unchanged: its intro paragraph is not padded. `dimau-support.js` untouched. `?v` now `20261215-support-thanks-1`; bundles rebuilt. It is its own rule because a browser without `:has()` drops a whole rule with an unknown selector; kept separate, only the thank-you padding is lost there and the small-print rule still applies.
