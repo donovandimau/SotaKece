@@ -9,7 +9,7 @@ const listen=require('./listen.js');
 const SOTA_URL='https://xnxmumbvgtmlpenutlii.supabase.co';
 const SOTA_KEY='sb_publishable_WFJ3jKwImNhGdTdrS9W6mg_3CUSUYIM';
 const SITE='https://sotakece.com';
-const OG_IMAGE=SITE+'/assets/og-sota-kece-premium-20261111.jpg';
+const OG_IMAGE=SITE+'/assets/og-sota-kece-premium-20261111.jpg?v=20261216';
 const TOKEN=/^[a-f0-9]{32}$/;
 const esc=listen.esc;
 const ABOUT='A small private social network for actual friends. No algorithm, no ads, no AI content.';

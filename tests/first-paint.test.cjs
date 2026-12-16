@@ -44,7 +44,10 @@ test('every script after the decision is held the same way, so the page order is
  // Each <script ...>...</script> in the live markup, found by position (no regular expression over markup).
  const all=[],low=live.toLowerCase();
  for(let o=low.indexOf('<script');o>=0;){const gt=low.indexOf('>',o),end=low.indexOf('</script',gt);all.push([live.slice(o+7,gt),live.slice(gt+1,end)]);o=low.indexOf('<script',end);}
- const plain=all.filter(m=>!m[0].includes('type="text/x-sk-later"')&&!/^SK\.(css|js|run)\(/.test(m[1]));
+ // The one application/ld+json block is data for search engines (site name and logo); the browser never runs it.
+ const data=all.filter(m=>m[0].includes('type="application/ld+json"'));assert.equal(data.length,1);
+ assert.deepEqual(JSON.parse(data[0][1]).map(x=>x['@type']),['WebSite','Organization']);
+ const plain=all.filter(m=>!m[0].includes('type="text/x-sk-later"')&&!m[0].includes('type="application/ld+json"')&&!/^SK\.(css|js|run)\(/.test(m[1]));
  const kinds=plain.map(m=>/src="([^"]+)"/.exec(m[0])?.[1]||m[1].trim().slice(0,24));
  assert.deepEqual(kinds,['/* First paint for a gue','https://ops.dimau-fintech.com/api/visit?s=sota-kece','https://xnxmumbvgtmlpenutlii.supabase.co/functions/v1/track/beacon.js','/* Guests on Home, any s']);
  assert.equal((live.match(/type="text\/x-sk-later"/g)||[]).length,2,'the app script and its start-up line');

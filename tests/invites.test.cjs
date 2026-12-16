@@ -22,7 +22,7 @@ test('the invite page names the sender, escapes it, carries preview tags and sen
   const html=out.html;
   assert.match(html,/<meta property="og:title" content="Ana &lt;Vaka&gt; invited you to Sota Kece">/);
   assert.match(html,/<meta property="og:url" content="https:\/\/sotakece.com\/i\/0123456789abcdef0123456789abcdef">/);
-  assert.match(html,/<meta property="og:image" content="https:\/\/sotakece.com\/assets\/og-sota-kece-premium-20261111.jpg">/);
+  assert.match(html,/<meta property="og:image" content="https:\/\/sotakece.com\/assets\/og-sota-kece-premium-20261111.jpg\?v=20261216">/);
   assert.match(html,/og:description" content="A small private social network for actual friends\. No algorithm, no ads, no AI content\. Be one of the first members\."/);
   assert.match(html,/href="https:\/\/sotakece.com\/\?ref=0123456789abcdef0123456789abcdef">Join Sota Kece/);
   assert.doesNotMatch(html,/<Vaka>/);
