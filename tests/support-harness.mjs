@@ -1,9 +1,9 @@
 // Behavioural harness for dimau-support.js: runs the real script in a vm with a tiny DOM stub.
-// Usage: const r = runSupport(src, {link, show:'on', search:''}); r.rendered, r.href, r.network, r.unsafeHtml
+// Usage: const r = runSupport(src, {link, show:'on', search:'', text, thanks}); r.rendered, r.href, r.network, r.unsafeHtml
 // network: fetch/XHR/WebSocket/sendBeacon/dynamic import, or any element given a src (img/script/iframe) or a link/stylesheet.
 // unsafeHtml: innerHTML/outerHTML/insertAdjacentHTML/document.write (markup injection, reported separately).
 import vm from 'node:vm';
-export function runSupport(src, { link = '', show = null, name = 'App', host = null, search = '' } = {}) {
+export function runSupport(src, { link = '', show = null, name = 'App', host = null, search = '', text: mainText = null, thanks: thanksText = null } = {}) {
   const made = []; let network = false; let unsafeHtml = false;
   const el = (tag) => { const o = { tag, children: [], style: {}, attrs: {}, textContent: '', href: '',
     appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { if (/^(src|srcset)$/i.test(k)) network = true; this.attrs[k] = String(v); },
@@ -13,7 +13,7 @@ export function runSupport(src, { link = '', show = null, name = 'App', host = n
     if (/^(script|img|iframe|link|object|embed|audio|video|source)$/i.test(tag)) network = true;
     made.push(o); return o; };
   const slot = el('div');
-  const tag = { getAttribute: (k) => ({ 'data-link': link, 'data-show': show, 'data-name': name, 'data-host': host })[k] ?? null };
+  const tag = { getAttribute: (k) => ({ 'data-link': link, 'data-show': show, 'data-name': name, 'data-host': host, 'data-text': mainText, 'data-thanks': thanksText })[k] ?? null };
   const document = { currentScript: tag, createElement: el, getElementById: (id) => id === 'dimauSupport' ? slot : null,
     querySelector: () => slot, readyState: 'complete', addEventListener() {}, createTextNode: (t) => ({ textContent: t }),
     write() { unsafeHtml = true; }, writeln() { unsafeHtml = true; } };

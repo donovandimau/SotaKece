@@ -8,6 +8,10 @@
    <script src="/dimau-support.js" data-link="https://buy.stripe.com/..." data-show="on"
      data-name="My Debt Calculator" data-host="mydebtcalculator.app" defer></script>
 
+   Optional: data-text and data-thanks replace the main sentence and the
+   thank-you sentence for an app the standard wording does not suit. Plain text
+   only; without them the standard wording shows.
+
    Stripe sends the visitor back with ?support=1; the box then says thank you
    and the parameter is removed from the address bar. Anyone can type that
    address, so the wording never claims a payment was made. */
@@ -20,6 +24,8 @@
   if (tag.getAttribute('data-show') !== 'on') return;
   var link = tag.getAttribute('data-link') || '';
   var name = tag.getAttribute('data-name') || 'this calculator';
+  var text = (tag.getAttribute('data-text') || '').trim();
+  var thanksText = (tag.getAttribute('data-thanks') || '').trim();
   var host = tag.getAttribute('data-host') || location.hostname;
   /* Only a Stripe Payment Link: keep just its id and rebuild the address from a
      fixed prefix, so nothing from the page can become a javascript: or other link. */
@@ -63,8 +69,8 @@
     h.id = 'dimauSupportTitle';
     var p = el('p', 'margin:0 0 14px;font-size:14.5px;line-height:1.55;color:inherit',
       thanks
-        ? 'If you have just chipped in, thank you: it helps keep ' + name + ' free for everyone.'
-        : name.charAt(0).toUpperCase() + name.slice(1) + ' is free, with nothing locked away. If it helped you, you can chip in to keep it free and improving. Entirely optional.');
+        ? thanksText || 'If you have just chipped in, thank you: it helps keep ' + name + ' free for everyone.'
+        : text || name.charAt(0).toUpperCase() + name.slice(1) + ' is free, with nothing locked away. If it helped you, you can chip in to keep it free and improving. Entirely optional.');
     sec.appendChild(h);
     sec.appendChild(p);
 
