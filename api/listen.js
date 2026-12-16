@@ -11,7 +11,7 @@ const {createHmac,timingSafeEqual}=require('node:crypto');
 const {SOTA_URL,SERVICE_URL,svcHeaders}=require('./_sota-server.js');
 const AUDIO_BASE='https://xnxmumbvgtmlpenutlii.supabase.co/storage/v1/object/public/fiji-audio/';
 const SITE='https://sotakece.com';
-const OG_IMAGE=SITE+'/assets/og-sota-kece-premium-20261111.jpg';
+const OG_IMAGE=SITE+'/assets/og-sota-kece-premium-20261111.jpg?v=20261216';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TRACK=/^[a-z0-9-]{1,80}$/;
 

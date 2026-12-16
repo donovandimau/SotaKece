@@ -11,8 +11,8 @@
   "background_color": "#FCF3E2",
   "theme_color": "#87CEEB",
   "icons": [
-    { "src": "/icons/sota-icon-192-20261027g.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/sota-icon-512-20261027g.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/sota-icon-maskable-512-20261027g.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/sota-icon-192-20261027g.png?v=20261216", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/sota-icon-512-20261027g.png?v=20261216", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/sota-icon-maskable-512-20261027g.png?v=20261216", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

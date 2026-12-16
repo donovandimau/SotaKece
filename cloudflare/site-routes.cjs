@@ -78,7 +78,7 @@ async function runNode(handler, request, query) {
 // The same "That did not load" page the handlers give when the database cannot be reached.
 function unavailable(request) {
   const out = listen.page({ status: 503, title: 'Sota Kece', description: 'Your people. Your music. Your space.', url: 'https://sotakece.com/',
-    image: 'https://sotakece.com/assets/og-sota-kece-premium-20261111.jpg',
+    image: 'https://sotakece.com/assets/og-sota-kece-premium-20261111.jpg?v=20261216',
     body: '<article class="card"><div class="words"><h1>That did not load.</h1><p>Try the link again in a minute.</p></div></article><a class="cta" href="https://sotakece.com/">Open Sota Kece ↗</a>' });
   return new Response(request.method === 'HEAD' ? null : out.html, { status: 503, headers: {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
