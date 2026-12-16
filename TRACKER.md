@@ -1,3 +1,12 @@
+## 2026-12-16 — Support box wording "Bula … Vinaka" (Claude)
+- Donovan, 16 Dec 2026: "use the Viti Market wording style for the other apps too. Put Bula as first word. And Vinaka as last word."
+- `dimau-support.js` is now a byte copy of Viti Market's newer copy (git blob 8a4c228), which reads two optional plain-text settings, `data-text` and `data-thanks`. The one support tag in index.html (still in its js-later block) now carries them; link, name and `data-show="on"` unchanged. `?v` is now `20261216-bula` on the tag and in the preload list.
+- data-text: "Bula! Sota Kece is free to use for keeping your village talking. If it has helped you, you can chip in to help us keep improving it. Entirely optional. Vinaka!"
+- data-thanks: "Bula! If you have just chipped in, it helps us keep improving Sota Kece. Vinaka!"
+- Release: `sota-kece-shell-20261216-v248-support-bula` (sw.js `CACHE`, the `sota-release` meta, `tests/guest-first-visit.test.cjs`). On main the worker said `sota-kece-shell-20261215-2026-12-15-deck30` while the page said `...-v247-own-pictures`; they agree again now, which clears 9 release-id test failures that were on main.
+- Tests: `tests/support-harness.mjs` passes `data-text`/`data-thanks` to the real script; `tests/support-box.test.cjs` checks the exact tag, that the real script renders both strings (box and thank-you), and that markup in them stays plain text. No CSS changed.
+- Checks: `node scripts/build-css.cjs --check` up to date. `node --test tests/*.test.cjs` with the CI test tools: 894 pass, 2 fail, 0 skipped. The 2 fails are the deck tests ("dimau-deck.js is the shared copy, unchanged (git blob 23384ae)" and "the page loads the deck after the shared files…"); they fail the same way on main (main: 882 pass, 11 fail). Not checked: no browser check, not checked on the live site.
+
 ## 2026-12-15 — Discover deck v3.0: Google Arts & Culture smooth physics (Antigravity)
 
 - Updated shared `dimau-deck.js` to byte-identical v3.0 (blob `0ecbda0`): 60/120fps critically-damped spring swipe engine, GPU-only rendering (zero `filter: brightness()` repaints), Google Arts & Culture scale curve and `#202124` depth veil, 5-card symmetric fan, desktop hover-to-front and 1s active zoom.
