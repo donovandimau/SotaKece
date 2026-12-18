@@ -1,3 +1,9 @@
+## 18 December 2026 · Codex · Ops 3432
+
+Keep shared scripts and CSS byte-stable and test current deck and music markup on Windows
+
+896 tests passed in a single run with the pinned jsdom tools, zero failures and zero skips. Both music integration suites independently passed all 28 tests.
+
 ## 2026-12-16 — Link previews, page details, site links and logos refreshed (Claude)
 - Donovan, 16 Dec 2026: "Force update link previews, metadata and site links, and logos, and app download speeds."
 - Link previews: the preview picture address now ends `?v=20261216` on every page (og:image, og:image:secure_url, twitter:image, image_src) and on the share pages /s/ /t/ /p/ /i/ /e/ (`OG_IMAGE` in api/event.js, invite.js, listen.js, share.js and the 503 page in cloudflare/site-routes.cjs), so social apps fetch it again. Same pictures, no new files. Added the missing twitter:title / twitter:description / twitter:image (privacy, terms, data-deletion, motion, song-scratch, communications, Photo Sing), og:image:alt on song-scratch, og:type / og:site_name / og:image:alt on Photo Sing. Wording copied from each page's own og tags.

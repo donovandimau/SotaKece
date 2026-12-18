@@ -1,3 +1,12 @@
 
 TRACKER.md merge=union
 supabase/baseline/*.sql -text
+
+# Pin the bytes checked by the CSS generator and the shared component tests.
+/index.html text eol=lf
+/dimau-shell.js text eol=lf
+/dimau-deck.js text eol=lf
+/dimau-premium-shell.css text eol=lf
+/dimau-premium-shell.js text eol=lf
+/sota-styles.css text eol=lf
+/sota-styles-head.css text eol=lf
