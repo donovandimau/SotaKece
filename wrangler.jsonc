@@ -10,6 +10,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sotakece",
+  // Only the business domain answers; workers.dev and preview URLs are off (owner, 20 Dec 2026).
+  "workers_dev": false,
+  "preview_urls": false,
   "main": "cloudflare/site-worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
