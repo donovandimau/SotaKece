@@ -115,7 +115,7 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', now); else now();
     }
   }
-  function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { return {}; } }
+  function load() { try { var s = JSON.parse(localStorage.getItem(STORE) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; } }
   function save(patch) { var s = load(); for (var k in patch) s[k] = patch[k]; try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} return s; }
   function announce(outcome) {
     try { document.dispatchEvent(new CustomEvent('dimau:install', {detail: {app: APP, outcome: outcome, platform: platform}})); } catch (e) {}
