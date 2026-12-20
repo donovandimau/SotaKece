@@ -86,3 +86,19 @@
     watch.observe(item,{attributes:true,attributeFilter:['aria-expanded']});
   },true);
 })();
+
+/* Dimau apps stays the last row of the ☰ menu (20 December 2026). Shared scripts loaded later (for example
+   the Bula Rewards rows) append their own rows to the menu; move the Dimau apps row back to the end each time. */
+(function(){
+  'use strict';
+  if(typeof MutationObserver!=='function')return;
+  function keepLast(){
+    var panels=document.querySelectorAll('[data-dimau-menu-panel]');
+    for(var i=0;i<panels.length;i++){
+      var apps=panels[i].querySelector('.sx-menu-apps');
+      if(apps&&apps.parentNode===panels[i]&&panels[i].lastElementChild!==apps)panels[i].appendChild(apps);
+    }
+  }
+  new MutationObserver(keepLast).observe(document.documentElement,{childList:true,subtree:true});
+  keepLast();
+})();
