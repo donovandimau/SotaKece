@@ -10,3 +10,4 @@ supabase/baseline/*.sql -text
 /dimau-premium-shell.js text eol=lf
 /sota-styles.css text eol=lf
 /sota-styles-head.css text eol=lf
+dimau-shell.js -text

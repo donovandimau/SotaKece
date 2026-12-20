@@ -30,27 +30,55 @@
   var VOLAU = 'https://volau.dimau-fintech.com/';
 
   // flag: 'live' shown normally, 'sandbox' shown with a "Test only" label, 'hidden' not shown.
+  // Every public Dimau app (owner, 20 Dec 2026: "add all the apps to the shared panel"), in the five pillars of the order.
   var PILLARS = Object.freeze([
     { id: 'home', name: 'Home', apps: [
-      { id: 'sota-kece', name: 'Sota Kece', purpose: 'Your people, your feed', url: 'https://sotakece.com/', flag: 'live' }] },
+      { id: 'sota-kece', name: 'Sota Kece', purpose: 'Your people, your feed', url: 'https://sotakece.com/', flag: 'live' },
+      { id: 'mataka', name: 'Mataka', purpose: 'Your morning brief', url: 'https://mataka.dimau-fintech.com/', flag: 'live' },
+      { id: 'volau', name: 'Volau', purpose: 'Your Fijian helper', url: 'https://volau.dimau-fintech.com/', flag: 'live' },
+      { id: 'myfiji', name: 'MyFiji', purpose: 'Your Fiji, connected', url: 'https://myfiji.dimau-fintech.com/', flag: 'live' },
+      { id: 'raica', name: 'Raica', purpose: 'Cuts, prices and medicines near you', url: 'https://raica.dimau-fintech.com/', flag: 'live' },
+      { id: 'pacific-pulse', name: 'Pacific Pulse', purpose: 'Weather, cyclones and rates', url: 'https://pulse.dimau-fintech.com/', flag: 'live' }] },
     { id: 'money', name: 'Money', apps: [
       { id: 'lavo', name: 'Lavo', purpose: 'Budget every dollar', url: 'https://lavo.dimau-fintech.com/', flag: 'live' },
       { id: 'debt-calculator', name: 'My Debt Calculator', purpose: 'Plan your way out of debt', url: 'https://mydebtcalculator.app/', flag: 'live' },
-      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema.dimau-fintech.com/', flag: 'sandbox' }] },
+      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema.dimau-fintech.com/', flag: 'sandbox' },
+      { id: 'fiji-tap', name: 'Fiji Tap', purpose: 'Tap your phone to pay', url: 'https://tap.dimau-fintech.com/', flag: 'sandbox' },
+      { id: 'galala', name: 'Galala', purpose: 'Your money, your record', url: 'https://galala.dimau-fintech.com/', flag: 'live' },
+      { id: 'soli-fiji', name: 'Soli Fiji', purpose: 'Crowdfunding for Fiji', url: 'https://solifiji.com/', flag: 'live' },
+      { id: 'fhtb-calculator', name: 'FHTB Calculator', purpose: 'Forces Help to Buy sums', url: 'https://fhtbcalculator.co.uk/', flag: 'live' },
+      { id: 'fiji-transport', name: 'Fiji Transport Services', purpose: 'Jobs and takings for operators', url: 'https://transport.dimau-fintech.com/', flag: 'live' },
+      { id: 'vanua-grow', name: 'Vanua Grow', purpose: 'From vanua to market', url: 'https://grow.dimau-fintech.com/', flag: 'live' },
+      { id: 'teitei', name: 'Teitei', purpose: 'Farm machine fleet', url: 'https://teitei.dimau-fintech.com/', flag: 'live' },
+      { id: 'tender-brief', name: 'Forces Tender Brief', purpose: 'Defence contracts to bid for', url: 'https://tenders.dimau-fintech.com/', flag: 'live' }] },
     { id: 'explore', name: 'Explore', apps: [
       { id: 'fiji-navigate', name: 'Fiji Navigate', purpose: 'Directions across Fiji', url: 'https://nav.fijimap.com/', flag: 'live' },
       { id: 'fiji-3d-maps', name: 'Fiji 3D Maps', purpose: 'See Fiji in 3D', url: 'https://3d.fijimap.com/', flag: 'live' },
       { id: 'fiji-homes', name: 'Fiji Homes', purpose: 'Homes and land', url: 'https://homes.fijiinvestment.com/', flag: 'live' },
       { id: 'vitiauto', name: 'VitiAuto', purpose: 'Cars for sale', url: 'https://vitiauto.com/', flag: 'live' },
-      { id: 'viti-market', name: 'Viti Market', purpose: 'Shop independent sellers', url: 'https://viti-market.dimau-fintech.com/', flag: 'live' }] },
+      { id: 'viti-market', name: 'Viti Market', purpose: 'Shop independent sellers', url: 'https://market.dimau-fintech.com/', flag: 'live' },
+      { id: 'viti-dispatch', name: 'Viti Dispatch', purpose: 'Book a taxi or drive one', url: 'https://vitidispatch.app/', flag: 'live' },
+      { id: 'fiji-planner', name: 'Fiji Planner', purpose: 'Plan and track your trip', url: 'https://planner.dimau-fintech.com/', flag: 'live' },
+      { id: 'culture-corner', name: 'Fiji Culture Corner', purpose: 'Fiji-inspired designs', url: 'https://fijiculturecorner.com/', flag: 'live' }] },
     { id: 'knowledge', name: 'Knowledge', apps: [
       { id: 'fiji-history', name: 'Fiji: A Living History', purpose: 'Walk through Fiji’s past', url: 'https://fijihistory.com/', flag: 'live' },
       { id: 'ai-vola-tabu', name: 'Ai Vola Tabu', purpose: 'Read and hear the Bible', url: 'https://fijianbible.com/', flag: 'live' },
-      { id: 'fijilearn', name: 'FijiLearn', purpose: 'Lessons for every class', url: 'https://fijilearn.com/', flag: 'live' }] },
+      { id: 'fijilearn', name: 'FijiLearn', purpose: 'Lessons for every class', url: 'https://fijilearn.com/', flag: 'live' },
+      { id: 'na-volavola', name: 'Na Volavola', purpose: 'Old books about Fiji, free', url: 'https://navolavola.dimau-fintech.com/', flag: 'live' },
+      { id: 'lawa', name: 'Lawa', purpose: 'Fiji’s laws, free to read', url: 'https://lawa.dimau-fintech.com/', flag: 'live' },
+      { id: 'ika-ni-viti', name: 'Ika ni Viti', purpose: 'Fish of Fiji', url: 'https://ika.dimau-fintech.com/', flag: 'live' },
+      { id: 'apps-guide', name: 'Fiji Apps Guide', purpose: 'How to use every app', url: 'https://guide.dimau-fintech.com/', flag: 'live' },
+      { id: 'dimau-studios', name: 'Dimau Studios', purpose: '3D scenes, films and reels', url: 'https://studio.dimau-fintech.com/', flag: 'live' },
+      { id: 'music-studio', name: 'Dimau Music Studio', purpose: 'Lyric videos and song sheets', url: 'https://lyrics.dimau-fintech.com/', flag: 'live' },
+      { id: 'sere', name: 'Sere', purpose: 'Fijian song lyrics', url: 'https://sere.dimau-fintech.com/', flag: 'live' },
+      { id: 'dimau-visuals', name: 'Dimau Visuals', purpose: 'Charts and visual stories', url: 'https://visuals.dimau-fintech.com/', flag: 'live' },
+      { id: 'lesson-maker', name: 'Video Lesson Maker', purpose: 'Turn a video into a lesson', url: 'https://lessons.dimau-fintech.com/', flag: 'live' }] },
     { id: 'trust', name: 'Trust', apps: [
       { id: 'bula-score', name: 'Bula Score', purpose: 'Your credit story', url: 'https://bulascore.dimau-fintech.com/', flag: 'sandbox' },
       { id: 'vanua-vault', name: 'Vanua Vault', purpose: 'Proof of what you own', url: 'https://qele.fijiinvestment.com/', flag: 'live' },
-      { id: 'rating-hub', name: 'Rating Hub', purpose: 'Reviews you can trust', url: 'https://ratings.dimau-fintech.com/', flag: 'live' }] }
+      { id: 'rating-hub', name: 'Rating Hub', purpose: 'Reviews you can trust', url: 'https://ratings.dimau-fintech.com/', flag: 'live' },
+      { id: 'vanua-os', name: 'Vanua OS', purpose: 'Village and land records', url: 'https://vanua.dimau-fintech.com/', flag: 'live' },
+      { id: 'sala', name: 'Sala', purpose: 'Check any vehicle', url: 'https://sala.dimau-fintech.com/', flag: 'sandbox' }] }
   ]);
 
   /* ---------------- Sign in with Dimau (OAuth 2.1 authorization code + PKCE, public client) ---------------- */
@@ -196,30 +224,97 @@
   var notice = '';
   var host, sheet, volauSheet, lastFocus;
   var CSS = ':host{all:initial}[hidden]{display:none!important}*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}'
-    + '.scrim{position:fixed;inset:0;background:rgba(6,18,32,.5);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center}'
-    + '@media(min-width:720px){.scrim{align-items:center}}'
-    + '.panel{background:#fff;color:#0b2a4a;width:100%;max-width:30rem;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}'
-    + '@media(min-width:720px){.panel{border-radius:16px}}'
-    + '.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}'
-    + 'h2{font-size:1.15rem;font-weight:800;margin:0}h3{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#46607a;margin:14px 0 4px}'
+    + '.scrim{position:fixed;inset:0;background:rgba(8,20,36,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center}'
+    + '@media(min-width:720px){.scrim{align-items:center;padding:24px}}'
+    + '.panel{position:relative;background:#fff;color:#0f2238;width:100%;max-width:34rem;max-height:90vh;overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:0 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 48px rgba(8,20,36,.28)}'
+    + '.panel::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:#d5dde6;margin:8px auto 0}'
+    + '@media(min-width:720px){.panel{border-radius:22px;box-shadow:0 24px 64px rgba(8,20,36,.32)}.panel::before{display:none}}'
+    + '.top{position:sticky;top:0;z-index:1;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 10px;margin:0}'
+    + '.top>div{min-width:0}h2{font-size:1.2rem;font-weight:800;letter-spacing:-.01em;margin:0;outline:none}.top p{margin:2px 0 0;font-size:.82rem;color:#5b6b7d}'
+    + 'h3{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a8898;margin:18px 2px 8px;display:flex;align-items:center;gap:10px}h3::after{content:"";flex:1;height:1px;background:#e8edf2}'
     + 'button,a{font:inherit;color:inherit}button{cursor:pointer}'
-    + '.x{min-width:44px;min-height:44px;border:0;background:none;font-size:1.4rem;border-radius:12px}'
-    + '.acct{display:flex;align-items:center;gap:10px;background:#f1f7fb;border-radius:12px;padding:10px 12px}'
-    + '.acct .who{flex:1;min-width:0;font-size:.9rem}.acct .who strong{display:block;overflow-wrap:anywhere}'
-    + '.go{min-height:44px;border:0;border-radius:999px;padding:0 16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#1E90FF,#00a3d9)}'
-    + '.quiet{min-height:44px;border:1.5px solid #1E90FF;border-radius:999px;padding:0 14px;font-weight:700;background:#fff}'
-    + '.small{font-size:.8rem;color:#46607a}.msg{font-size:.85rem;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fdecec;color:#8c1c1c}'
-    + 'ul{list-style:none;margin:0;padding:0}li a{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 8px;border-radius:12px;text-decoration:none}'
-    + 'li a:hover{background:#f1f7fb}li a[aria-current]{background:#e6f2ff}'
-    + '.badge{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:4px 14px;background:#1E90FF;color:#fff;font-weight:800}'
-    + '.t{flex:1;min-width:0}.t strong{display:block;font-size:.95rem}.t span{font-size:.8rem;color:#46607a}'
-    + '.tag{font-size:.7rem;font-weight:800;color:#8a4b00;background:#fff4e0;border-radius:999px;padding:2px 8px}'
-    + ':focus-visible{outline:2px solid #00BCD4;outline-offset:2px}'
-    + '.vpanel{background:#fff;width:100%;max-width:30rem;height:min(88vh,640px);border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}'
-    + '@media(min-width:720px){.vpanel{border-radius:16px}}.vpanel .top{padding:6px 8px 6px 16px;margin:0}iframe{flex:1;border:0;width:100%}'
+    + '.x{flex:none;width:40px;height:40px;border:0;background:#f1f4f7;color:#334155;font-size:1.3rem;line-height:1;border-radius:50%;display:grid;place-items:center}.x:hover{background:#e4e9ee}'
+    + '.acct{display:flex;align-items:center;gap:12px;background:#f5f8fb;border:1px solid #e8edf2;border-radius:16px;padding:12px 14px}'
+    + '.acct .who{flex:1;min-width:0;font-size:.88rem;display:grid;gap:2px}.acct .who strong{display:block;overflow-wrap:anywhere;font-size:.92rem}'
+    + '.acct a.small{color:#1565c0;text-decoration:none;font-weight:600}.acct a.small:hover{text-decoration:underline}'
+    + '.go{flex:none;min-height:44px;border:0;border-radius:999px;padding:0 18px;font-weight:700;color:#fff;background:#1565c0;box-shadow:0 2px 8px rgba(21,101,192,.3)}.go:hover{background:#0d4f9e}'
+    + '.quiet{flex:none;min-height:44px;border:1px solid #cfd8e3;border-radius:999px;padding:0 16px;font-weight:700;background:#fff}.quiet:hover{background:#f1f4f7}'
+    + '.small{font-size:.8rem;color:#5b6b7d}p.small{margin:0 2px}.msg{font-size:.85rem;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fdecec;color:#8c1c1c}'
+    + 'ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}@media(min-width:480px){ul{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:720px){ul{grid-template-columns:repeat(5,minmax(0,1fr))}}'
+    + 'li a{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:104px;padding:12px 4px 10px;border-radius:16px;text-decoration:none;text-align:center;transition:background-color .15s}'
+    + 'li a:hover{background:#f1f5f9}li a[aria-current]{background:#eaf2fd;box-shadow:inset 0 0 0 1.5px #9cc3f0}'
+    + '.ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;color:#fff;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 4px 12px -4px var(--b),inset 0 1px 0 rgba(255,255,255,.25)}'
+    + '.ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+    + 'li a:hover .ico{transform:translateY(-1px)}@media(prefers-reduced-motion:no-preference){.ico{transition:transform .15s}}'
+    + '.p-home{--a:#fb7185;--b:#e11d48}.p-money{--a:#34d399;--b:#047857}.p-explore{--a:#38bdf8;--b:#1d4ed8}.p-knowledge{--a:#a78bfa;--b:#6d28d9}.p-trust{--a:#fbbf24;--b:#c2410c}'
+    + '.n{font-size:.8rem;font-weight:650;line-height:1.2;color:#0f2238;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;padding:0 2px}'
+    + '.tag{position:absolute;top:6px;right:6px;font-size:.62rem;font-weight:800;letter-spacing:.02em;color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:999px;padding:1px 6px}'
+    + '.here{position:absolute;top:8px;left:50%;margin-left:16px;width:10px;height:10px;border-radius:50%;background:#1565c0;border:2px solid #fff}'
+    + ':focus-visible{outline:2px solid #1565c0;outline-offset:2px}'
+    + '.vpanel{background:#fff;width:100%;max-width:30rem;height:min(88vh,640px);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden}'
+    + '@media(min-width:720px){.vpanel{border-radius:22px}}.vpanel .top{padding:6px 8px 6px 16px;margin:0}iframe{flex:1;border:0;width:100%}'
     + '.fab{position:fixed;z-index:2147482000;width:56px;height:56px;border-radius:4px 20px;border:0;box-shadow:0 6px 20px rgba(11,42,74,.3);display:grid;place-items:center}'
     + '.launch{left:16px;background:#0b2a4a;color:#fff}.volau{right:16px;background:linear-gradient(135deg,#1E90FF,#00a3d9);color:#fff;font-weight:800}'
-    + '@media(prefers-reduced-motion:no-preference){.panel,.vpanel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}';
+    + '@media(prefers-reduced-motion:no-preference){.panel,.vpanel{animation:up .2s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(16px);opacity:.5}}}';
+
+  // One line-icon per app on a 24-unit grid: "c x y r" circle, "r x y w h" rounded box, anything else a path.
+  var ICONS = {
+    'sota-kece': 'c 9 8 3.2|M3 19a6 6 0 0 1 12 0|c 17 9 2.6|M15.5 14.2A5 5 0 0 1 21 19',
+    'lavo': 'M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3|r 4 8 16 11|c 16 13.5 1.2',
+    'debt-calculator': 'r 5 3 14 18|M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01',
+    'sema': 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    'fiji-navigate': 'M12 2.5 19.5 20 12 16l-7.5 4z',
+    'fiji-3d-maps': 'm2.5 19 6.5-11 4 6.5 2.5-4 6 8.5z|c 17 5.5 1.6',
+    'fiji-homes': 'M3.5 11 12 4l8.5 7|M6 9.5V20h12V9.5|M10 20v-5.5h4V20',
+    'vitiauto': 'M4 12l2-5h12l2 5|r 3 12 18 5|c 7.5 17.5 1.6|c 16.5 17.5 1.6',
+    'viti-market': 'M5 8h14l-1.2 12H6.2z|M9 10V6.5a3 3 0 0 1 6 0V10',
+    'fiji-history': 'M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20.5h18',
+    'ai-vola-tabu': 'M3 5.5h6a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H3zM21 5.5h-6a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5H21z',
+    'fijilearn': 'm2 9 10-5 10 5-10 5z|M6 11v5c3.5 2.7 8.5 2.7 12 0v-5M22 9v6',
+    'bula-score': 'M4 17a8 8 0 1 1 16 0|m12 17 4-5|c 12 17 1.2',
+    'vanua-vault': 'M12 3 4.5 6v5.5c0 4.6 3.2 8.1 7.5 9.5 4.3-1.4 7.5-4.9 7.5-9.5V6z|m8.8 12 2.2 2.2 4.2-4.4',
+    'rating-hub': 'm12 3.5 2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z',
+    'mataka': 'c 12 13 4|M12 3v2.5M4.2 6.2l1.8 1.8M19.8 6.2 18 8M2.5 13H5M19 13h2.5M3 19h18',
+    'volau': 'M4 5h16v11H9l-5 4z|M8 10h.01M12 10h.01M16 10h.01',
+    'myfiji': 'c 12 12 9|M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    'raica': 'M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z',
+    'pacific-pulse': 'M2 12h4l2.5-6 4 12 2.5-6H22',
+    'fiji-tap': 'r 7 2.5 10 19|M12 18h.01|M18.5 8a5 5 0 0 1 0 6M21 6a8.5 8.5 0 0 1 0 10',
+    'galala': 'r 5 3 14 18|M8 8h8M8 12h8M8 16h5',
+    'soli-fiji': 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z',
+    'fhtb-calculator': 'M3.5 11 12 4l8.5 7|M6 9.5V20h12V9.5|M9.5 15h5M12 12.5v5',
+    'fiji-transport': 'r 4 4 16 12|M4 10h16|c 8 18.5 1.5|c 16 18.5 1.5',
+    'vanua-grow': 'M12 21V10|M12 13c-4 0-6-2.5-6-6 4 0 6 2.5 6 6z|M12 11c0-3.5 2-6 6-6 0 3.5-2 6-6 6z',
+    'teitei': 'r 3 10 10 6|c 7 18 2.5|c 17 17 3.5|M13 10V6h4l2 5',
+    'tender-brief': 'r 5 3 14 18|M9 3v3h6V3|M8.5 11h7M8.5 15h5',
+    'viti-dispatch': 'M5 11l1.5-4.5h11L19 11|r 3 11 18 6|c 7.5 17.5 1.6|c 16.5 17.5 1.6|M10 4h4',
+    'fiji-planner': 'r 3.5 5 17 15|M3.5 10h17M8 3v4M16 3v4',
+    'culture-corner': 'M4 20h16|M6 20V9l6-5 6 5v11|M10 20v-5h4v5',
+    'na-volavola': 'r 5 3 14 18|M9 3v18',
+    'lawa': 'M12 3v18M5 7h14|M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z|M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z',
+    'ika-ni-viti': 'M3 12c3-4.5 8-5.5 13-3l5-3v12l-5-3c-5 2.5-10 1.5-13-3z|c 7.5 11.5 .8',
+    'apps-guide': 'c 12 12 9|M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6|M12 17h.01',
+    'dimau-studios': 'r 3 6 13 12|m16 10.5 5-3v9l-5-3',
+    'music-studio': 'M9 18V5l11-2v13|c 6.5 18 2.5|c 17.5 16 2.5',
+    'sere': 'M9 18V6l10-2v12|c 6.5 18 2.5|c 16.5 16 2.5|M3 4h4M3 8h4',
+    'dimau-visuals': 'M4 20V10M10 20V4M16 20v-7M22 20H2|M4 6l6-3 6 7 5-4',
+    'lesson-maker': 'r 3 5 18 12|m10 8.5 5 2.5-5 2.5z|M8 21h8',
+    'vanua-os': 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z|M9 4v13M15 7v13',
+    'sala': 'r 3 7 18 10|M7 12h4M15 10.5h2M15 13.5h2'
+  };
+  var GRID = 'c 6 6 1.6|c 12 6 1.6|c 18 6 1.6|c 6 12 1.6|c 12 12 1.6|c 18 12 1.6|c 6 18 1.6|c 12 18 1.6|c 18 18 1.6';
+  function icon(id) {
+    var NS = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    (ICONS[id] || GRID).split('|').forEach(function (d) {
+      var v = d.split(' '), n;
+      if (v[0] === 'c') { n = doc.createElementNS(NS, 'circle'); n.setAttribute('cx', v[1]); n.setAttribute('cy', v[2]); n.setAttribute('r', v[3]); }
+      else if (v[0] === 'r') { n = doc.createElementNS(NS, 'rect'); n.setAttribute('x', v[1]); n.setAttribute('y', v[2]); n.setAttribute('width', v[3]); n.setAttribute('height', v[4]); n.setAttribute('rx', '2.5'); }
+      else { n = doc.createElementNS(NS, 'path'); n.setAttribute('d', d); }
+      svg.appendChild(n);
+    });
+    return svg;
+  }
 
   function el(tag, attrs, kids) {
     var n = doc.createElement(tag);
@@ -301,7 +396,7 @@ function nextExitFarewell() {
         notice ? el('p', { role: 'alert', text: notice }) : null
       ]);
     }
-    if (!auth.enabled) return el('p', { class: 'small', text: 'Use your one Dimau account in every Dimau app.' });
+    if (!auth.enabled) return null;
     var u = auth.user();
     if (!u) {
       return el('div', {}, [el('div', { class: 'acct' }, [
@@ -327,18 +422,22 @@ function nextExitFarewell() {
     if (!sheet || sheet.hidden) return;
     var panel = sheet.querySelector('.panel');
     panel.textContent = '';
-    panel.appendChild(el('div', { class: 'top' }, [el('h2', { id: 'dsa-title', text: 'Dimau apps', tabindex: '-1' }),
+    panel.appendChild(el('div', { class: 'top' }, [el('div', {}, [el('h2', { id: 'dsa-title', text: 'Dimau apps', tabindex: '-1' }),
+        el('p', { text: 'Every Dimau app, one account' })]),
       el('button', { class: 'x', type: 'button', 'aria-label': 'Close', text: '×', onclick: close })]));
-    panel.appendChild(accountRow());
+    var acct = accountRow(); if (acct) panel.appendChild(acct);
     PILLARS.forEach(function (p) {
       var apps = p.apps.filter(function (a) { return a.flag !== 'hidden'; });
       if (!apps.length) return;
       panel.appendChild(el('h3', { text: p.name }));
       panel.appendChild(el('ul', {}, apps.map(function (a) {
-        return el('li', {}, [el('a', { href: link(a), 'aria-current': a.id === APP ? 'page' : null, onclick: function () { count(a); } }, [
-          el('span', { class: 'badge', 'aria-hidden': 'true', text: a.name.charAt(0) }),
-          el('span', { class: 't' }, [el('strong', { text: a.name }), el('span', { text: a.purpose })]),
-          a.flag === 'sandbox' ? el('span', { class: 'tag', text: 'Test only' }) : null
+        var here = a.id === APP;
+        return el('li', {}, [el('a', { href: link(a), title: a.name + ' · ' + a.purpose + (here ? ' (this app)' : ''), 'aria-current': here ? 'page' : null,
+          'aria-label': a.name + ', ' + a.purpose + (a.flag === 'sandbox' ? ', test only' : '') + (here ? ', this app' : ''), onclick: function () { count(a); } }, [
+          el('span', { class: 'ico p-' + p.id }, [icon(a.id)]),
+          el('span', { class: 'n', text: a.name }),
+          a.flag === 'sandbox' ? el('span', { class: 'tag', text: 'Test' }) : null,
+          here ? el('span', { class: 'here', 'aria-hidden': 'true' }) : null
         ])]);
       })));
     });
@@ -360,7 +459,7 @@ function nextExitFarewell() {
     var sr = host.attachShadow({ mode: 'open' });
     sr.appendChild(el('style', { text: CSS }));
     sheet = el('div', { class: 'scrim', hidden: true, onclick: function (e) { if (e.target === sheet) close(); } },
-      [el('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dsa-title' })]);
+      [el('div', { class: 'panel dsa', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dsa-title' })]);
     sheet.addEventListener('keydown', function (e) { trap(e, sheet); });
     sr.appendChild(sheet);
     doc.body.appendChild(host);
