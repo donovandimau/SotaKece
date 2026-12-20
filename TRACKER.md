@@ -1,3 +1,9 @@
+## 2026-12-20 — Home page goes edge to edge, looks only (Claude, Ops task 3500)
+- Owner: the sites "look like an amateur built this" (batch 3 of the front-page redesign). New `sota-front.css`, joined into the `sota-styles` bundle just before `phone-tidy-20261029.css` (that file stays last, as tests/css-bundle checks). Every rule is scoped to `#app.bv-welcome[data-front-page=home][data-world-page=home]`, the same test `sota-deck-home.js` uses, so other pages keep their 1220px layout.
+- Header bar, swipe deck and the example-room panel now run the full width on one gutter (`--g`). The deck stays first, with bigger whole photos (`--w` up to 560px; `dimau-deck.js` untouched). The room demo sits beside its words in a wider two-column grid; the heading (written 44px inline) is scaled with `zoom`. Body text 17-22px. "What else can I do here?", its line and "Your world. Your way." were dark purple on the dark page and could hardly be read; same words, now light. At 1800px+ the header and page scale 1.2, at 2300px+ 1.45.
+- No words, pictures, links, buttons or order changed. Release `sota-kece-shell-20261220-v250-front` (sw.js, sota-release meta, tests/guest-first-visit). `node scripts/build-css.cjs` rebuilt the bundle.
+- Checks: `build-css --check` up to date; `node --test tests/*.test.cjs` without the jsdom tools: 549 pass, 1 fail (table-rules-security, fails the same on main), 345 skipped. Chrome with this branch's index.html and bundles over the live site at 375, 1440 and 2555: no sideways scroll, no page errors, deck swipes, header buttons 44px+, #people still 1220px with no zoom.
+
 ## 18 December 2026 · Codex · Ops 3432
 
 Keep shared scripts and CSS byte-stable and test current deck and music markup on Windows
