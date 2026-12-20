@@ -1,6 +1,7 @@
 'use strict';
 // The Dimau app switcher (dimau-platform-standard/super-app/dimau-shell.js), added 21 Nov 2026 once Sota Kece
-// moved onto the shared Dimau account. It opens from a header button, never floats, and offers no second
+// moved onto the shared Dimau account. It opens from the last row of the menu (not the header bar since
+// 20 Dec 2026), never floats, and offers no second
 // sign-in: Sota Kece already signs people in on the shared project itself.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,12 +11,17 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('dimau-shell.js is the unchanged master copy', () => {
-  // Update together with a byte copy from dimau-platform-standard/super-app; never edit it here.
-  // 1 Dec 2026: this copy carries the Sota member sign-out controls (27 Nov) that the master does not have yet;
-  // the hash below is that copy. Port those lines to the master, then go back to a byte copy.
+test('dimau-shell.js is the master copy plus the Sota member lines', () => {
+  // 20 Dec 2026: the master from dimau-platform-standard PR 67 (redesigned apps panel), with Sota's member
+  // sign-out block (watchSotaMember / sotaMember, 27 Nov) put back on top. Port those lines to the master,
+  // then go back to a byte copy.
+  const text = read('dimau-shell.js');
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'dimau-shell.js'))).digest('hex');
-  assert.equal(sha, 'dcd17027500932bdfe964542e1095753f8daaae21ef95b9abdd50e7a6683ec1a');
+  assert.equal(sha, 'd859be350ffefa861740957eb8a554e2d68b734e3bed044c966fb628c3752b5f');
+  assert.ok(!text.includes('\r'), 'LF line endings');
+  const acct = text.slice(text.indexOf('function accountRow()'));
+  assert.ok(acct.indexOf('if (sotaMember)') < acct.indexOf('if (!auth.enabled) return null;'), 'the Sota member row comes before the SSO early return');
+  assert.equal((text.match(/ensureHost\(\); watchSotaMember\(\);/g) || []).length, 2);
 });
 
 test('the page loads the shell once, deferred, as Sota Kece, with no floating button and no second sign-in', () => {
@@ -30,19 +36,25 @@ test('the page loads the shell once, deferred, as Sota Kece, with no floating bu
   assert.ok(!block.includes('-->'), 'the shell loads inside a js-later block, after first paint');
 });
 
-test('the header has a Dimau apps button in the live header and the first-paint copy', () => {
+test('Dimau apps is the last row of the menu, never a header button (20 Dec 2026)', () => {
   for (const [file, text] of [['sota-experience.js', read('sota-experience.js')], ['index.html', read('index.html')]]) {
-    assert.match(text, /class="sx-header-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false" aria-label="Dimau apps"/, file);
+    assert.doesNotMatch(text, /sx-header-apps/, file + ': no apps button in the header bar');
+    const rows = text.match(/class="sx-menu-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false"><svg[^>]*>(<circle[^>]*><\/circle>){9}<\/svg><span>Dimau apps<\/span><\/button>/g) || [];
+    assert.equal(rows.length, 1, file);
+    const actions = text.match(/data-dimau-header-actions[\s\S]*?data-dimau-menu-host/g) || [];
+    assert.ok(actions.length && actions.every((a) => !a.includes('data-dimau-shell-open')), file + ': nothing in the header bar opens the apps panel');
   }
-  assert.match(read('index.html'), /mw="[^"]* \.sx-header-apps /, 'the kept member header may contain it');
-  assert.match(read('sota-premium-shell.css'), /\.sx-header-apps\{[^}]*width:44px!important/);
-  // On narrow phones the header icon would squeeze the Sota Kece name, so it hides there and the menu item opens it.
-  for (const [file, text] of [['sota-experience.js', read('sota-experience.js')], ['index.html', read('index.html')]]) {
-    assert.match(text, /class="sx-menu-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false">.*? Dimau apps<\/button>/, file);
-  }
-  assert.match(read('sota-premium-shell.css'), /@media \(max-width:420px\)\{[^{]*\.sx-header-apps\{display:none!important\}\}/);
+  // Last in the live menu (guest, member and example views share one template) and in the first-paint copy.
+  assert.match(read('sota-experience.js'), /\$\{member\|\|example\?endorsement\(\):''\}<button type="button" class="sx-menu-apps"[^`]*?<\/button><\/div><\/div><\/div><\/div>`;/);
+  assert.match(read('index.html'), /<button type="button" class="sx-menu-apps"[^]*?<\/button><\/div><\/div><\/div><\/div><\/header>/);
+  assert.doesNotMatch(read('index.html'), /mw="[^"]* \.sx-header-apps /);
   assert.match(read('index.html'), /mw="[^"]* \.sx-menu-apps /);
+  const css = read('sota-premium-shell.css');
+  assert.doesNotMatch(css, /sx-header-apps/);
+  assert.match(css, /\[data-dimau-menu-panel\] \.sx-menu-apps\{[^}]*min-height:44px!important/);
   assert.match(read('sota-premium-shell.js'), /\.sx-menu-apps[\s\S]*\[data-dimau-menu-toggle\][\s\S]*focus\(\)/, 'focus returns to the menu button');
+  // Rows that shared scripts add later (Bula Rewards) must not end up below it.
+  assert.match(read('sota-premium-shell.js'), /lastElementChild!==apps\)panels\[i\]\.appendChild\(apps\)[\s\S]*new MutationObserver\(keepLast\)\.observe\(document\.documentElement,\{childList:true,subtree:true\}\)/);
 });
 
 test('the shell is cached for offline use with the rest of the shell', () => {
