@@ -1,3 +1,7 @@
+## 2026-12-20 — Signed-out visitors get the ☰ menu, ending with Dimau apps (Claude)
+
+Owner: "do the same keyboard fix in Sota Kece". The signed-in ☰ menu already kept Dimau apps last (keepLast in `sota-premium-shell.js`), but the guest bar had no menu, so signed-out visitors could not reach Dimau apps at all. The guest bar (in `sota-experience.js` and the first-paint template in `index.html`) now ends with a ☰ menu (`#sota-guest-menu`): Dimau Group, the rows the shared scripts add (Visual guide, Ask Volau, Bula Rewards, My points), then Dimau apps, last on screen and for Tab. It uses the shared menu controller, so its wrapper carries `data-dimau-header`; rules in `sota-experience.css`, inside `@layer dimau-header-standard`, keep the guest bar look. Versions `20261220-guest-menu`; CSS bundle rebuilt. Test: `tests/guest-menu.test.cjs`.
+
 ## 2026-12-20 — Help button keeps off page content (Claude, Ops task 3595)
 - Owner: "fix the Help with this page button too". The "? Help with this page" pill (`#dg-launcher`, made by `bula-welcome.js`) sat fixed bottom-right over page text and buttons. It now shows as a round 44px "?" (aria-label kept) while scrolling and whenever the full pill would sit over text, a picture or a button; the full pill comes back only over empty space. Checked again on load, 1.5 s later and 350 ms after scrolling or resizing stops. No wording changed.
 
