@@ -44,18 +44,8 @@ body.dps-search-open .dps-fab{visibility:hidden}
  body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-search:hover{background:#fff!important;box-shadow:0 2px 8px rgba(11,42,74,.12)!important}
  body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-search[aria-expanded=true]{color:#1E90FF!important;border-color:#1E90FF!important}
  body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-search:focus-visible{outline:3px solid #1E90FF!important;outline-offset:2px!important}
-  /* Dimau apps (dimau-shell.js switcher): the same 44 px control as Search. On narrow phones it would push
-     the "Bula!" pill over the Sota Kece name, so there it is hidden and the menu item below opens the switcher. */
- body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
-  margin:0!important;padding:10px!important;border:1px solid var(--dimau-header-line,#d3dfe7)!important;border-radius:10px!important;
-  color:var(--dimau-header-control-ink,var(--dimau-header-ink,#123247))!important;background:var(--dimau-header-control-bg,var(--dimau-header-bg,#fff))!important;
-  box-shadow:0 1px 2px #1232470d!important;cursor:pointer!important;font:600 14px/20px Arial,Helvetica,sans-serif!important}
- body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps svg{display:block!important;width:22px!important;height:22px!important;flex:none!important}
- body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps:hover{background:#fff!important;box-shadow:0 2px 8px rgba(11,42,74,.12)!important}
- body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps[aria-expanded=true]{color:#1E90FF!important;border-color:#1E90FF!important}
- body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps:focus-visible{outline:3px solid #1E90FF!important;outline-offset:2px!important}
- @media (max-width:420px){body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-apps{display:none!important}}
+  /* Dimau apps (dimau-shell.js switcher): no header button since 20 Dec 2026; it is the last Menu row. */
+ body.sx-enabled [data-dimau-menu-panel] .sx-menu-apps{order:999!important}
   /* App Share button (Dimau standard): first of the header's right-hand buttons (order -2: ahead of Sign in and the Bula pill, which scripts insert), 44px tall; icon + Share on desktop, icon-only 44x44 on phones (never hidden). */
  body.sx-enabled #app.sx-app [data-dimau-header-actions] .sx-header-share{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
   order:-2!important;flex:0 0 auto!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0 14px!important;

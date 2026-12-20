@@ -30,17 +30,14 @@ test('the page loads the shell once, deferred, as Sota Kece, with no floating bu
   assert.ok(!block.includes('-->'), 'the shell loads inside a js-later block, after first paint');
 });
 
-test('the header has a Dimau apps button in the live header and the first-paint copy', () => {
+test('"Dimau apps" is the last Menu row, with no header button, in the live header and the first-paint copy', () => {
+  // 20 Dec 2026: Donovan asked for the header icon to go and the apps to sit at the bottom of the Menu.
   for (const [file, text] of [['sota-experience.js', read('sota-experience.js')], ['index.html', read('index.html')]]) {
-    assert.match(text, /class="sx-header-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false" aria-label="Dimau apps"/, file);
+    assert.doesNotMatch(text, /sx-header-apps/, file);
+    assert.match(text, /class="sx-menu-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false">.*? Dimau apps<\/button><\/div>/, file + ': last row');
   }
-  assert.match(read('index.html'), /mw="[^"]* \.sx-header-apps /, 'the kept member header may contain it');
-  assert.match(read('sota-premium-shell.css'), /\.sx-header-apps\{[^}]*width:44px!important/);
-  // On narrow phones the header icon would squeeze the Sota Kece name, so it hides there and the menu item opens it.
-  for (const [file, text] of [['sota-experience.js', read('sota-experience.js')], ['index.html', read('index.html')]]) {
-    assert.match(text, /class="sx-menu-apps" data-dimau-shell-open(="")? aria-haspopup="dialog" aria-expanded="false">.*? Dimau apps<\/button>/, file);
-  }
-  assert.match(read('sota-premium-shell.css'), /@media \(max-width:420px\)\{[^{]*\.sx-header-apps\{display:none!important\}\}/);
+  assert.doesNotMatch(read('sota-premium-shell.css'), /sx-header-apps/);
+  assert.match(read('sota-premium-shell.css'), /\.sx-menu-apps\{order:999!important\}/);
   assert.match(read('index.html'), /mw="[^"]* \.sx-menu-apps /);
   assert.match(read('sota-premium-shell.js'), /\.sx-menu-apps[\s\S]*\[data-dimau-menu-toggle\][\s\S]*focus\(\)/, 'focus returns to the menu button');
 });

@@ -51,5 +51,5 @@ test('opened and used events: registered names, fixed words only, once per page,
 test('the page asks for the new versions', () => {
   assert.match(html, /\/sota-experience\.js\?v=20261208-first-visit/);
   assert.match(html, /\/sota-experience\.css\?v=20261208-first-visit/);
-  assert.match(html, /sota-kece-shell-20261220-v250-front/);
+  assert.match(html, /sota-kece-shell-20261220-v251-appsmenu/);
 });
