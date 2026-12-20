@@ -17,7 +17,7 @@ test('dimau-shell.js is the master copy plus the Sota member lines', () => {
   // then go back to a byte copy.
   const text = read('dimau-shell.js');
   const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'dimau-shell.js'))).digest('hex');
-  assert.equal(sha, 'd859be350ffefa861740957eb8a554e2d68b734e3bed044c966fb628c3752b5f');
+  assert.equal(sha, 'ea82c7d30ba8303637b1c733ece123fe8ed32621c5229c4a7875aba15598ab36');
   assert.ok(!text.includes('\r'), 'LF line endings');
   const acct = text.slice(text.indexOf('function accountRow()'));
   assert.ok(acct.indexOf('if (sotaMember)') < acct.indexOf('if (!auth.enabled) return null;'), 'the Sota member row comes before the SSO early return');

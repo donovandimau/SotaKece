@@ -30,27 +30,55 @@
   var VOLAU = 'https://volau.dimau-fintech.com/';
 
   // flag: 'live' shown normally, 'sandbox' shown with a "Test only" label, 'hidden' not shown.
+  // Every public Dimau app (owner, 20 Dec 2026: "add all the apps to the shared panel"), in the five pillars of the order.
   var PILLARS = Object.freeze([
     { id: 'home', name: 'Home', apps: [
-      { id: 'sota-kece', name: 'Sota Kece', purpose: 'Your people, your feed', url: 'https://sotakece.com/', flag: 'live' }] },
+      { id: 'sota-kece', name: 'Sota Kece', purpose: 'Your people, your feed', url: 'https://sotakece.com/', flag: 'live' },
+      { id: 'mataka', name: 'Mataka', purpose: 'Your morning brief', url: 'https://mataka.dimau-fintech.com/', flag: 'live' },
+      { id: 'volau', name: 'Volau', purpose: 'Your Fijian helper', url: 'https://volau.dimau-fintech.com/', flag: 'live' },
+      { id: 'myfiji', name: 'MyFiji', purpose: 'Your Fiji, connected', url: 'https://myfiji.dimau-fintech.com/', flag: 'live' },
+      { id: 'raica', name: 'Raica', purpose: 'Cuts, prices and medicines near you', url: 'https://raica.dimau-fintech.com/', flag: 'live' },
+      { id: 'pacific-pulse', name: 'Pacific Pulse', purpose: 'Weather, cyclones and rates', url: 'https://pulse.dimau-fintech.com/', flag: 'live' }] },
     { id: 'money', name: 'Money', apps: [
       { id: 'lavo', name: 'Lavo', purpose: 'Budget every dollar', url: 'https://lavo.dimau-fintech.com/', flag: 'live' },
       { id: 'debt-calculator', name: 'My Debt Calculator', purpose: 'Plan your way out of debt', url: 'https://mydebtcalculator.app/', flag: 'live' },
-      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema.dimau-fintech.com/', flag: 'sandbox' }] },
+      { id: 'sema', name: 'SEMA', purpose: 'Simple accounts for small business', url: 'https://sema.dimau-fintech.com/', flag: 'sandbox' },
+      { id: 'fiji-tap', name: 'Fiji Tap', purpose: 'Tap your phone to pay', url: 'https://tap.dimau-fintech.com/', flag: 'sandbox' },
+      { id: 'galala', name: 'Galala', purpose: 'Your money, your record', url: 'https://galala.dimau-fintech.com/', flag: 'live' },
+      { id: 'soli-fiji', name: 'Soli Fiji', purpose: 'Crowdfunding for Fiji', url: 'https://solifiji.com/', flag: 'live' },
+      { id: 'fhtb-calculator', name: 'FHTB Calculator', purpose: 'Forces Help to Buy sums', url: 'https://fhtbcalculator.co.uk/', flag: 'live' },
+      { id: 'fiji-transport', name: 'Fiji Transport Services', purpose: 'Jobs and takings for operators', url: 'https://transport.dimau-fintech.com/', flag: 'live' },
+      { id: 'vanua-grow', name: 'Vanua Grow', purpose: 'From vanua to market', url: 'https://grow.dimau-fintech.com/', flag: 'live' },
+      { id: 'teitei', name: 'Teitei', purpose: 'Farm machine fleet', url: 'https://teitei.dimau-fintech.com/', flag: 'live' },
+      { id: 'tender-brief', name: 'Forces Tender Brief', purpose: 'Defence contracts to bid for', url: 'https://tenders.dimau-fintech.com/', flag: 'live' }] },
     { id: 'explore', name: 'Explore', apps: [
       { id: 'fiji-navigate', name: 'Fiji Navigate', purpose: 'Directions across Fiji', url: 'https://nav.fijimap.com/', flag: 'live' },
       { id: 'fiji-3d-maps', name: 'Fiji 3D Maps', purpose: 'See Fiji in 3D', url: 'https://3d.fijimap.com/', flag: 'live' },
       { id: 'fiji-homes', name: 'Fiji Homes', purpose: 'Homes and land', url: 'https://homes.fijiinvestment.com/', flag: 'live' },
       { id: 'vitiauto', name: 'VitiAuto', purpose: 'Cars for sale', url: 'https://vitiauto.com/', flag: 'live' },
-      { id: 'viti-market', name: 'Viti Market', purpose: 'Shop independent sellers', url: 'https://viti-market.dimau-fintech.com/', flag: 'live' }] },
+      { id: 'viti-market', name: 'Viti Market', purpose: 'Shop independent sellers', url: 'https://market.dimau-fintech.com/', flag: 'live' },
+      { id: 'viti-dispatch', name: 'Viti Dispatch', purpose: 'Book a taxi or drive one', url: 'https://vitidispatch.app/', flag: 'live' },
+      { id: 'fiji-planner', name: 'Fiji Planner', purpose: 'Plan and track your trip', url: 'https://planner.dimau-fintech.com/', flag: 'live' },
+      { id: 'culture-corner', name: 'Fiji Culture Corner', purpose: 'Fiji-inspired designs', url: 'https://fijiculturecorner.com/', flag: 'live' }] },
     { id: 'knowledge', name: 'Knowledge', apps: [
       { id: 'fiji-history', name: 'Fiji: A Living History', purpose: 'Walk through Fiji’s past', url: 'https://fijihistory.com/', flag: 'live' },
       { id: 'ai-vola-tabu', name: 'Ai Vola Tabu', purpose: 'Read and hear the Bible', url: 'https://fijianbible.com/', flag: 'live' },
-      { id: 'fijilearn', name: 'FijiLearn', purpose: 'Lessons for every class', url: 'https://fijilearn.com/', flag: 'live' }] },
+      { id: 'fijilearn', name: 'FijiLearn', purpose: 'Lessons for every class', url: 'https://fijilearn.com/', flag: 'live' },
+      { id: 'na-volavola', name: 'Na Volavola', purpose: 'Old books about Fiji, free', url: 'https://navolavola.dimau-fintech.com/', flag: 'live' },
+      { id: 'lawa', name: 'Lawa', purpose: 'Fiji’s laws, free to read', url: 'https://lawa.dimau-fintech.com/', flag: 'live' },
+      { id: 'ika-ni-viti', name: 'Ika ni Viti', purpose: 'Fish of Fiji', url: 'https://ika.dimau-fintech.com/', flag: 'live' },
+      { id: 'apps-guide', name: 'Fiji Apps Guide', purpose: 'How to use every app', url: 'https://guide.dimau-fintech.com/', flag: 'live' },
+      { id: 'dimau-studios', name: 'Dimau Studios', purpose: '3D scenes, films and reels', url: 'https://studio.dimau-fintech.com/', flag: 'live' },
+      { id: 'music-studio', name: 'Dimau Music Studio', purpose: 'Lyric videos and song sheets', url: 'https://lyrics.dimau-fintech.com/', flag: 'live' },
+      { id: 'sere', name: 'Sere', purpose: 'Fijian song lyrics', url: 'https://sere.dimau-fintech.com/', flag: 'live' },
+      { id: 'dimau-visuals', name: 'Dimau Visuals', purpose: 'Charts and visual stories', url: 'https://visuals.dimau-fintech.com/', flag: 'live' },
+      { id: 'lesson-maker', name: 'Video Lesson Maker', purpose: 'Turn a video into a lesson', url: 'https://lessons.dimau-fintech.com/', flag: 'live' }] },
     { id: 'trust', name: 'Trust', apps: [
       { id: 'bula-score', name: 'Bula Score', purpose: 'Your credit story', url: 'https://bulascore.dimau-fintech.com/', flag: 'sandbox' },
       { id: 'vanua-vault', name: 'Vanua Vault', purpose: 'Proof of what you own', url: 'https://qele.fijiinvestment.com/', flag: 'live' },
-      { id: 'rating-hub', name: 'Rating Hub', purpose: 'Reviews you can trust', url: 'https://ratings.dimau-fintech.com/', flag: 'live' }] }
+      { id: 'rating-hub', name: 'Rating Hub', purpose: 'Reviews you can trust', url: 'https://ratings.dimau-fintech.com/', flag: 'live' },
+      { id: 'vanua-os', name: 'Vanua OS', purpose: 'Village and land records', url: 'https://vanua.dimau-fintech.com/', flag: 'live' },
+      { id: 'sala', name: 'Sala', purpose: 'Check any vehicle', url: 'https://sala.dimau-fintech.com/', flag: 'sandbox' }] }
   ]);
 
   /* ---------------- Sign in with Dimau (OAuth 2.1 authorization code + PKCE, public client) ---------------- */
@@ -245,7 +273,34 @@
     'fijilearn': 'm2 9 10-5 10 5-10 5z|M6 11v5c3.5 2.7 8.5 2.7 12 0v-5M22 9v6',
     'bula-score': 'M4 17a8 8 0 1 1 16 0|m12 17 4-5|c 12 17 1.2',
     'vanua-vault': 'M12 3 4.5 6v5.5c0 4.6 3.2 8.1 7.5 9.5 4.3-1.4 7.5-4.9 7.5-9.5V6z|m8.8 12 2.2 2.2 4.2-4.4',
-    'rating-hub': 'm12 3.5 2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z'
+    'rating-hub': 'm12 3.5 2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z',
+    'mataka': 'c 12 13 4|M12 3v2.5M4.2 6.2l1.8 1.8M19.8 6.2 18 8M2.5 13H5M19 13h2.5M3 19h18',
+    'volau': 'M4 5h16v11H9l-5 4z|M8 10h.01M12 10h.01M16 10h.01',
+    'myfiji': 'c 12 12 9|M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    'raica': 'M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z',
+    'pacific-pulse': 'M2 12h4l2.5-6 4 12 2.5-6H22',
+    'fiji-tap': 'r 7 2.5 10 19|M12 18h.01|M18.5 8a5 5 0 0 1 0 6M21 6a8.5 8.5 0 0 1 0 10',
+    'galala': 'r 5 3 14 18|M8 8h8M8 12h8M8 16h5',
+    'soli-fiji': 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z',
+    'fhtb-calculator': 'M3.5 11 12 4l8.5 7|M6 9.5V20h12V9.5|M9.5 15h5M12 12.5v5',
+    'fiji-transport': 'r 4 4 16 12|M4 10h16|c 8 18.5 1.5|c 16 18.5 1.5',
+    'vanua-grow': 'M12 21V10|M12 13c-4 0-6-2.5-6-6 4 0 6 2.5 6 6z|M12 11c0-3.5 2-6 6-6 0 3.5-2 6-6 6z',
+    'teitei': 'r 3 10 10 6|c 7 18 2.5|c 17 17 3.5|M13 10V6h4l2 5',
+    'tender-brief': 'r 5 3 14 18|M9 3v3h6V3|M8.5 11h7M8.5 15h5',
+    'viti-dispatch': 'M5 11l1.5-4.5h11L19 11|r 3 11 18 6|c 7.5 17.5 1.6|c 16.5 17.5 1.6|M10 4h4',
+    'fiji-planner': 'r 3.5 5 17 15|M3.5 10h17M8 3v4M16 3v4',
+    'culture-corner': 'M4 20h16|M6 20V9l6-5 6 5v11|M10 20v-5h4v5',
+    'na-volavola': 'r 5 3 14 18|M9 3v18',
+    'lawa': 'M12 3v18M5 7h14|M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z|M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z',
+    'ika-ni-viti': 'M3 12c3-4.5 8-5.5 13-3l5-3v12l-5-3c-5 2.5-10 1.5-13-3z|c 7.5 11.5 .8',
+    'apps-guide': 'c 12 12 9|M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.6|M12 17h.01',
+    'dimau-studios': 'r 3 6 13 12|m16 10.5 5-3v9l-5-3',
+    'music-studio': 'M9 18V5l11-2v13|c 6.5 18 2.5|c 17.5 16 2.5',
+    'sere': 'M9 18V6l10-2v12|c 6.5 18 2.5|c 16.5 16 2.5|M3 4h4M3 8h4',
+    'dimau-visuals': 'M4 20V10M10 20V4M16 20v-7M22 20H2|M4 6l6-3 6 7 5-4',
+    'lesson-maker': 'r 3 5 18 12|m10 8.5 5 2.5-5 2.5z|M8 21h8',
+    'vanua-os': 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z|M9 4v13M15 7v13',
+    'sala': 'r 3 7 18 10|M7 12h4M15 10.5h2M15 13.5h2'
   };
   var GRID = 'c 6 6 1.6|c 12 6 1.6|c 18 6 1.6|c 6 12 1.6|c 12 12 1.6|c 18 12 1.6|c 6 18 1.6|c 12 18 1.6|c 18 18 1.6';
   function icon(id) {
