@@ -663,6 +663,7 @@
     @media(max-width:560px){#dg-dialog .dg-body{padding:16px}#dg-dialog .dg-head{padding-left:16px}#dg-launcher{width:44px;height:44px;justify-content:center;padding:0;font-size:20px}#dg-launcher span{display:none}}
     @media(prefers-reduced-motion:reduce){#dg-dialog,.bw-card{animation:none!important;transition:none!important}}
     @media print{#dg-dialog,#dg-launcher,#dg-picker{display:none!important}}
+    #dg-launcher{transition:width .2s,padding .2s}#dg-launcher.dg-tight{width:44px;height:44px;justify-content:center;padding:0;font-size:20px}#dg-launcher.dg-tight span{display:none}
   `;
   function text(e) {
     if (!e) return '';
@@ -746,6 +747,9 @@
     dialog=el('dialog');dialog.id='dg-dialog';dialog.setAttribute('aria-labelledby','dg-title');dialog.addEventListener('close',function(){if(opener&&opener.isConnected)opener.focus({preventScroll:true});});document.body.appendChild(dialog);
     dialog.addEventListener('click',function(e){if(e.target===dialog){var r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
     launcher=el('button','?');launcher.appendChild(el('span','Help with this page'));launcher.id='dg-launcher';launcher.type='button';launcher.setAttribute('aria-label','Help with this page');launcher.setAttribute('aria-haspopup','dialog');launcher.onclick=showPage;document.body.appendChild(launcher);
+    // Keep off page content: round "?" while scrolling or when the full pill would cover text, pictures or buttons.
+    var dgT=null;function dgFit(){if(!launcher||!launcher.isConnected||!document.elementsFromPoint)return;launcher.classList.remove('dg-tight');var W=window.innerWidth,H=window.innerHeight,r=launcher.getBoundingClientRect(),pts=[[r.left+6,r.top+6],[r.right-6,r.top+6],[r.left+6,r.bottom-6],[r.right-6,r.bottom-6],[(r.left+r.right)/2,(r.top+r.bottom)/2]],hit=false;launcher.style.pointerEvents='none';try{for(var i=0;i<pts.length&&!hit;i++){var els=document.elementsFromPoint(pts[i][0],pts[i][1]);for(var j=0;j<els.length;j++){var e=els[j];if(e===launcher||launcher.contains(e)||e===document.body||e===document.documentElement)continue;var b=e.getBoundingClientRect();if(b.width*b.height>W*H*0.35)continue;hit=true;break;}}}finally{launcher.style.pointerEvents='';}launcher.classList.toggle('dg-tight',hit);}
+    window.addEventListener('scroll',function(){launcher.classList.add('dg-tight');clearTimeout(dgT);dgT=setTimeout(dgFit,350);},{passive:true,capture:true});window.addEventListener('resize',function(){clearTimeout(dgT);dgT=setTimeout(dgFit,350);});dgFit();setTimeout(dgFit,1500);
     document.addEventListener('click',function(e){if(!picking||e.target.closest('#dg-picker'))return;var target=e.target.closest(selector)||e.target;if(!visible(target))return;e.preventDefault();e.stopImmediatePropagation();showItem(target);},true);
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&picking){e.preventDefault();stopPicking(true);}},true);
     // Existing app pop-ups keep their interactions; only their surface palette changes.
