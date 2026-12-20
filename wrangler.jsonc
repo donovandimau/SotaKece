@@ -16,6 +16,9 @@
   "main": "cloudflare/site-worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Guest call links hand out short-lived call-relay credentials with no account (by design), so each
+  // caller gets 10 a minute (red team, 20 Dec 2026). Checked in cloudflare/site-worker.js.
+  "ratelimits": [{ "name": "GUEST_CALL_LIMIT", "namespace_id": "20261220", "simple": { "limit": 10, "period": 60 } }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

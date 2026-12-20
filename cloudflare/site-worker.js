@@ -44,11 +44,26 @@ export const API = {
 const notFound = () => new Response(JSON.stringify({error: 'Not found.'}), {status: 404, headers: {
   'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}});
 
+// Guest call settings: at most 10 a minute per caller (Cloudflare's own address header, which a
+// caller can't fake). Without the binding (local tests) it lets the call through.
+export async function guestCallAllowed(request, env) {
+  const limit = env && env.GUEST_CALL_LIMIT;
+  if (!limit || typeof limit.limit !== 'function') return true;
+  try {
+    const {success} = await limit.limit({key: request.headers.get('cf-connecting-ip') || 'unknown'});
+    return success !== false;
+  } catch { return true; }
+}
+const tooMany = () => new Response(JSON.stringify({error: 'Too many call set-ups. Wait a minute and try again.'}), {status: 429, headers: {
+  'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'retry-after': '60'}});
+
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const {pathname} = new URL(request.url);
     if (pathname === '/api' || pathname.startsWith('/api/')) {
-      const handler = API[pathname.replace(/\/+$/, '')];
+      const key = pathname.replace(/\/+$/, '');
+      const handler = API[key];
+      if (handler && key === '/api/guest-call-config' && !(await guestCallAllowed(request, env))) return tooMany();
       return handler ? runNode(handler, request) : notFound();
     }
     return routes.handle(request, env);
