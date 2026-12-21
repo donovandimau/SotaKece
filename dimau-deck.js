@@ -14,8 +14,8 @@
    - Zero layout thrash during drag (dimensions cached via ResizeObserver; dots/ARIA/storage sync only on index change).
    v2.3 (14 Dec 2026): arrow keys left alone inside sideways-scrolling areas and pop-ups, with modifiers, and during drag;
      focus on dots gets keys; one-photo deck hides arrows/dots and takes no keys; detached decks drop from pageKeys.
-   Swipe, drag, trackpad, hover, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
-   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, label, pageKeys, hoverPeek}) (v3.1: `ratio` is accepted but ignored - every deck is 4:3)
+   Swipe, drag, trackpad, hover, arrow keys or dots to browse; tap any card to open its own page.
+   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, label, pageKeys, hoverPeek, sideTapOpens}) (v3.1: `ratio` is accepted but ignored - every deck is 4:3)
    items: [{title, sub, src, alt, href, track, badge, cta}]. Position survives going back (sessionStorage per page and key). */
 (function () {
   'use strict';
@@ -187,6 +187,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     const key = 'dd:' + location.pathname + ':' + (root.dataset.ddKey || '');
     const n = items.length;
     const hoverPeek = opt.hoverPeek !== false;
+    const sideTapOpens = opt.sideTapOpens !== false;
     let i = 0;
     try { i = clamp(Math.floor(+sessionStorage.getItem(key) || 0), 0, n - 1); } catch (_) {}
 
@@ -270,10 +271,11 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
 
       a.addEventListener('click', e => {
         if (destroyed) return;
-        if (suppressClick || k !== i) {
-          e.preventDefault();
-          if (!suppressClick) goTo(k, true);
-        }
+        // 21 Dec 2026 (Donovan): every photo in the deck opens its own page, not only the front one.
+        // A drag or swipe still never opens anything; opt.sideTapOpens:false restores bring-forward.
+        if (suppressClick) { e.preventDefault(); return; }
+        // A card with no link of its own (or just '#') still comes forward instead of jumping.
+        if (k !== i && (!sideTapOpens || !it.href || it.href === '#')) { e.preventDefault(); goTo(k, true); }
       });
 
       if (hoverPeek && n > 1) {
