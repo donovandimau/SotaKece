@@ -1,6 +1,6 @@
 /* Dimau Discover deck v3.1 (21 Dec 2026: owner rule - every app's top deck is the SAME size and swipes at the SAME slower speed.
    Size is fixed here (4:3 photos, 420px wide on desktop, 296px on phones) and apps can no longer change it; the spring is
-   slowed (about 1 second to settle) and one swipe moves one photo. Change speed/size ONLY in this master copy:
+   slowed (about 2 seconds to settle, twice as slow as before) and one swipe moves one photo. Change speed/size ONLY in this master copy:
    dimau-platform-standard/shell/dimau-deck.js, then copy it byte-for-byte into every app.)
    v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
    Google Arts & Culture "Today's top picks" overlapping depth-fanned photo stack with 60/120fps physics.
