@@ -594,7 +594,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       const now = e.timeStamp;
       const moveDx = e.clientX - dragState.x0;
       // v3.1: a drag can travel at most one photo either way, so release never springs backward.
-      dragState.pos = clamp(dragState.startPos - moveDx / dragState.step, Math.round(dragState.startPos) - 1, Math.round(dragState.startPos) + 1);
+      dragState.pos = clamp(dragState.startPos - moveDx / dragState.step, dragState.startPos - 1, dragState.startPos + 1);
       dragState.samples.push({ x: e.clientX, t: now });
       while (dragState.samples.length > 6 || (dragState.samples.length > 2 && now - dragState.samples[0].t > 100)) {
         dragState.samples.shift();
