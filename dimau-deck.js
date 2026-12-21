@@ -551,11 +551,13 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     let destroyed = false;
     let dragState = null;
     const isDragging = () => !!(dragState && dragState.moved);
+    // v3.1: when a press interrupts a trackpad swipe and no drag follows, still settle on a photo.
+    const settleIfBetween = () => { if (!destroyed && !spring && Math.abs(pos - Math.round(pos)) > 0.001) launchSpring(Math.round(pos), 0, SPEED.release); };
 
     const onDragStart = e => e.preventDefault();
     const onPointerDown = e => {
-      clearTimeout(wheelTimer); wheelStart = null; // v3.1: a touch/mouse swipe ends any trackpad gesture
       if (destroyed || n < 2 || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return;
+      clearTimeout(wheelTimer); wheelStart = null; // v3.1: a touch/mouse swipe ends any trackpad gesture
       clearTimeout(hoverTimer);
       const dragStep = Math.max(115, cardW * (narrow ? 0.56 : 0.50));
       dragState = {
@@ -586,6 +588,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
           try { root.setPointerCapture(e.pointerId); } catch (_) {}
         } else if (Math.abs(dy) > 10) {
           dragState = null;
+          settleIfBetween();
           return;
         } else {
           return;
@@ -613,7 +616,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       root.classList.remove('dd-dragging');
       if (destroyed) return;
       if (!ds.moved) { // v3.1: a tap that cut short a trackpad swipe still settles on a photo
-        if (!spring && Math.abs(pos - Math.round(pos)) > 0.001) launchSpring(Math.round(pos), 0, SPEED.release);
+        settleIfBetween();
         return;
       }
 
