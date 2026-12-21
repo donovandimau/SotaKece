@@ -5,26 +5,26 @@
 // at the call sites and turns away simple floods for free.
 // Stored: only the times of the last minute's requests, deleted by an alarm. No address is stored.
 
+const SPAN = 60_000; // every limit is "so many in any 60 seconds"
+
 export class StrictLimit {
   constructor(ctx) { this.storage = ctx.storage; }
 
   async fetch(request) {
-    const { limit, period } = await request.json();
-    const now = Date.now(), span = period * 1000;
+    const { limit } = await request.json();
+    const now = Date.now();
     // Other requests to this object wait while storage is read, so two can't take the same place.
     const saved = await this.storage.get('times');
-    const times = (saved || []).filter(t => t > now - span);
+    const times = (saved || []).filter(t => t > now - SPAN);
     if (times.length >= limit) return Response.json({ success: false });
     times.push(now);
-    this.storage.put({ times, span });
-    if (!saved) this.storage.setAlarm(now + span);
+    // Saved together, before answering. If the save fails this throws, and the request isn't counted as allowed.
+    await Promise.all([saved ? null : this.storage.setAlarm(now + SPAN), this.storage.put({ times })]);
     return Response.json({ success: true });
   }
 
   async alarm() {
-    const saved = await this.storage.get(['times', 'span']);
-    const last = Math.max(0, ...(saved.get('times') || []));
-    const until = last + (saved.get('span') || 0);
+    const until = Math.max(0, ...((await this.storage.get('times')) || [])) + SPAN;
     if (until > Date.now()) await this.storage.setAlarm(until);
     else await this.storage.deleteAll();
   }
@@ -44,9 +44,9 @@ export function callerKey(request) {
 
 // true = allowed, false = over the limit. Throws if the counter can't be reached: each call site
 // decides whether that refuses the request.
-export async function strictTake(namespace, name, limit, period = 60) {
+export async function strictTake(namespace, name, limit) {
   const stub = namespace.get(namespace.idFromName(name));
-  const res = await stub.fetch('https://strict-limit/', { method: 'POST', body: JSON.stringify({ limit, period }) });
+  const res = await stub.fetch('https://strict-limit/', { method: 'POST', body: JSON.stringify({ limit }) });
   if (!res.ok) throw new Error('strict limit ' + res.status);
   return (await res.json()).success === true;
 }

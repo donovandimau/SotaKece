@@ -11,15 +11,15 @@ function namespace() {
     if (!objects.has(name)) {
       const data = new Map(), o = { data, alarm: null, queue: Promise.resolve() };
       o.storage = {
-        async get(k) { await null; return Array.isArray(k) ? new Map(k.filter(x => data.has(x)).map(x => [x, data.get(x)])) : data.get(k); },
-        async put(entries) { for (const [k, v] of Object.entries(entries)) data.set(k, structuredClone(v)); },
+        async get(k) { await null; return data.get(k); },
+        async put(entries) { if (o.broken) throw new Error('disk'); for (const [k, v] of Object.entries(entries)) data.set(k, structuredClone(v)); },
         async setAlarm(t) { o.alarm = t; }, async deleteAll() { data.clear(); o.alarm = null; },
       };
       o.object = new StrictLimit({ storage: o.storage });
       objects.set(name, o);
     }
     const o = objects.get(name);
-    return { fetch: (url, init) => (o.queue = o.queue.then(() => o.object.fetch(new Request(url, init)))) };
+    return { fetch: (url, init) => { const r = o.queue.then(() => o.object.fetch(new Request(url, init))); o.queue = r.catch(() => {}); return r; } };
   } };
 }
 const from = ip => new Request('https://example.test/', { headers: { 'cf-connecting-ip': ip, 'x-forwarded-for': '1.2.3.4' } });
@@ -41,6 +41,12 @@ test('never more than the limit in any 60 seconds, and the count is deleted afte
   const o = ns.objects.get('a');
   await o.object.alarm(); assert.equal(o.alarm, 1_120_000); assert.ok(o.data.size); // still in use: kept
   t.mock.timers.tick(60_000); await o.object.alarm(); assert.equal(o.data.size, 0);
+});
+test('a request whose count could not be saved is not reported as allowed', async () => {
+  const ns = namespace();
+  assert.equal(await strictTake(ns, 'a', 2), true);
+  ns.objects.get('a').broken = true; await assert.rejects(strictTake(ns, 'a', 2));
+  ns.objects.get('a').broken = false; assert.equal(await strictTake(ns, 'a', 2), true);
 });
 test('callers are keyed on the address Cloudflare saw; IPv6 on its /64 network', () => {
   assert.equal(callerKey(from('203.0.113.9')), '203.0.113.9');
