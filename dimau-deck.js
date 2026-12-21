@@ -274,8 +274,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
         // 21 Dec 2026 (Donovan): every photo in the deck opens its own page, not only the front one.
         // A drag or swipe still never opens anything; opt.sideTapOpens:false restores bring-forward.
         if (suppressClick) { e.preventDefault(); return; }
-        // A card with no link of its own still comes forward instead of jumping to '#'.
-        if (k !== i && (!sideTapOpens || !it.href)) { e.preventDefault(); goTo(k, true); }
+        // A card with no link of its own (or just '#') still comes forward instead of jumping.
+        if (k !== i && (!sideTapOpens || !it.href || it.href === '#')) { e.preventDefault(); goTo(k, true); }
       });
 
       if (hoverPeek && n > 1) {
