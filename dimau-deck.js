@@ -279,7 +279,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
         // A side card that opens its link also becomes the front card first, so anything that follows
         // the deck (detail panels, onChange) shows that card, and Back returns to it.
         // A Ctrl/Cmd/Shift-click opens the link elsewhere, so this page's deck stays put.
-        else if (k !== i && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button)) { try { sessionStorage.setItem(key, k); } catch (_) {} goTo(k, true); }
+        // Saved on every plain click, so a photo hover already slid forward is remembered too.
+        else if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button)) { try { sessionStorage.setItem(key, k); } catch (_) {} if (k !== i) goTo(k, true); }
       });
 
       if (hoverPeek && n > 1) {
