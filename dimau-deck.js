@@ -1,4 +1,8 @@
-/* Dimau Discover deck v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
+/* Dimau Discover deck v3.1 (21 Dec 2026: owner rule - every app's top deck is the SAME size and swipes at the SAME slower speed.
+   Size is fixed here (4:3 photos, 420px wide on desktop, 296px on phones) and apps can no longer change it; the spring is
+   slowed (about 1 second to settle) and one swipe moves one photo. Change speed/size ONLY in this master copy:
+   dimau-platform-standard/shell/dimau-deck.js, then copy it byte-for-byte into every app.)
+   v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
    Google Arts & Culture "Today's top picks" overlapping depth-fanned photo stack with 60/120fps physics.
    v3.0 (15 Dec 2026):
    - Silky 1:1 touch/mouse/trackpad swipe driven by a single requestAnimationFrame critically-damped spring
@@ -17,8 +21,9 @@
   'use strict';
 
   const css = `
-.dd{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline:none;
-  --w:min(420px,64vw);height:calc(var(--w) * var(--ar,0.75) + 48px);margin:0 auto;overflow:hidden}
+.dd{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline:none;margin:0 auto;overflow:hidden}
+html body .dd.dd{--ar:0.75!important;--w:min(420px,64vw)!important;height:calc(var(--w) * var(--ar) + 48px)!important;max-height:none!important;min-height:0!important}
+html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;height:auto!important}
 .dd-stage{position:absolute;inset:0;overflow:visible;contain:layout style}
 .dd-card{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1/var(--ar,0.75);border-radius:10px;overflow:hidden;
   background:#dadce0;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none;text-decoration:none;
@@ -55,7 +60,7 @@
   transition:width .28s cubic-bezier(0.19,1,0.22,1),background-color .22s ease}
 .dd-dots button[aria-current=true]{background:#0b57d0;width:24px}
 @media (max-width:640px){
-  .dd{--w:min(296px,72vw);height:calc(var(--w) * var(--ar,0.75) + 36px)}
+  html body .dd.dd{--w:min(296px,72vw)!important;height:calc(var(--w) * var(--ar) + 36px)!important}
   .dd-nav{display:none!important}
   .dd-card .dd-cta{padding:6px 11px;font-size:12px}
   .dd-card .dd-t{left:16px;right:14px;bottom:14px;gap:8px}
@@ -85,6 +90,8 @@
   };
 
   // Exact Google Arts & Culture ("Today's top picks") geometric scale and depth-dimming curves.
+  // v3.1 shared swipe speed (spring natural frequency; lower = slower). Same in every app.
+  const SPEED = { glide: 4.6, fast: 5.2, step: 4.6, release: 5.0, cancel: 6.5 };
   const SCALES = [1, 0.8614, 0.7803, 0.7227, 0.6781];
   const DIMS = [0, 0.14, 0.28, 0.40, 0.48];
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -183,7 +190,18 @@
     let i = 0;
     try { i = clamp(Math.floor(+sessionStorage.getItem(key) || 0), 0, n - 1); } catch (_) {}
 
-    if (opt.ratio) root.style.setProperty('--ar', opt.ratio);
+    // v3.1: one size for every app - opt.ratio is ignored on purpose (owner rule 21 Dec 2026).
+    root.style.setProperty('--ar', '0.75', 'important');
+    // v3.1: the size is also set inline (inline !important beats any app stylesheet), so every app's deck is identical.
+    const phoneMq = typeof matchMedia === 'function' ? matchMedia('(max-width:640px)') : null;
+    function sizeDeck() {
+      const vw = document.documentElement.clientWidth || innerWidth || 1024;
+      const ph = !!(phoneMq && phoneMq.matches);
+      const w = Math.round(ph ? Math.min(296, vw * 0.72) : Math.min(420, vw * 0.64));
+      root.style.setProperty('--w', w + 'px', 'important');
+      root.style.setProperty('height', Math.round(w * 0.75 + (ph ? 36 : 48)) + 'px', 'important');
+    }
+    sizeDeck();
     root.setAttribute('role', 'region');
     root.setAttribute('aria-roledescription', 'carousel');
     root.tabIndex = 0;
@@ -201,6 +219,10 @@
     const cards = items.map((it, k) => {
       const a = document.createElement('a');
       a.className = 'dd-card';
+      // v3.1: one card size in every app (inline !important beats app stylesheets).
+      a.style.setProperty('width', 'var(--w)', 'important');
+      a.style.setProperty('height', 'auto', 'important');
+      a.style.setProperty('aspect-ratio', '4 / 3', 'important');
       a.href = it.href || '#';
       a.setAttribute('aria-label', it.title + (it.badge ? ', ' + it.badge : '') + ' (' + (k + 1) + ' of ' + n + ')');
       a.innerHTML =
@@ -512,13 +534,13 @@
         return;
       }
       // Keep current glide velocity for seamless mid-flight retargeting.
-      launchSpring(pos + delta, vel, fast ? 9.6 : 8.4);
+      launchSpring(pos + delta, vel, fast ? SPEED.fast : SPEED.glide);
     }
 
     function stepBy(deltaStep) {
       if (n < 2) return;
       const base = spring ? targetPos : Math.round(pos);
-      launchSpring(base + deltaStep, vel, 9.4);
+      launchSpring(base + deltaStep, vel, SPEED.step);
     }
 
     // Pointer swipe / drag (touch + mouse) with rolling velocity estimator and zero-jank rAF coalescing.
@@ -603,20 +625,20 @@
       }
 
       if (cancel) {
-        launchSpring(Math.round(ds.startPos), 0, 11);
+        launchSpring(Math.round(ds.startPos), 0, SPEED.cancel);
         return;
       }
 
       // Momentum projection: smooth 1-card glide on normal swipes, up to 2-3 cards on an aggressive flick.
       const dist = pos - ds.startPos;
       const startRounded = Math.round(ds.startPos);
-      const maxJump = Math.min(3, Math.max(1, Math.floor(n / 2)));
-      const momentum = clamp(releaseVel * 0.12, -1.6, 1.6);
+      const maxJump = 1; // v3.1: one swipe moves one photo
+      const momentum = clamp(releaseVel * 0.06, -0.6, 0.6);
       let dest = clamp(Math.round(pos + momentum), startRounded - maxJump, startRounded + maxJump);
       if (dest === startRounded && (Math.abs(releaseVel) > 0.65 || Math.abs(dist) > 0.28)) {
         dest = startRounded + ((Math.abs(dist) > 0.28 ? dist : releaseVel) > 0 ? 1 : -1);
       }
-      launchSpring(dest, releaseVel, 10.5);
+      launchSpring(dest, clamp(releaseVel, -2.5, 2.5), SPEED.release);
     }
 
     const onPointerUp = e => { if (e.isPrimary) finishDrag(e, false); };
@@ -633,8 +655,8 @@
       e.preventDefault();
       blockHover(450);
       spring = null;
-      const step = Math.max(160, cardW * 0.65);
-      const deltaCards = clamp(e.deltaX / step, -0.45, 0.45);
+      const step = Math.max(260, cardW * 1.1);
+      const deltaCards = clamp(e.deltaX / step, -0.22, 0.22);
       pos += deltaCards;
       const now = performance.now();
       const dt = Math.max(8, now - lastWheelT);
@@ -646,8 +668,8 @@
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
         if (destroyed) return;
-        const dest = Math.round(pos + clamp(wheelVel * 0.08, -1.2, 1.2));
-        launchSpring(dest, wheelVel * 0.45, 10.5);
+        const dest = Math.round(pos + clamp(wheelVel * 0.05, -0.6, 0.6));
+        launchSpring(dest, clamp(wheelVel * 0.3, -2.5, 2.5), SPEED.release);
         wheelVel = 0;
       }, 85);
     };
@@ -670,7 +692,7 @@
       keyDecks.push(keyEntry);
     }
 
-    const onResize = () => { if (!destroyed) { measure(); renderFrame(pos); } };
+    const onResize = () => { if (!destroyed) { sizeDeck(); measure(); renderFrame(pos); } };
     let ro = null;
     if (typeof ResizeObserver === 'function') {
       ro = new ResizeObserver(onResize);
