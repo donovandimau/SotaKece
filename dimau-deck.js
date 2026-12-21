@@ -588,7 +588,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       }
       const now = e.timeStamp;
       const moveDx = e.clientX - dragState.x0;
-      dragState.pos = dragState.startPos - moveDx / dragState.step;
+      // v3.1: a drag can travel at most one photo either way, so release never springs backward.
+      dragState.pos = clamp(dragState.startPos - moveDx / dragState.step, Math.round(dragState.startPos) - 1, Math.round(dragState.startPos) + 1);
       dragState.samples.push({ x: e.clientX, t: now });
       while (dragState.samples.length > 6 || (dragState.samples.length > 2 && now - dragState.samples[0].t > 100)) {
         dragState.samples.shift();
@@ -650,14 +651,16 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     let wheelTimer = 0;
     let wheelVel = 0;
     let lastWheelT = 0;
+    let wheelStart = null; // v3.1: card the current trackpad gesture began on
     const onWheel = e => {
       if (destroyed || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
       e.preventDefault();
       blockHover(450);
+      if (wheelStart === null) wheelStart = Math.round(spring ? spring.target : pos);
       spring = null;
       const step = Math.max(260, cardW * 1.1);
       const deltaCards = clamp(e.deltaX / step, -0.22, 0.22);
-      pos += deltaCards;
+      pos = clamp(pos + deltaCards, wheelStart - 1, wheelStart + 1);
       const now = performance.now();
       const dt = Math.max(8, now - lastWheelT);
       wheelVel = clamp((deltaCards / dt) * 1000, -10, 10);
@@ -668,7 +671,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
         if (destroyed) return;
-        const dest = Math.round(pos + clamp(wheelVel * 0.05, -0.6, 0.6));
+        const dest = clamp(Math.round(pos + clamp(wheelVel * 0.05, -0.6, 0.6)), wheelStart - 1, wheelStart + 1);
+        wheelStart = null;
         launchSpring(dest, clamp(wheelVel * 0.3, -2.5, 2.5), SPEED.release);
         wheelVel = 0;
       }, 85);
