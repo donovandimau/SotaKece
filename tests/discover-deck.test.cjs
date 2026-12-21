@@ -9,15 +9,15 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html'), sw = read('sw.js'), home = read('sota-deck-home.js');
 
-test('dimau-deck.js is the shared copy, unchanged (git blob 0ecbda0)', () => {
+test('dimau-deck.js is the shared copy, unchanged (git blob 787037e)', () => {
   const buf = fs.readFileSync(path.join(root, 'dimau-deck.js'));
   const blob = crypto.createHash('sha1').update('blob ' + buf.length + '\0').update(buf).digest('hex');
-  assert.equal(blob, '0ecbda056685b0459ae4afc8f440f73d34ab7504');
+  assert.equal(blob, '787037ece770a748f9fc79474b800e17dd620498');
 });
 
 test('the page loads the deck after the shared files, preloads it and the worker keeps it', () => {
   const pre = html.match(/var pre="([^"]+)"/)[1];
-  for (const f of ['/dimau-deck.js?v=20261215-deck30', '/sota-deck-home.js?v=20261213-deck1']) {
+  for (const f of ['/dimau-deck.js?v=20261221-deck31', '/sota-deck-home.js?v=20261213-deck1']) {
     assert.ok(pre.split(' ').includes(f), f + ' is preloaded');
     assert.ok(html.includes('<script src="' + f + '" defer></script>'), f + ' is loaded');
   }
