@@ -21,9 +21,16 @@ test('after 10 a minute the Worker answers 429 without running the handler', asy
   assert.equal(r.headers.get('retry-after'), '60');
   assert.equal((await worker.fetch(req('198.51.100.1'), env)).status, 200);
 });
-test('without the binding, or if it fails, calls still work', async () => {
+test('local tests (no ASSETS) run without the limiter', async () => {
   assert.equal(await guestCallAllowed(req(), {}), true);
   assert.equal(await guestCallAllowed(req(), { GUEST_CALL_LIMIT: { limit: async () => { throw new Error('down'); } } }), true);
+});
+test('on the deployed Worker a missing or failing limiter refuses the call', async () => {
+  const ASSETS = { fetch: async () => new Response('') };
+  assert.equal(await guestCallAllowed(req(), { ASSETS }), false);
+  assert.equal(await guestCallAllowed(req(), { ASSETS, GUEST_CALL_LIMIT: { limit: async () => { throw new Error('down'); } } }), false);
+  assert.equal((await worker.fetch(req(), { ASSETS })).status, 429);
+  assert.equal(await guestCallAllowed(req(), { ASSETS, GUEST_CALL_LIMIT: limiter(10) }), true);
 });
 test('wrangler.jsonc declares the binding', () => {
   assert.match(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"name": "GUEST_CALL_LIMIT", "namespace_id": "20261220", "simple": \{ "limit": 10, "period": 60 \}/);

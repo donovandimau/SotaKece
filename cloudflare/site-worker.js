@@ -45,14 +45,17 @@ const notFound = () => new Response(JSON.stringify({error: 'Not found.'}), {stat
   'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}});
 
 // Guest call settings: at most 10 a minute per caller (Cloudflare's own address header, which a
-// caller can't fake). Without the binding (local tests) it lets the call through.
+// caller can't fake). Only local tests (no ASSETS binding either) run without the limiter. On the
+// deployed Worker a missing or failing GUEST_CALL_LIMIT binding refuses the call rather than hand out
+// relay credentials with no limit.
 export async function guestCallAllowed(request, env) {
   const limit = env && env.GUEST_CALL_LIMIT;
-  if (!limit || typeof limit.limit !== 'function') return true;
+  const deployed = !!(env && env.ASSETS);
+  if (!limit || typeof limit.limit !== 'function') return !deployed;
   try {
     const {success} = await limit.limit({key: request.headers.get('cf-connecting-ip') || 'unknown'});
     return success !== false;
-  } catch { return true; }
+  } catch { return !deployed; }
 }
 const tooMany = () => new Response(JSON.stringify({error: 'Too many call set-ups. Wait a minute and try again.'}), {status: 429, headers: {
   'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'retry-after': '60'}});

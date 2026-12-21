@@ -2,8 +2,8 @@
 //   node scripts/cf-static-assets.mjs --copy --out dist
 // (copies only the public site files into dist/ and copies cloudflare/_headers to dist/_headers)
 // and then `npx wrangler deploy`. No routes: sotakece.com, www and sere.sotakece.com are attached
-// in Cloudflare. /api/* is answered by this Worker's own code (api/*.js, no Vercel) once the
-// dimau-api-forwarder routes for these hosts are removed; until then those routes answer /api/*.
+// in Cloudflare. /api/* is answered by this Worker's own code (api/*.js, no Vercel); the
+// dimau-api-forwarder no longer lists any sotakece host (checked 21 Dec 2026).
 // cloudflare/site-worker.js runs first only for the paths in run_worker_first: /api/*, the share links
 // /s/, /t/, /p/, /i/, /e/ (api/listen.js, api/share.js, api/invite.js and api/event.js) and "/"
 // (sere.sotakece.com/ opens sere/index.html). Every other path is served straight from dist/.
