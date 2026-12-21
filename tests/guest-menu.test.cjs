@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 for (const file of ['sota-experience.js', 'index.html']) {
   test(file + ': the guest bar ends with a ☰ menu whose last row is Dimau apps', () => {
     const bar = read(file).match(/<header class="sx-guest-bar">([\s\S]*?)<\/header>/)[1];
-    assert.match(bar, /data-sx-auth="in">Sign in<\/button><div class="sx-guest-menu" data-dimau-header><div data-dimau-menu-host><button type="button" data-dimau-menu-toggle aria-label="Menu" aria-controls="sota-guest-menu" aria-expanded="false">/);
+    assert.match(bar, /data-sx-auth="in">Sign in<\/button><dimau-app-switcher><\/dimau-app-switcher><div class="sx-guest-menu" data-dimau-header><div data-dimau-menu-host><button type="button" data-dimau-menu-toggle aria-label="Menu" aria-controls="sota-guest-menu" aria-expanded="false">/);
     const panel = bar.match(/<div id="sota-guest-menu" data-dimau-menu-panel hidden>([\s\S]*)$/)[1];
     assert.match(panel, /<button type="button" class="sx-menu-apps" data-dimau-shell-open aria-haspopup="dialog" aria-expanded="false">Dimau apps<\/button><\/div><\/div><\/div><\/div>$/);
   });

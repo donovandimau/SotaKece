@@ -54,3 +54,7 @@
 @media (min-width: 2300px) {
   #app.bv-welcome[data-front-page=home][data-world-page=home] > :is(header.sx-guest-bar, main.sx-content) { zoom: 1.45 }
 }
+/* Phones: room for the Dimau app switcher beside the menu button (21 Dec 2026). */
+@media (max-width: 480px) {
+  #app.bv-welcome[data-front-page=home][data-world-page=home] > header.sx-guest-bar { padding-left: 10px !important; padding-right: 10px !important; }
+}

@@ -82,6 +82,6 @@ test('page asks for the new script and stylesheet versions', () => {
   }
   assert.match(html, /\/skin-studio\.js\?v=20261208-guest-events/);
   // Later releases may move these on (Ops task 2465 bumped both to first-visit).
-  assert.match(html, /\/sota-experience\.js\?v=(20261208-first-(impression|visit)|20261220-apps-menu|20261220-guest-menu)/);
-  assert.match(html, /\/sota-experience\.css\?v=(20261208-(room-intro-ink|first-visit)|20261220-guest-menu)/);
+  assert.match(html, /\/sota-experience\.js\?v=(20261208-first-(impression|visit)|20261220-apps-menu|20261220-guest-menu|20261221-switcher)/);
+  assert.match(html, /\/sota-experience\.css\?v=(20261208-(room-intro-ink|first-visit)|20261220-guest-menu|20261221-switcher)/);
 });
