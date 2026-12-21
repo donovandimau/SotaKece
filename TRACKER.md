@@ -1,3 +1,6 @@
+## 2026-12-21 - Claude - Top deck: one size and one slower swipe speed in every app (owner: "Slow down the swipability of all the top deck images... same speed, same size")
+- Shared `dimau-deck.js` v3.1 (master: dimau-platform-standard/shell/dimau-deck.js), byte copy here, `?v=20261221-deck31`. Swipe glide about twice as slow; one swipe moves one photo. Size fixed by the deck (4:3, 420px desktop / 296px phone) and set inline, so local CSS and `ratio` no longer change it.
+
 ## 2026-12-20 — Signed-out visitors get the ☰ menu, ending with Dimau apps (Claude)
 
 Owner: "do the same keyboard fix in Sota Kece". The signed-in ☰ menu already kept Dimau apps last (keepLast in `sota-premium-shell.js`), but the guest bar had no menu, so signed-out visitors could not reach Dimau apps at all. The guest bar (in `sota-experience.js` and the first-paint template in `index.html`) now ends with a ☰ menu (`#sota-guest-menu`): Dimau Group, the rows the shared scripts add (Visual guide, Ask Volau, Bula Rewards, My points), then Dimau apps, last on screen and for Tab. It uses the shared menu controller, so its wrapper carries `data-dimau-header`; rules in `sota-experience.css`, inside `@layer dimau-header-standard`, keep the guest bar look. Versions `20261220-guest-menu`; CSS bundle rebuilt. Test: `tests/guest-menu.test.cjs`.

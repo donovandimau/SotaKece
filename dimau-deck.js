@@ -1,4 +1,8 @@
-/* Dimau Discover deck v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
+/* Dimau Discover deck v3.1 (21 Dec 2026: owner rule - every app's top deck is the SAME size and swipes at the SAME slower speed.
+   Size is fixed here (4:3 photos, 420px wide on desktop, 296px on phones) and apps can no longer change it; the spring is
+   slowed (about 2 seconds to settle, twice as slow as before) and one swipe moves one photo. Change speed/size ONLY in this master copy:
+   dimau-platform-standard/shell/dimau-deck.js, then copy it byte-for-byte into every app.)
+   v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
    Google Arts & Culture "Today's top picks" overlapping depth-fanned photo stack with 60/120fps physics.
    v3.0 (15 Dec 2026):
    - Silky 1:1 touch/mouse/trackpad swipe driven by a single requestAnimationFrame critically-damped spring
@@ -11,14 +15,15 @@
    v2.3 (14 Dec 2026): arrow keys left alone inside sideways-scrolling areas and pop-ups, with modifiers, and during drag;
      focus on dots gets keys; one-photo deck hides arrows/dots and takes no keys; detached decks drop from pageKeys.
    Swipe, drag, trackpad, hover, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
-   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, ratio, label, pageKeys, hoverPeek})
+   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, label, pageKeys, hoverPeek}) (v3.1: `ratio` is accepted but ignored - every deck is 4:3)
    items: [{title, sub, src, alt, href, track, badge, cta}]. Position survives going back (sessionStorage per page and key). */
 (function () {
   'use strict';
 
   const css = `
-.dd{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline:none;
-  --w:min(420px,64vw);height:calc(var(--w) * var(--ar,0.75) + 48px);margin:0 auto;overflow:hidden}
+.dd{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline:none;margin:0 auto;overflow:hidden}
+html body .dd.dd{--ar:0.75!important;--w:min(420px,64vw)!important;height:calc(var(--w) * var(--ar) + 48px)!important;max-height:none!important;min-height:0!important}
+html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;height:auto!important}
 .dd-stage{position:absolute;inset:0;overflow:visible;contain:layout style}
 .dd-card{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1/var(--ar,0.75);border-radius:10px;overflow:hidden;
   background:#dadce0;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none;text-decoration:none;
@@ -55,7 +60,7 @@
   transition:width .28s cubic-bezier(0.19,1,0.22,1),background-color .22s ease}
 .dd-dots button[aria-current=true]{background:#0b57d0;width:24px}
 @media (max-width:640px){
-  .dd{--w:min(296px,72vw);height:calc(var(--w) * var(--ar,0.75) + 36px)}
+  html body .dd.dd{--w:min(296px,72vw)!important;height:calc(var(--w) * var(--ar) + 36px)!important}
   .dd-nav{display:none!important}
   .dd-card .dd-cta{padding:6px 11px;font-size:12px}
   .dd-card .dd-t{left:16px;right:14px;bottom:14px;gap:8px}
@@ -85,6 +90,8 @@
   };
 
   // Exact Google Arts & Culture ("Today's top picks") geometric scale and depth-dimming curves.
+  // v3.1 shared swipe speed (spring natural frequency; lower = slower). Same in every app.
+  const SPEED = { glide: 4.6, fast: 5.2, step: 4.6, release: 5.0, cancel: 6.5 };
   const SCALES = [1, 0.8614, 0.7803, 0.7227, 0.6781];
   const DIMS = [0, 0.14, 0.28, 0.40, 0.48];
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -183,7 +190,18 @@
     let i = 0;
     try { i = clamp(Math.floor(+sessionStorage.getItem(key) || 0), 0, n - 1); } catch (_) {}
 
-    if (opt.ratio) root.style.setProperty('--ar', opt.ratio);
+    // v3.1: one size for every app - opt.ratio is ignored on purpose (owner rule 21 Dec 2026).
+    root.style.setProperty('--ar', '0.75', 'important');
+    // v3.1: the size is also set inline (inline !important beats any app stylesheet), so every app's deck is identical.
+    const phoneMq = typeof matchMedia === 'function' ? matchMedia('(max-width:640px)') : null;
+    function sizeDeck() {
+      const vw = innerWidth || document.documentElement.clientWidth || 1024; // same measure as the CSS vw units and the phone media query
+      const ph = !!(phoneMq && phoneMq.matches);
+      const w = Math.round(ph ? Math.min(296, vw * 0.72) : Math.min(420, vw * 0.64));
+      root.style.setProperty('--w', w + 'px', 'important');
+      root.style.setProperty('height', Math.round(w * 0.75 + (ph ? 36 : 48)) + 'px', 'important');
+    }
+    sizeDeck();
     root.setAttribute('role', 'region');
     root.setAttribute('aria-roledescription', 'carousel');
     root.tabIndex = 0;
@@ -201,6 +219,10 @@
     const cards = items.map((it, k) => {
       const a = document.createElement('a');
       a.className = 'dd-card';
+      // v3.1: one card size in every app (inline !important beats app stylesheets).
+      a.style.setProperty('width', 'var(--w)', 'important');
+      a.style.setProperty('height', 'auto', 'important');
+      a.style.setProperty('aspect-ratio', '4 / 3', 'important');
       a.href = it.href || '#';
       a.setAttribute('aria-label', it.title + (it.badge ? ', ' + it.badge : '') + ' (' + (k + 1) + ' of ' + n + ')');
       a.innerHTML =
@@ -339,6 +361,8 @@
 
     // Continuous physics state
     let pos = i;            // unwrapped floating-point card position
+    let wheelTimer = 0;
+    let wheelStart = null;  // v3.1: card the current trackpad gesture began on (reset by arrows, dots and taps)
     let targetPos = i;      // spring destination (integer)
     let vel = 0;            // velocity in cards/second
     let spring = null;      // { x0, v0, target, w, t0 }
@@ -504,6 +528,7 @@
 
     function goTo(m, fast) {
       if (n < 2) return;
+      clearTimeout(wheelTimer); wheelStart = null;
       const destIdx = mod(Math.round(m), n);
       const delta = shortestDelta(pos, destIdx, n);
       if (Math.abs(delta) < 0.001 && !spring) {
@@ -512,23 +537,27 @@
         return;
       }
       // Keep current glide velocity for seamless mid-flight retargeting.
-      launchSpring(pos + delta, vel, fast ? 9.6 : 8.4);
+      launchSpring(pos + delta, vel, fast ? SPEED.fast : SPEED.glide);
     }
 
     function stepBy(deltaStep) {
       if (n < 2) return;
+      clearTimeout(wheelTimer); wheelStart = null;
       const base = spring ? targetPos : Math.round(pos);
-      launchSpring(base + deltaStep, vel, 9.4);
+      launchSpring(base + deltaStep, vel, SPEED.step);
     }
 
     // Pointer swipe / drag (touch + mouse) with rolling velocity estimator and zero-jank rAF coalescing.
     let destroyed = false;
     let dragState = null;
     const isDragging = () => !!(dragState && dragState.moved);
+    // v3.1: when a press interrupts a trackpad swipe and no drag follows, still settle on a photo.
+    const settleIfBetween = () => { if (!destroyed && !spring && Math.abs(pos - Math.round(pos)) > 0.001) launchSpring(Math.round(pos), 0, SPEED.release); };
 
     const onDragStart = e => e.preventDefault();
     const onPointerDown = e => {
       if (destroyed || n < 2 || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return;
+      clearTimeout(wheelTimer); wheelStart = null; // v3.1: a touch/mouse swipe ends any trackpad gesture
       clearTimeout(hoverTimer);
       const dragStep = Math.max(115, cardW * (narrow ? 0.56 : 0.50));
       dragState = {
@@ -559,6 +588,7 @@
           try { root.setPointerCapture(e.pointerId); } catch (_) {}
         } else if (Math.abs(dy) > 10) {
           dragState = null;
+          settleIfBetween();
           return;
         } else {
           return;
@@ -566,7 +596,8 @@
       }
       const now = e.timeStamp;
       const moveDx = e.clientX - dragState.x0;
-      dragState.pos = dragState.startPos - moveDx / dragState.step;
+      // v3.1: a drag can travel at most one photo either way, so release never springs backward.
+      dragState.pos = clamp(dragState.startPos - moveDx / dragState.step, dragState.startPos - 1, dragState.startPos + 1);
       dragState.samples.push({ x: e.clientX, t: now });
       while (dragState.samples.length > 6 || (dragState.samples.length > 2 && now - dragState.samples[0].t > 100)) {
         dragState.samples.shift();
@@ -583,7 +614,11 @@
       const ds = dragState;
       dragState = null;
       root.classList.remove('dd-dragging');
-      if (destroyed || !ds.moved) return;
+      if (destroyed) return;
+      if (!ds.moved) { // v3.1: a tap that cut short a trackpad swipe still settles on a photo
+        settleIfBetween();
+        return;
+      }
 
       pos = ds.pos;
       suppressClick = true;
@@ -603,20 +638,20 @@
       }
 
       if (cancel) {
-        launchSpring(Math.round(ds.startPos), 0, 11);
+        launchSpring(Math.round(ds.startPos), 0, SPEED.cancel);
         return;
       }
 
       // Momentum projection: smooth 1-card glide on normal swipes, up to 2-3 cards on an aggressive flick.
       const dist = pos - ds.startPos;
       const startRounded = Math.round(ds.startPos);
-      const maxJump = Math.min(3, Math.max(1, Math.floor(n / 2)));
-      const momentum = clamp(releaseVel * 0.12, -1.6, 1.6);
+      const maxJump = 1; // v3.1: one swipe moves one photo
+      const momentum = clamp(releaseVel * 0.06, -0.6, 0.6);
       let dest = clamp(Math.round(pos + momentum), startRounded - maxJump, startRounded + maxJump);
       if (dest === startRounded && (Math.abs(releaseVel) > 0.65 || Math.abs(dist) > 0.28)) {
         dest = startRounded + ((Math.abs(dist) > 0.28 ? dist : releaseVel) > 0 ? 1 : -1);
       }
-      launchSpring(dest, releaseVel, 10.5);
+      launchSpring(dest, clamp(releaseVel, -2.5, 2.5), SPEED.release);
     }
 
     const onPointerUp = e => { if (e.isPrimary) finishDrag(e, false); };
@@ -625,17 +660,17 @@
     root.addEventListener('pointercancel', onPointerCancel);
 
     // Laptop trackpad horizontal two-finger swipe support.
-    let wheelTimer = 0;
     let wheelVel = 0;
     let lastWheelT = 0;
     const onWheel = e => {
-      if (destroyed || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
+      if (destroyed || dragState || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
       e.preventDefault();
       blockHover(450);
+      if (wheelStart === null) wheelStart = Math.round(pos);
       spring = null;
-      const step = Math.max(160, cardW * 0.65);
-      const deltaCards = clamp(e.deltaX / step, -0.45, 0.45);
-      pos += deltaCards;
+      const step = Math.max(260, cardW * 1.1);
+      const deltaCards = clamp(e.deltaX / step, -0.22, 0.22);
+      pos = clamp(pos + deltaCards, wheelStart - 1, wheelStart + 1);
       const now = performance.now();
       const dt = Math.max(8, now - lastWheelT);
       wheelVel = clamp((deltaCards / dt) * 1000, -10, 10);
@@ -646,8 +681,9 @@
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
         if (destroyed) return;
-        const dest = Math.round(pos + clamp(wheelVel * 0.08, -1.2, 1.2));
-        launchSpring(dest, wheelVel * 0.45, 10.5);
+        const dest = clamp(Math.round(pos + clamp(wheelVel * 0.05, -0.6, 0.6)), wheelStart - 1, wheelStart + 1);
+        wheelStart = null;
+        launchSpring(dest, clamp(wheelVel * 0.3, -2.5, 2.5), SPEED.release);
         wheelVel = 0;
       }, 85);
     };
@@ -670,7 +706,7 @@
       keyDecks.push(keyEntry);
     }
 
-    const onResize = () => { if (!destroyed) { measure(); renderFrame(pos); } };
+    const onResize = () => { if (!destroyed) { sizeDeck(); measure(); renderFrame(pos); } };
     let ro = null;
     if (typeof ResizeObserver === 'function') {
       ro = new ResizeObserver(onResize);
