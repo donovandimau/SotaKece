@@ -611,7 +611,11 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       const ds = dragState;
       dragState = null;
       root.classList.remove('dd-dragging');
-      if (destroyed || !ds.moved) return;
+      if (destroyed) return;
+      if (!ds.moved) { // v3.1: a tap that cut short a trackpad swipe still settles on a photo
+        if (!spring && Math.abs(pos - Math.round(pos)) > 0.001) launchSpring(Math.round(pos), 0, SPEED.release);
+        return;
+      }
 
       pos = ds.pos;
       suppressClick = true;
