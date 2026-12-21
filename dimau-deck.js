@@ -554,6 +554,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
 
     const onDragStart = e => e.preventDefault();
     const onPointerDown = e => {
+      clearTimeout(wheelTimer); wheelStart = null; // v3.1: a touch/mouse swipe ends any trackpad gesture
       if (destroyed || n < 2 || !e.isPrimary || e.target.closest('.dd-nav') || e.button > 0) return;
       clearTimeout(hoverTimer);
       const dragStep = Math.max(115, cardW * (narrow ? 0.56 : 0.50));
@@ -658,7 +659,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       if (destroyed || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
       e.preventDefault();
       blockHover(450);
-      if (wheelStart === null) wheelStart = Math.round(spring ? spring.target : pos);
+      if (wheelStart === null) wheelStart = Math.round(pos);
       spring = null;
       const step = Math.max(260, cardW * 1.1);
       const deltaCards = clamp(e.deltaX / step, -0.22, 0.22);
