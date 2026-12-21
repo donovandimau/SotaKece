@@ -28,6 +28,8 @@ import push from '../api/push.js';
 import sereCallback from '../api/sere-callback.js';
 import sere from '../api/sere.js';
 import share from '../api/share.js';
+import {callerKey, strictTake} from './strict-limit.mjs';
+export {StrictLimit} from './strict-limit.mjs';
 
 export const API = {
   '/api/account-delete': accountDelete,
@@ -46,15 +48,17 @@ const notFound = () => new Response(JSON.stringify({error: 'Not found.'}), {stat
 
 // Guest call settings: at most 10 a minute per caller (Cloudflare's own address header, which a
 // caller can't fake). Only local tests (no ASSETS binding either) run without the limiter. On the
-// deployed Worker a missing or failing GUEST_CALL_LIMIT binding refuses the call rather than hand out
-// relay credentials with no limit.
+// deployed Worker a missing or failing limiter refuses the call rather than hand out relay credentials
+// with no limit. GUEST_CALL_LIMIT is a rough first check; STRICT_LIMIT keeps the exact count.
 export async function guestCallAllowed(request, env) {
   const limit = env && env.GUEST_CALL_LIMIT;
   const deployed = !!(env && env.ASSETS);
-  if (!limit || typeof limit.limit !== 'function') return !deployed;
+  const strict = env && env.STRICT_LIMIT;
+  if (deployed && (!strict || !limit)) return false;
   try {
-    const {success} = await limit.limit({key: request.headers.get('cf-connecting-ip') || 'unknown'});
-    return success !== false;
+    const who = callerKey(request);
+    if (limit && (await limit.limit({key: who})).success === false) return false;
+    return strict ? await strictTake(strict, 'guest-call:' + who, 10) : true;
   } catch { return !deployed; }
 }
 const tooMany = () => new Response(JSON.stringify({error: 'Too many call set-ups. Wait a minute and try again.'}), {status: 429, headers: {

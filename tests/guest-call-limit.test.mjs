@@ -27,10 +27,11 @@ test('local tests (no ASSETS) run without the limiter', async () => {
 });
 test('on the deployed Worker a missing or failing limiter refuses the call', async () => {
   const ASSETS = { fetch: async () => new Response('') };
+  const STRICT_LIMIT = { idFromName: n => n, get: () => ({ fetch: async () => Response.json({ success: true }) }) };
   assert.equal(await guestCallAllowed(req(), { ASSETS }), false);
   assert.equal(await guestCallAllowed(req(), { ASSETS, GUEST_CALL_LIMIT: { limit: async () => { throw new Error('down'); } } }), false);
   assert.equal((await worker.fetch(req(), { ASSETS })).status, 429);
-  assert.equal(await guestCallAllowed(req(), { ASSETS, GUEST_CALL_LIMIT: limiter(10) }), true);
+  assert.equal(await guestCallAllowed(req(), { ASSETS, GUEST_CALL_LIMIT: limiter(10), STRICT_LIMIT }), true);
 });
 test('wrangler.jsonc declares the binding', () => {
   assert.match(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'), /"name": "GUEST_CALL_LIMIT", "namespace_id": "20261220", "simple": \{ "limit": 10, "period": 60 \}/);
