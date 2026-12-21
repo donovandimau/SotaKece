@@ -15,7 +15,7 @@
    v2.3 (14 Dec 2026): arrow keys left alone inside sideways-scrolling areas and pop-ups, with modifiers, and during drag;
      focus on dots gets keys; one-photo deck hides arrows/dots and takes no keys; detached decks drop from pageKeys.
    Swipe, drag, trackpad, hover, arrow keys, dots or tap a side card to bring it forward; tap the centre card to open it.
-   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, ratio, label, pageKeys, hoverPeek})
+   Usage: <div class="dd" data-dd-key="home"></div>  DimauDeck.mount(el, items, {onChange, label, pageKeys, hoverPeek}) (v3.1: `ratio` is accepted but ignored - every deck is 4:3)
    items: [{title, sub, src, alt, href, track, badge, cta}]. Position survives going back (sessionStorage per page and key). */
 (function () {
   'use strict';
@@ -361,6 +361,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
 
     // Continuous physics state
     let pos = i;            // unwrapped floating-point card position
+    let wheelTimer = 0;
+    let wheelStart = null;  // v3.1: card the current trackpad gesture began on (reset by arrows, dots and taps)
     let targetPos = i;      // spring destination (integer)
     let vel = 0;            // velocity in cards/second
     let spring = null;      // { x0, v0, target, w, t0 }
@@ -526,6 +528,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
 
     function goTo(m, fast) {
       if (n < 2) return;
+      clearTimeout(wheelTimer); wheelStart = null;
       const destIdx = mod(Math.round(m), n);
       const delta = shortestDelta(pos, destIdx, n);
       if (Math.abs(delta) < 0.001 && !spring) {
@@ -539,6 +542,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
 
     function stepBy(deltaStep) {
       if (n < 2) return;
+      clearTimeout(wheelTimer); wheelStart = null;
       const base = spring ? targetPos : Math.round(pos);
       launchSpring(base + deltaStep, vel, SPEED.step);
     }
@@ -648,10 +652,8 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     root.addEventListener('pointercancel', onPointerCancel);
 
     // Laptop trackpad horizontal two-finger swipe support.
-    let wheelTimer = 0;
     let wheelVel = 0;
     let lastWheelT = 0;
-    let wheelStart = null; // v3.1: card the current trackpad gesture began on
     const onWheel = e => {
       if (destroyed || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
       e.preventDefault();
