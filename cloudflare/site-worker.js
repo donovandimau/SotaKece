@@ -44,11 +44,29 @@ export const API = {
 const notFound = () => new Response(JSON.stringify({error: 'Not found.'}), {status: 404, headers: {
   'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}});
 
+// Guest call settings: at most 10 a minute per caller (Cloudflare's own address header, which a
+// caller can't fake). Only local tests (no ASSETS binding either) run without the limiter. On the
+// deployed Worker a missing or failing GUEST_CALL_LIMIT binding refuses the call rather than hand out
+// relay credentials with no limit.
+export async function guestCallAllowed(request, env) {
+  const limit = env && env.GUEST_CALL_LIMIT;
+  const deployed = !!(env && env.ASSETS);
+  if (!limit || typeof limit.limit !== 'function') return !deployed;
+  try {
+    const {success} = await limit.limit({key: request.headers.get('cf-connecting-ip') || 'unknown'});
+    return success !== false;
+  } catch { return !deployed; }
+}
+const tooMany = () => new Response(JSON.stringify({error: 'Too many call set-ups. Wait a minute and try again.'}), {status: 429, headers: {
+  'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'retry-after': '60'}});
+
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const {pathname} = new URL(request.url);
     if (pathname === '/api' || pathname.startsWith('/api/')) {
-      const handler = API[pathname.replace(/\/+$/, '')];
+      const key = pathname.replace(/\/+$/, '');
+      const handler = API[key];
+      if (handler && key === '/api/guest-call-config' && !(await guestCallAllowed(request, env))) return tooMany();
       return handler ? runNode(handler, request) : notFound();
     }
     return routes.handle(request, env);
