@@ -276,6 +276,9 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
         if (suppressClick) { e.preventDefault(); return; }
         // A card with no link of its own (or just '#') still comes forward instead of jumping.
         if (k !== i && (!sideTapOpens || !it.href || it.href === '#')) { e.preventDefault(); goTo(k, true); }
+        // A side card that opens its link also becomes the front card first, so anything that follows
+        // the deck (detail panels, onChange) shows that card, and Back returns to it.
+        else if (k !== i) { try { sessionStorage.setItem(key, k); } catch (_) {} goTo(k, true); }
       });
 
       if (hoverPeek && n > 1) {
