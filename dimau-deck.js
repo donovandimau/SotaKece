@@ -195,7 +195,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     // v3.1: the size is also set inline (inline !important beats any app stylesheet), so every app's deck is identical.
     const phoneMq = typeof matchMedia === 'function' ? matchMedia('(max-width:640px)') : null;
     function sizeDeck() {
-      const vw = document.documentElement.clientWidth || innerWidth || 1024;
+      const vw = innerWidth || document.documentElement.clientWidth || 1024; // same measure as the CSS vw units and the phone media query
       const ph = !!(phoneMq && phoneMq.matches);
       const w = Math.round(ph ? Math.min(296, vw * 0.72) : Math.min(420, vw * 0.64));
       root.style.setProperty('--w', w + 'px', 'important');
