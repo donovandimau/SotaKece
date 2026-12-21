@@ -663,7 +663,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     let wheelVel = 0;
     let lastWheelT = 0;
     const onWheel = e => {
-      if (destroyed || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
+      if (destroyed || dragState || n < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.15 || Math.abs(e.deltaX) < 1.5) return;
       e.preventDefault();
       blockHover(450);
       if (wheelStart === null) wheelStart = Math.round(pos);

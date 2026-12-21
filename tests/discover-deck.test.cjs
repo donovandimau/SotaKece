@@ -9,10 +9,10 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html'), sw = read('sw.js'), home = read('sota-deck-home.js');
 
-test('dimau-deck.js is the shared copy, unchanged (git blob 68ce8f2)', () => {
+test('dimau-deck.js is the shared copy, unchanged (git blob 49fc3b2)', () => {
   const buf = fs.readFileSync(path.join(root, 'dimau-deck.js'));
   const blob = crypto.createHash('sha1').update('blob ' + buf.length + '\0').update(buf).digest('hex');
-  assert.equal(blob, '68ce8f22542b0883c7e8ee1c93e946ce4a4f6e0c');
+  assert.equal(blob, '49fc3b257c2ed14a26b45d7105fd6af04cc62f70');
 });
 
 test('the page loads the deck after the shared files, preloads it and the worker keeps it', () => {
