@@ -1,4 +1,6 @@
 'use strict';
+// Share card colour: a plain 6-digit hex only, so a stored value can't add CSS (red team, 20 Dec 2026).
+const accent=c=>/^#[0-9a-f]{6}$/i.test(String(c||''))?String(c):'#4FA8D8';
 // Public page for a wall post shared outside the app:  GET /p/<post id>/<token>
 // The token is minted by bv_talanoa_share for the member who tapped Share, so a post is readable
 // outside the app only once a member chose to send it, and every open and every sign-up through
@@ -33,7 +35,7 @@ function postPage(card,token,now=Date.now()){
   const likes=Number(card.like_count)||0,replies=Number(card.reply_count)||0;
   const meta=[likes?`${likes} ${likes===1?'like':'likes'}`:'',replies?`${replies} ${replies===1?'reply':'replies'}`:''].filter(Boolean).join(' · ');
   return listen.page({title:`${name} on Sota Kece`,description:description||'A post on the Talanoa Wall.',url:pageUrl(card,token),image:OG_IMAGE,
-    body:`<style>.post{padding:18px 18px 14px}.who{display:flex;align-items:center;gap:12px;margin-bottom:12px}.av{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:${esc(card.accent||'#4FA8D8')}22;font-size:22px;flex:none}.who b{display:block;font-size:16px}.who small{color:var(--soft);font-size:13px}.say{font-size:19px;line-height:1.5;overflow-wrap:anywhere;margin:0}.quote{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;color:var(--soft)}.quote b{color:var(--ink)}.meta{margin-top:12px;font-size:13px;color:var(--soft)}.by{text-align:center;font-size:14px;color:var(--soft);margin:0}</style>
+    body:`<style>.post{padding:18px 18px 14px}.who{display:flex;align-items:center;gap:12px;margin-bottom:12px}.av{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:${accent(card.accent)}22;font-size:22px;flex:none}.who b{display:block;font-size:16px}.who small{color:var(--soft);font-size:13px}.say{font-size:19px;line-height:1.5;overflow-wrap:anywhere;margin:0}.quote{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;color:var(--soft)}.quote b{color:var(--ink)}.meta{margin-top:12px;font-size:13px;color:var(--soft)}.by{text-align:center;font-size:14px;color:var(--soft);margin:0}</style>
 <article class="card"><div class="post">
 <div class="who"><span class="av" aria-hidden="true">${esc(card.avatar_emoji||'🌺')}</span><div><b>${esc(name)}</b><small>@${esc(handle)} · ${esc(ago(card.created_at,now))}</small></div></div>
 <p class="say">${rich(text)}</p>
