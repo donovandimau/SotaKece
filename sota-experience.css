@@ -778,3 +778,22 @@ html body .sx-guest-bar .sx-guest-menu[data-dimau-header]{position:relative!impo
 html body .sx-guest-bar .sx-guest-menu [data-dimau-menu-host]{width:auto!important;min-width:44px!important;margin:0!important;padding:0!important}
 html body .sx-guest-bar .sx-guest-menu [data-dimau-menu-toggle]{width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;justify-content:center!important;color:#fff7e9!important;background:transparent!important;border:1px solid #758f89!important;border-radius:8px!important;box-shadow:none!important}
 }
+
+/* Dimau app switcher (21 Dec 2026): its 44px place is kept in both header bars before cdn.dimau-fintech.com answers, so nothing moves. */
+dimau-app-switcher{display:inline-flex;flex:none;width:44px;height:44px}
+@media (max-width: 480px) {
+  .sx-guest-bar { padding-inline: 10px; }
+  .sx-guest-bar > a { gap: 6px; font-size: 14px; line-height: 1.1; }
+  .sx-guest-actions { flex: none; gap: 2px; }
+  .sx-guest-actions [data-sx-auth] { padding: 0 9px; white-space: nowrap; }
+}
+@media (max-width: 350px) { .sx-guest-bar > a { font-size: 0; } }
+/* The full header on phones: the Bula button keeps its flag only, so the switcher fits beside it. */
+@media (max-width: 480px) {
+  @layer dimau-header-standard {
+    body.sx-enabled #app.sx-app [data-dimau-header-actions] { gap: 2px !important; }
+    body.sx-enabled #app.sx-app [data-dimau-header-actions] .bw-pill { width: 44px !important; min-width: 44px !important; margin: 0 !important; padding: 0 !important; justify-content: center !important; }
+    body.sx-enabled #app.sx-app [data-dimau-header-actions] .bw-pill .bw-flag { display: block !important; }
+    body.sx-enabled #app.sx-app [data-dimau-header-actions] .bw-pill .bw-txt { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+  }
+}
