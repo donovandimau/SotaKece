@@ -1,5 +1,8 @@
-/* Dimau Discover deck v3.1 (21 Dec 2026: owner rule - every app's top deck is the SAME size and swipes at the SAME slower speed.
-   Size is fixed here (4:3 photos, 420px wide on desktop, 296px on phones) and apps can no longer change it; the spring is
+/* Dimau Discover deck v3.2 (22 Dec 2026: owner - "roll the big top deck out to all the other apps").
+   The front photo fills most of the first screen, by ONE shared rule (sizeDeck): up to 62% of the window width on desktop,
+   84% on phones, never taller than the room under the header, never wider than its own column. Titles grow with the photo.
+   v3.1 (21 Dec 2026: owner rule - every app's top deck follows the SAME size rule and swipes at the SAME slower speed.
+   Size is set here and apps can no longer change it; the spring is
    slowed (about 2 seconds to settle, twice as slow as before) and one swipe moves one photo. Change speed/size ONLY in this master copy:
    dimau-platform-standard/shell/dimau-deck.js, then copy it byte-for-byte into every app.)
    v3.0 (15 Dec 2026; v2 14 Dec 2026; v1 13 Dec 2026, the owner's approved design):
@@ -22,7 +25,7 @@
 
   const css = `
 .dd{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y;outline:none;margin:0 auto;overflow:hidden}
-html body .dd.dd{--ar:0.75!important;--w:min(420px,64vw)!important;height:calc(var(--w) * var(--ar) + 48px)!important;max-height:none!important;min-height:0!important}
+html body .dd.dd{--ar:0.75!important;--w:max(320px,min(62vw,calc((100vh - 190px) * 1.3333)))!important;height:calc(var(--w) * var(--ar) + 16px)!important;max-height:none!important;min-height:0!important}
 html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;height:auto!important}
 .dd-stage{position:absolute;inset:0;overflow:visible;contain:layout style}
 .dd-card{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1/var(--ar,0.75);border-radius:10px;overflow:hidden;
@@ -35,15 +38,15 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
   .dd:not(.dd-dragging) .dd-card.dd-active:hover img{transform:scale3d(1.07,1.07,1)}
 }
 .dd-card .dd-scrim{position:absolute;inset:0;pointer-events:none;z-index:1;will-change:opacity;
-  background:linear-gradient(to top,rgba(0,0,0,.68) 0%,rgba(0,0,0,.22) 36%,transparent 60%)}
+  background:linear-gradient(to top,rgba(6,11,24,.62) 0%,rgba(6,11,24,.3) 20%,transparent 46%)}
 .dd-card .dd-dim{position:absolute;inset:0;pointer-events:none;z-index:2;background:#202124;opacity:0;will-change:opacity}
-.dd-card .dd-t{position:absolute;left:22px;right:20px;bottom:20px;z-index:3;color:#fff;font-family:inherit;
+.dd-card .dd-t{position:absolute;left:clamp(18px,calc(var(--w) * .042),40px);right:clamp(16px,calc(var(--w) * .042),40px);bottom:clamp(14px,calc(var(--w) * .036),34px);z-index:3;color:#fff;font-family:inherit;
   display:flex;align-items:flex-end;gap:12px;pointer-events:none;will-change:transform,opacity}
 .dd-card .dd-tx{flex:1;min-width:0}
-.dd-card .dd-t b{display:block;font-weight:500;font-size:clamp(17px,2vw,22px);line-height:1.27;letter-spacing:0;
-  text-shadow:0 1px 2px rgba(0,0,0,.35);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.dd-card .dd-t small{display:block;font-weight:400;font-size:clamp(12px,1.35vw,14px);line-height:1.42;opacity:.92;margin-top:6px;
-  text-shadow:0 1px 2px rgba(0,0,0,.35);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dd-card .dd-t b{display:block;font-weight:700;font-size:clamp(22px,calc(var(--w) * .047),42px);line-height:1.15;letter-spacing:-.01em;
+  padding-bottom:.18em;margin-bottom:-.18em;text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 18px rgba(0,0,0,.6);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.dd-card .dd-t small{display:block;font-weight:400;font-size:clamp(14px,calc(var(--w) * .021),18px);line-height:1.42;opacity:1;margin-top:6px;
+  text-shadow:0 1px 3px rgba(0,0,0,.8),0 1px 12px rgba(0,0,0,.65);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dd-card .dd-cta{flex:none;display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border-radius:999px;
   background:rgba(255,255,255,.95);color:#1f1f1f;font-size:13px;font-weight:600;line-height:1.1;text-shadow:none;white-space:nowrap}
 .dd-card .dd-badge{position:absolute;left:16px;top:16px;z-index:3;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;
@@ -60,10 +63,10 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
   transition:width .28s cubic-bezier(0.19,1,0.22,1),background-color .22s ease}
 .dd-dots button[aria-current=true]{background:#0b57d0;width:24px}
 @media (max-width:640px){
-  html body .dd.dd{--w:min(296px,72vw)!important;height:calc(var(--w) * var(--ar) + 36px)!important}
+  html body .dd.dd{--w:min(84vw,max(240px,calc((100vh - 230px) * 1.3333)))!important;height:calc(var(--w) * var(--ar) + 16px)!important}
   .dd-nav{display:none!important}
   .dd-card .dd-cta{padding:6px 11px;font-size:12px}
-  .dd-card .dd-t{left:16px;right:14px;bottom:14px;gap:8px}
+  .dd-card .dd-t{gap:8px}
   .dd-card .dd-t small{margin-top:4px}
   .dd-card .dd-badge{left:12px;top:12px;font-size:11px;padding:4px 9px}
 }
@@ -195,12 +198,26 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     root.style.setProperty('--ar', '0.75', 'important');
     // v3.1: the size is also set inline (inline !important beats any app stylesheet), so every app's deck is identical.
     const phoneMq = typeof matchMedia === 'function' ? matchMedia('(max-width:640px)') : null;
+    // v3.2: room above the deck (header, headings). Read once per window width, so scrolling can never resize the photos.
+    let above = 0, aboveFor = -1;
     function sizeDeck() {
-      const vw = innerWidth || document.documentElement.clientWidth || 1024; // same measure as the CSS vw units and the phone media query
+      const doc = document.documentElement;
+      const vw = innerWidth || doc.clientWidth || 1024; // same measure as the CSS vw units and the phone media query
+      // The layout height stays put while a phone's address bar slides away; innerHeight does not.
+      const vh = (document.compatMode === 'CSS1Compat' && doc.clientHeight) || innerHeight || 768;
+      const zoom = root.currentCSSZoom || 1;
       const ph = !!(phoneMq && phoneMq.matches);
-      const w = Math.round(ph ? Math.min(296, vw * 0.72) : Math.min(420, vw * 0.64));
-      root.style.setProperty('--w', w + 'px', 'important');
-      root.style.setProperty('height', Math.round(w * 0.75 + (ph ? 36 : 48)) + 'px', 'important');
+      const col = (root.clientWidth || (root.parentElement && root.parentElement.clientWidth) || vw) * zoom;
+      if (aboveFor !== vw && root.getClientRects().length) {
+        const top = root.getBoundingClientRect().top + (window.scrollY || 0);
+        above = top > vh * 0.5 ? 110 : clamp(top, 64, 280); // a deck further down the page gets a full screen of its own
+        aboveFor = vw;
+      }
+      const tall = (vh - (above || 110) - 80) * 4 / 3; // 80: the dots, and a glimpse of what follows
+      const w = Math.min(ph ? Math.max(240, tall) : Math.max(320, tall),
+        vw * (ph ? 0.84 : vw < 900 ? 0.8 : 0.62), col * (vw < 900 ? 0.9 : 0.76)) / zoom;
+      root.style.setProperty('--w', Math.round(w) + 'px', 'important');
+      root.style.setProperty('height', Math.round(w * 0.75 + 16) + 'px', 'important');
     }
     sizeDeck();
     root.setAttribute('role', 'region');
@@ -240,6 +257,9 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       a.querySelector('b').textContent = it.title;
       const small = a.querySelector('small');
       if (it.sub) small.textContent = it.sub; else small.remove();
+      // v3.2: words grow with the photo, the same in every app (inline, so an app's old title sizes cannot shrink them).
+      a.querySelector('b').style.setProperty('font-size', 'clamp(22px,calc(var(--w) * .047),42px)', 'important');
+      small.style.setProperty('font-size', 'clamp(14px,calc(var(--w) * .021),18px)', 'important');
       if (it.cta) {
         const c = document.createElement('span');
         c.className = 'dd-cta';
@@ -655,8 +675,9 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       const maxJump = 1; // v3.1: one swipe moves one photo
       const momentum = clamp(releaseVel * 0.06, -0.6, 0.6);
       let dest = clamp(Math.round(pos + momentum), startRounded - maxJump, startRounded + maxJump);
-      if (dest === startRounded && (Math.abs(releaseVel) > 0.65 || Math.abs(dist) > 0.28)) {
-        dest = startRounded + ((Math.abs(dist) > 0.28 ? dist : releaseVel) > 0 ? 1 : -1);
+      const enough = Math.min(0.28, 70 / ds.step); // v3.2: about 70px is a swipe, however big the photo
+      if (dest === startRounded && (Math.abs(releaseVel) > 0.65 || Math.abs(dist) > enough)) {
+        dest = startRounded + ((Math.abs(dist) > enough ? dist : releaseVel) > 0 ? 1 : -1);
       }
       launchSpring(dest, clamp(releaseVel, -2.5, 2.5), SPEED.release);
     }
@@ -675,7 +696,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
       blockHover(450);
       if (wheelStart === null) wheelStart = Math.round(pos);
       spring = null;
-      const step = Math.max(260, cardW * 1.1);
+      const step = Math.max(260, Math.min(460, cardW * 1.1)); // v3.2: a bigger photo needs no longer trackpad swipe
       const deltaCards = clamp(e.deltaX / step, -0.22, 0.22);
       pos = clamp(pos + deltaCards, wheelStart - 1, wheelStart + 1);
       const now = performance.now();
