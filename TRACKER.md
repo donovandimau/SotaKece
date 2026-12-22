@@ -1,3 +1,6 @@
+## 2026-12-22 - Claude - Top deck: the big size
+- Shared `dimau-deck.js` v3.2 from the master (dimau-platform-standard). The front photo fills most of the first screen on phones and computers, and its title grows with it. Swiping, tapping a photo and everything below are unchanged. Cache tag `?v=20261222-deck32`.
+
 ## 2026-12-21 - Claude - Top deck: tap any photo to open its own page
 - `dimau-deck.js` refreshed from the master (dimau-platform-standard #70, Ops Room #890): side photos open their link too, swipes never open. Cache tag `?v=20261221-deck31-open`.
 
