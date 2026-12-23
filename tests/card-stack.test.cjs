@@ -21,8 +21,8 @@ function boot(cards=CARDS,reduce=false){
 }
 const front=h=>h.q('.cs-card.front').getAttribute('data-key');
 
-test('depth wraps round the pile',()=>{
-  const d=JSDOM?new JSDOM('',{runScripts:'outside-only'}):null;if(!d)return;const w=d.window;windows.push(w);
+test('depth wraps round the pile',dom,()=>{
+  const d=new JSDOM('',{runScripts:'outside-only'});const w=d.window;windows.push(w);
   w.eval(read('sota-card-stack.js'));const C=w.SotaCardStack;
   assert.equal(C.depth(0,0,3),0);assert.equal(C.depth(1,0,3),1);assert.equal(C.depth(0,1,3),2);assert.equal(C.depth(2,2,3),0);
 });
