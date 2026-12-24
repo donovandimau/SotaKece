@@ -407,17 +407,21 @@
     if (!list.length) return '';
     return '<section class="tw-moments" aria-labelledby="tw-moments-title"><header><h2 id="tw-moments-title">Latest moments</h2><button type="button" class="tw-viti-more" data-tw="moment">See all moments ↗</button></header><div class="tw-moments-row">' +
       list.map(function (m) {
-        var text = String(m.body || (m.repost && m.repost.body) || '').trim();
+        if (m.visible === false) return '';
+        // Missing captions on nested reposts are not permission to quote the original.
+        var text = window.SotaPlus && window.SotaPlus.feedText
+          ? window.SotaPlus.feedText(m) : (m.caption ? '' : String(m.body || ''));
+        text = text.trim();
         return '<button type="button" class="tw-moment" data-tw="moment"><span class="av sm" style="background:' + esc(m.accent || '#4FA8D8') + '18" aria-hidden="true">' + esc(m.avatar_emoji || '🌺') + '</span>' +
           '<span class="tw-moment-copy"><b>' + esc(m.display_name || m.handle || 'A friend') + '</b><small>' + esc(ago(m.created_at)) + '</small>' +
           '<span>' + esc(text ? (text.length > 110 ? text.slice(0, 107) + '…' : text) : m.media_url ? 'Shared a photo' : 'Shared a moment') + '</span></span></button>';
       }).join('') + '</div></section>';
   }
   async function loadMoments() {
-    var seq = st.seq;
+    var requestState = st, seq = st.seq, viewer = S.user && S.user.id;
     try {
       var r = window.SotaPlus && window.SotaPlus.feedCompat ? await window.SotaPlus.feedCompat(client) : await client.rpc('bv_moments_feed', { lim: 3 });
-      if (seq !== st.seq || !r || r.error) return;
+      if (requestState !== st || seq !== st.seq || !S.user || S.user.id !== viewer || !r || r.error) return;
       st.moments = Array.isArray(r.data) ? r.data.slice(0, 3) : [];
       var el = $('#tw-moments'); if (el) el.innerHTML = momentsStrip();
     } catch (_) {}
@@ -865,6 +869,7 @@
   /* ---------------------------------------------------------------- entry points */
   async function view() {
     var seq = ++st.seq;
+    st.moments = [];
     st.thread = null;
     closeSheet(true);
     wire(); subscribe();

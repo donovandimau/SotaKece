@@ -134,14 +134,145 @@
       '<div class="sub">' + total + (total === 1 ? ' vote' : ' votes') + ' · ' + (p.closed ? 'closed' : 'closes ' + when(p.closes_at)) + '</div></div>';
   }
 
+  // One optional caption travels with the existing audience-protected moment.
+  // The suggestion and its review state stay in the account's local draft.
+  var PREVIEW_PREFIX = 'sk-preview-v1:';
+  function previewFields() {
+    return '<fieldset id="sp-excerpt" hidden style="min-width:0;overflow-wrap:anywhere">' +
+      '<legend>Feed preview</legend>' +
+      '<button class="btn sm ghost" type="button" id="sp-suggest-excerpt">Suggest a short excerpt</button>' +
+      '<div id="sp-excerpt-review" hidden>' +
+      '<label>Preview only <textarea id="sp-excerpt-text" rows="3" maxlength="110" style="width:100%;box-sizing:border-box" aria-describedby="sp-excerpt-note"></textarea></label>' +
+      '<p class="sub" id="sp-excerpt-note" role="status"></p>' +
+      '<div class="row wrap"><button class="btn sm" type="button" id="sp-approve-excerpt">Use this preview</button>' +
+      '<button class="btn sm ghost" type="button" id="sp-hide-excerpt">Show only a read button</button></div></div></fieldset>';
+  }
+  function suggestExcerpt(text) {
+    var line = text.trim().split(/\r?\n/)[0];
+    var sentence = line.match(/^.*?[.!?](?=\s|$)/);
+    if (sentence) line = sentence[0];
+    if (line.length <= 110) return line;
+    return line.slice(0,109).replace(/[\uD800-\uDBFF]$/, '').replace(/\s+\S*$/, '').trim();
+  }
+  function wireExcerpt(body, audience, draft, save) {
+    var box = document.getElementById('sp-excerpt');
+    if (!box || !box.querySelector) return null;
+    var editor = box.querySelector('#sp-excerpt-text');
+    var review = box.querySelector('#sp-excerpt-review');
+    var note = box.querySelector('#sp-excerpt-note');
+    var approve = box.querySelector('#sp-approve-excerpt');
+    var suggest = box.querySelector('#sp-suggest-excerpt');
+    var saved = draft && draft.body === body.value && draft.excerpt;
+    var active = !!saved;
+    var accepted = !!(saved && saved.accepted && draft.audience === audience.value);
+    var previous = body.value, group = audience.value;
+    editor.value = saved && typeof saved.text === 'string' ? saved.text.slice(0,110) : '';
+    var approvedText = editor.value;
+    function validExcerpt() {
+      return editor.value.length <= 110 && (audience.value !== 'close' ||
+        body.value.trim().indexOf(editor.value.trim()) !== -1);
+    }
+    function update() {
+      if (!validExcerpt() || previous !== body.value || group !== audience.value || editor.value !== approvedText) accepted = false;
+      previous = body.value; group = audience.value;
+      box.hidden = !previous.trim();
+      if (box.hidden) { active = accepted = false; editor.value = ''; }
+      review.hidden = !active;
+      suggest.textContent = active ? 'Suggest again' : 'Suggest a short excerpt';
+      var label = group === 'close' ? 'Close friends' : 'All friends';
+      note.textContent = label + ' can read the full post. ' + (accepted
+        ? (editor.value.trim() ? 'Preview approved.' : 'No wording in the feed.')
+        : 'Check the preview before posting. Your full post stays separate.');
+      if (group === 'close' && !accepted) {
+        note.textContent += ' For close friends, use exact words from the post or show only a read button.';
+      }
+      approve.disabled = accepted || !editor.value.trim() || !validExcerpt();
+      return active ? { text: editor.value, accepted: accepted } : undefined;
+    }
+    function accept() {
+      approvedText = editor.value;
+      previous = body.value; group = audience.value;
+      accepted = true; update(); save();
+    }
+    suggest.onclick = function () {
+      editor.value = suggestExcerpt(body.value);
+      active = true; accepted = false;
+      update(); save(); editor.focus();
+    };
+    editor.oninput = function () { accepted = false; update(); save(); };
+    approve.onclick = function () { if (editor.value.trim() && validExcerpt()) accept(); };
+    box.querySelector('#sp-hide-excerpt').onclick = function () { editor.value = ''; accept(); };
+    update();
+    return { update: update, caption: function () {
+      var value = update();
+      if (!value) return null;
+      if (!accepted) { editor.focus(); return false; }
+      var words = value.text.trim();
+      // Legacy captions lack an audience flag. Never copy close-friends wording into them.
+      if (group === 'close') return PREVIEW_PREFIX + 'close:' +
+        body.value.trim().indexOf(words) + ':' + words.length;
+      return PREVIEW_PREFIX + 'friends:' + words;
+    }};
+  }
+
+  function feedText(m) {
+    if (!m || m.visible === false || !m.body) return '';
+    var caption = typeof m.caption === 'string' ? m.caption : '';
+    if (caption.indexOf(PREVIEW_PREFIX) !== 0) return m.body || '';
+    // The edit RPC updates the body, not the caption. Never reuse stale wording.
+    var prefix = PREVIEW_PREFIX + m.audience + ':';
+    if (m.edited_at || m.edit_count || m.compat || caption.indexOf(prefix) !== 0 ||
+        (m.audience !== 'friends' && m.audience !== 'close')) return '';
+    var value = caption.slice(prefix.length);
+    if (m.audience === 'close') {
+      var range = /^(\d+):(\d+)$/.exec(value);
+      if (!range || !m.body || Number(range[2]) > 110) return '';
+      var start = Number(range[1]), end = start + Number(range[2]);
+      return end <= m.body.length ? m.body.slice(start, end) : '';
+    }
+    return value.length <= 110 ? value : '';
+  }
+  function momentBody(m, quoted) {
+    if (!m || m.visible === false || !m.body) return '';
+    if (!quoted && String(m.caption || '').indexOf(PREVIEW_PREFIX) !== 0) {
+      return '<div class="body">' + rich(m.body) + '</div>';
+    }
+    // Repost rows omit the original caption. Do not guess a replacement from its body.
+    var text = quoted ? '' : feedText(m);
+    return '<div class="sp-excerpt" style="overflow-wrap:anywhere">' +
+      (text ? '<p>' + esc(text) + '</p>' : '') +
+      '<button class="sp-link" type="button" aria-expanded="false" data-sp="read-moment" data-post="' + esc(String(m.id)) + '">Read full post</button>' +
+      '<div class="body" hidden></div></div>';
+  }
+
+  async function readMoment(button) {
+    var holder = button.nextElementSibling;
+    if (!holder.hidden) {
+      holder.replaceChildren(); holder.hidden = true;
+      button.setAttribute('aria-expanded','false'); button.textContent = 'Read full post'; return;
+    }
+    var owner = S.user && S.user.id;
+    if (!owner || button.disabled) return;
+    button.disabled = true;
+    try {
+      // Read through the same security-invoker view. A removed friend gets no cached body.
+      var result = await client.from('bv_moments').select('id,body').eq('id',button.dataset.post).single();
+      if (!button.isConnected || !S.user || S.user.id !== owner) return;
+      if (result.error || !result.data || !result.data.body) return toast('This post is unavailable.');
+      holder.innerHTML = rich(result.data.body); holder.hidden = false;
+      button.setAttribute('aria-expanded','true'); button.textContent = 'Show less';
+    } finally { button.disabled = false; }
+  }
+
   function momentCard(m) {
+    if (m.visible === false) return '';
     var mine = m.author === S.user.id;
     if (m.compat) return momentCardCompat(m, mine);
-    var quoted = m.repost ? (m.repost.visible === false
+    var quoted = m.repost ? (m.repost.visible !== true
       ? '<div class="sp-quote sub">A moment you cannot see any more.</div>'
       : '<div class="sp-quote"><div class="row" style="gap:7px"><span>' + esc(m.repost.avatar_emoji || '🌺') + '</span><b>' + esc(m.repost.display_name || m.repost.handle) + '</b>' +
         '<span class="handle">@' + esc(m.repost.handle) + ' · ' + ago(m.repost.created_at) + '</span></div>' +
-        (m.repost.body ? '<div class="body">' + rich(m.repost.body) + '</div>' : '') + mediaMarkup(m.repost.media_url) + '</div>') : '';
+        momentBody(m.repost, true) + mediaMarkup(m.repost.media_url) + '</div>') : '';
     var extra =
       '<button type="button" class="sp-btn sp-extra ' + (m.bookmarked ? 'on' : '') + '" data-sp="bookmark" aria-label="Save">' + (m.bookmarked ? '🔖 Saved' : '🔖') + '</button>' +
       '<button type="button" class="sp-btn sp-extra" data-sp="repost" aria-label="Repost or quote">🔁' + (m.repost_count ? ' ' + m.repost_count : '') + '</button>';
@@ -155,7 +286,7 @@
         (mine ? (isNew(m.created_at) && m.edit_count < 5 && !m.repost ? '<button class="luvbtn" aria-label="Edit" data-sp="edit">✏️</button>' : '') +
           '<button class="luvbtn" aria-label="Delete this moment" onclick="delMoment(' + m.id + ')">🗑</button>' : '') +
       '</div>' +
-      (m.body ? '<div class="body">' + rich(m.body) + '</div>' : '') +
+      momentBody(m) +
       mediaMarkup(m.media_url) + quoted + pollMarkup(m.poll) +
       '<div class="row wrap" style="gap:6px;margin-top:8px">' +
         '<button class="luvbtn ' + (m.i_luvd ? 'on' : '') + '" onclick="giveLuv(\'moment\',' + m.id + ')">🫶 <span>Uro</span>' + (m.luv_count ? ' · ' + m.luv_count : '') + '</button>' +
@@ -169,7 +300,7 @@
       '<div class="av sm" style="background:' + esc(m.accent) + '18">' + esc(m.avatar_emoji || '🌺') + '</div>' +
       '<div style="flex:1;min-width:0"><div class="name ellip">' + esc(m.display_name || m.handle) + '</div><div class="handle">@' + esc(m.handle) + ' · ' + ago(m.created_at) + '</div></div>' +
       (mine ? '<button class="luvbtn" aria-label="Delete this moment" onclick="delMoment(' + m.id + ')">🗑</button>' : '') + '</div>' +
-      (m.body ? '<div class="body">' + rich(m.body) + '</div>' : '') + mediaMarkup(m.media_url) +
+      momentBody(m) + mediaMarkup(m.media_url) +
       '<button class="luvbtn ' + (m.i_luvd ? 'on' : '') + '" onclick="giveLuv(\'moment\',' + m.id + ')">🫶 <span>Uro</span>' + (m.luv_count ? ' · ' + m.luv_count : '') + '</button></div>';
   }
 
@@ -258,7 +389,7 @@
         '<button type="button" class="btn sm ghost" id="sp-idea" aria-expanded="false" aria-controls="sp-review">Suggest a post</button>' +
         '<span class="sub" id="sp-draft-note" role="status"></span>' +
       '</div>' +
-      evidenceFields() +
+      previewFields() + evidenceFields() +
       '<div id="sp-review" hidden>' +
         '<p class="sub" id="sp-why"></p>' +
         '<textarea id="sp-copy" aria-label="Suggested post" aria-describedby="sp-why" autocomplete="off" maxlength="1000"></textarea>' +
@@ -285,10 +416,14 @@
       if (d && (d.body || d.url) && !body.value) { body.value = d.body || ''; var u = document.getElementById('m-url'); if (u && d.url) u.value = d.url; if (note) note.textContent = 'Draft restored'; }
     } catch (_) {}
     var evidence = draftEvidence(body, d, save);
+    var excerpt = wireExcerpt(body, audience, d, save);
+    body.momentExcerpt = excerpt;
     function save() {
       var u = document.getElementById('m-url');
       if (!owner || !S.user || S.user.id !== owner || !body.isConnected || body.disabled) return false;
-      try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '', audience: audience.value, evidence: evidence ? evidence() : undefined })); }
+      var preview = excerpt ? excerpt.update() : undefined;
+      try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '',
+        audience: audience.value, excerpt: preview, evidence: evidence ? evidence() : undefined })); }
       catch (_) { if (note) note.textContent = 'Could not save on this device.'; return false; }
       if (note) note.textContent = body.value ? 'Draft saved on this device' : '';
       return true;
@@ -325,7 +460,7 @@
         }
         if (body.value || pendingPost) { feedback.textContent = 'Finish your existing post first.'; return; }
         body.value = copy.value.trim();
-        if (!save()) { body.value = ''; if (evidence) evidence(); feedback.textContent = 'Draft not saved. Try again.'; return; }
+        if (!save()) { body.value = ''; if (excerpt) excerpt.update(); if (evidence) evidence(); feedback.textContent = 'Draft not saved. Try again.'; return; }
         closeReview(); body.focus();
       };
     }
@@ -343,7 +478,10 @@
     if (review && !review.hidden) return toast('Save or dismiss the suggestion before posting.');
     var b = (body && body.value.trim()) || '', u = (urlEl && urlEl.value.trim()) || '';
     if (!b && !u) return;
-    var audience = (document.getElementById('sp-audience') || {}).value || 'friends';
+    var audience = (document.getElementById('sp-audience') || {}).value;
+    if (audience !== 'friends' && audience !== 'close') return toast('Choose who can see this post.');
+    var caption = body.momentExcerpt && body.momentExcerpt.caption();
+    if (caption === false) return toast('Review the feed preview before posting.');
     var poll = null, builder = document.getElementById('sp-poll-builder');
     if (builder && !builder.hidden) {
       var q = document.getElementById('sp-poll-q').value.trim();
@@ -356,6 +494,8 @@
     var key = DRAFT_KEY + ':' + owner, snapshot;
     try { snapshot = localStorage.getItem(key); } catch (_) {}
     var controls = [body, urlEl, document.getElementById('sp-audience'), document.getElementById('sp-idea')];
+    var previewBox = document.getElementById('sp-excerpt');
+    if (previewBox && previewBox.querySelectorAll) controls = controls.concat(Array.from(previewBox.querySelectorAll('textarea,button')));
     var evidenceBox = document.getElementById('sp-evidence');
     if (evidenceBox) controls = controls.concat(Array.from(evidenceBox.querySelectorAll('input,button')));
     if (builder) controls = controls.concat(Array.from(builder.querySelectorAll('input,select')));
@@ -382,7 +522,9 @@
       hideUndo();
       try {
         if (!S.user || S.user.id !== owner) return;
-        var ins = await client.from('bv_moments').insert({ author: owner, body: b || null, media_url: u || null, audience: audience }).select('id').single();
+        var row = { author: owner, body: b || null, media_url: u || null, audience: audience };
+        if (caption) row.caption = caption;
+        var ins = await client.from('bv_moments').insert(row).select('id').single();
         if (ins.error) return toast('Could not post. Your draft is still here.');
         try {
           if (snapshot && localStorage.getItem(key) === snapshot) localStorage.removeItem(key);
@@ -392,6 +534,7 @@
         if (!S.user || S.user.id !== owner) return;
         body.value = ''; if (urlEl) urlEl.value = '';
         if (evidenceBox) evidenceBox.hidden = true;
+        if (body.momentExcerpt) body.momentExcerpt.update();
         if (builder) { builder.hidden = true; builder.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
         toast('Posted'); render();
       } catch (_) { toast('Could not confirm posting. Check your moments before retrying.'); }
@@ -750,6 +893,7 @@
     var t = closest(ev.target, '[data-sp]'); if (!t) return;
     var act = t.dataset.sp, barEl = closest(t, '.sp-bar');
     try {
+      if (act === 'read-moment') return await readMoment(t);
       if (act === 'room') { ev.preventDefault(); return openRoom(t.dataset.handle); }
       if (act === 'act-read-all') { try { var ids = Array.prototype.map.call(document.querySelectorAll('.sp-act.unread'), function (el) { return Number(el.dataset.id); }); await rpc('bv_activity_read', { p_ids: ids.length ? ids : null }); } catch (e) { return toast(say(e)); } document.querySelectorAll('.sp-act.unread').forEach(function (el) { el.classList.remove('unread'); }); t.remove(); return setBadge(0); }
       if (act === 'view') return open(t.dataset.view);
@@ -778,10 +922,15 @@
         await rpc('bv_moment_repost', { p_id: id, p_quote: quote.trim() || null }); toast(quote.trim() ? 'Quoted to your friends.' : 'Reposted to your friends.'); return render();
       }
       if (act === 'edit') {
-        var card = closest(t, '.sp-moment'), mid = Number(card.dataset.mid), bodyEl = card.querySelector('.body');
-        var cur = bodyEl ? bodyEl.textContent : '', nb = prompt('Edit your moment (within an hour of posting, up to 5 times):', cur);
+        var card = closest(t, '.sp-moment'), mid = Number(card.dataset.mid), editorId = S.user.id;
+        var original = await client.from('bv_moments').select('author,body,caption,media_url').eq('id',mid).single();
+        if (!card.isConnected || !S.user || S.user.id !== editorId) return;
+        if (original.error || !original.data || original.data.author !== editorId) return toast('Could not open your moment.');
+        var nb = prompt('Edit your moment (within an hour of posting, up to 5 times):', original.data.body || '');
         if (nb === null) return;
-        await rpc('bv_moment_edit', { p_id: mid, p_body: nb.trim(), p_media_url: null }); toast('Edited. The earlier version is kept in its history.'); return render();
+        if (String(original.data.caption || '').indexOf(PREVIEW_PREFIX) === 0 &&
+            !confirm('Check your preview. Saving this edit will hide the previous excerpt. Readers will see a Read full post button instead. Save?')) return;
+        await rpc('bv_moment_edit', { p_id: mid, p_body: nb.trim(), p_media_url: original.data.media_url || null }); toast('Edited. The earlier version is kept in its history.'); return render();
       }
       if (act === 'history') {
         var h = await rpc('bv_moment_history', { p_id: Number(closest(t, '.sp-moment').dataset.mid) });
@@ -879,7 +1028,7 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var v = document.getElementById('sp-viewer'); if (v) v.remove(); } });
   }
 
-  window.SotaPlus = { init: init, manualDraft: manualDraft, inviteRpc: function (n, a) { if (!client) return Promise.reject(new Error('not ready')); return rpc(n, a); }, me: function () { return S && S.me; }, feed: feed, momentCard: momentCard, bar: bar, composerExtras: composerExtras, wireComposer: wireComposer, post: post,
+  window.SotaPlus = { init: init, feedText: feedText, momentBody: momentBody, manualDraft: manualDraft, inviteRpc: function (n, a) { if (!client) return Promise.reject(new Error('not ready')); return rpc(n, a); }, me: function () { return S && S.me; }, feed: feed, momentCard: momentCard, bar: bar, composerExtras: composerExtras, wireComposer: wireComposer, post: post,
     strip: strip, mountStrip: mountStrip, guestList: guestList, sidePanel: sidePanel, open: open, pollUnread: pollUnread, actLine: actLine, roomExtras: roomExtras, highlights: highlights, REACTIONS: REACTIONS,
     koroRead: koroRead, koroHeader: koroHeader, koroMessages: koroMessages, koroReplyBar: koroReplyBar, koroReplyId: koroReplyId, koroReplyClear: koroReplyClear, feedCompat: feedCompat, koroReadCompat: koroReadCompat, koroComposerNote: koroComposerNote };
 })();

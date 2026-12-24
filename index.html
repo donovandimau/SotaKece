@@ -742,7 +742,7 @@ async function viewMoments(){
         <div class="row" style="margin-top:9px"><div class="spacer"></div>
           <button class="btn sm" onclick="postMoment()">Post</button></div>
       </div>
-      ${(data||[]).length? (data||[]).map(m=>window.SotaPlus?window.SotaPlus.momentCard(m):`<div class="moment">${esc(m.body||'')}</div>`).join("")
+      ${(data||[]).length? (data||[]).map(m=>window.SotaPlus?window.SotaPlus.momentCard(m):`<div class="moment">${m.caption?'Open Moments to read this post':esc(m.body||'')}</div>`).join("")
         : `<div class="glass card empty"><em>🐚</em>Nothing yet. Your moments live here — permanently.</div>`}
       ${window.SotaWell?.feedEnd(data)||''}
     </div>
@@ -845,7 +845,7 @@ async function viewRoom(){
         <h3>Moments</h3>
         ${(R.moments||[]).length? R.moments.map(m=>`
           <div class="scrawl" style="border-left-color:${esc(p.room_accent)}">
-            ${m.body?esc(m.body):''}
+            ${window.SotaPlus?.momentBody ? window.SotaPlus.momentBody(m) : m.caption ? '' : esc(m.body||'')}
             ${mediaMarkup(m.media_url)}
             <div class="ago" style="margin-top:6px">${ago(m.created_at)}${m.audience==='close'?' · 🟢 close friends':''}${m.edited_at?' · edited':''}</div>${window.SotaPlus?.bar('moment',m.id,m.reactions,m.comment_count)||''}</div>`).join("")
           : `<div class="empty"><em>🐚</em>No moments yet.</div>`}
