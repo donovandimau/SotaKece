@@ -180,7 +180,15 @@
         '<label class="sp-seg"><span>Who sees it</span><select id="sp-audience" aria-label="Audience">' +
           '<option value="friends">All friends</option><option value="close">🟢 Close friends only</option></select></label>' +
         '<button type="button" class="btn sm ghost" data-sp="poll-toggle">📊 Add a poll</button>' +
-        '<span class="sub" id="sp-draft-note"></span>' +
+        '<button type="button" class="btn sm ghost" id="sp-idea" aria-expanded="false" aria-controls="sp-review">Suggest a post</button>' +
+        '<span class="sub" id="sp-draft-note" role="status"></span>' +
+      '</div>' +
+      '<div id="sp-review" hidden>' +
+        '<p class="sub" id="sp-why"></p>' +
+        '<textarea id="sp-copy" aria-label="Suggested post" aria-describedby="sp-why" autocomplete="off" maxlength="1000"></textarea>' +
+        '<div class="row wrap"><button type="button" class="btn sm" id="sp-save">Save draft on device</button>' +
+        '<button type="button" class="btn sm ghost" id="sp-dismiss">Dismiss</button></div>' +
+        '<span role="status" class="sub" id="sp-feedback"></span>' +
       '</div>' +
       '<div id="sp-poll-builder" hidden><input id="sp-poll-q" maxlength="200" placeholder="Poll question" aria-label="Poll question">' +
         '<div class="sp-poll-opts"><input maxlength="60" placeholder="Option 1"><input maxlength="60" placeholder="Option 2"><input maxlength="60" placeholder="Option 3 (optional)"><input maxlength="60" placeholder="Option 4 (optional)"></div>' +
@@ -190,23 +198,74 @@
   function wireComposer() {
     var body = document.getElementById('m-body'), note = document.getElementById('sp-draft-note');
     if (!body) return;
+    var owner = S && S.user && S.user.id;
+    var audience = document.getElementById('sp-audience'), suggestedFor;
+    var draftKey = owner ? DRAFT_KEY + ':' + owner : DRAFT_KEY;
     try {
-      var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      var d = JSON.parse(localStorage.getItem(draftKey) || localStorage.getItem(DRAFT_KEY) || 'null');
+      if (d && d.body && !body.value && d.audience === 'close') audience.value = 'close';
       if (d && d.body && !body.value) { body.value = d.body; var u = document.getElementById('m-url'); if (u && d.url) u.value = d.url; if (note) note.textContent = 'Draft restored'; }
     } catch (_) {}
     function save() {
       var u = document.getElementById('m-url');
-      try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ body: body.value, url: u ? u.value : '' })); } catch (_) {}
+      if (!owner || !S.user || S.user.id !== owner) return false;
+      try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '', audience: audience.value })); }
+      catch (_) { if (note) note.textContent = 'Could not save on this device.'; return false; }
       if (note) note.textContent = body.value ? 'Draft saved on this device' : '';
+      return true;
     }
+    var idea = document.getElementById('sp-idea'), panel = document.getElementById('sp-review');
+    var copy = document.getElementById('sp-copy'), feedback = document.getElementById('sp-feedback');
+    function closeReview() {
+      copy.value = ''; feedback.textContent = ''; panel.hidden = true;
+      idea.setAttribute('aria-expanded', 'false');
+      idea.focus();
+    }
+    if (idea && panel && owner) {
+      idea.onclick = function () {
+        if (!S.user || S.user.id !== owner) return;
+        if (!panel.hidden) { copy.focus(); return; }
+        if (body.value) { note.textContent = 'Your draft is safe. Start with an empty post for a suggestion.'; return; }
+        suggestedFor = audience.value;
+        var close = suggestedFor === 'close';
+        document.getElementById('sp-why').textContent = (close
+          ? 'You chose close friends, so here is a personal check-in.'
+          : 'You chose all friends, so here is a question everyone can answer.') +
+          ' Edit here. Saving keeps a draft on this device. Only Post shares it.';
+        copy.value = close ? 'Bula, how are you really doing this week? Let’s catch up soon.'
+          : 'Bula everyone! What was one small thing that made you smile today?';
+        panel.hidden = false; idea.setAttribute('aria-expanded', 'true'); copy.focus();
+      };
+      document.getElementById('sp-dismiss').onclick = closeReview;
+      document.getElementById('sp-save').onclick = function () {
+        if (panel.hidden || !S.user || S.user.id !== owner || !body.isConnected) return;
+        if (!copy.value.trim()) { feedback.textContent = 'Write a post first.'; copy.focus(); return; }
+        if (audience.value !== suggestedFor) {
+          feedback.textContent = 'The audience changed. Switch back or dismiss and request a new suggestion.';
+          return;
+        }
+        if (body.value || pendingPost) { feedback.textContent = 'Finish your existing post first.'; return; }
+        body.value = copy.value.trim();
+        if (!save()) { body.value = ''; feedback.textContent = 'Draft not saved. Try again.'; return; }
+        closeReview(); body.focus();
+      };
+    }
+    audience.addEventListener('change', function () { if (body.value) save(); });
     body.addEventListener('input', save);
     var u = document.getElementById('m-url'); if (u) u.addEventListener('input', save);
   }
-  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (_) {} }
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY + ':' + S.user.id);
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (_) {}
+  }
 
   // Replaces postMoment: a short undo window, then audience + optional poll go with the post.
   async function post() {
     var body = document.getElementById('m-body'), urlEl = document.getElementById('m-url');
+    var review = document.getElementById('sp-review');
+    if (review && !review.hidden) return toast('Save or dismiss the suggestion before posting.');
     var b = (body && body.value.trim()) || '', u = (urlEl && urlEl.value.trim()) || '';
     if (!b && !u) return;
     var audience = (document.getElementById('sp-audience') || {}).value || 'friends';
