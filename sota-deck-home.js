@@ -17,6 +17,9 @@
     if(!app||!window.DimauDeck)return;
     var home=app.getAttribute('data-world-page')==='home'&&app.getAttribute('data-front-page')==='home';
     var box=document.getElementById('sota-deck'),first=window.SotaDeckBox;
+    // First paint still showing: the app has not said which page this is yet, so leave the held box alone. Taking it out
+    // here made the page jump up and down again when a script was late. The observer below calls back once it is known (no SotaWorlds: its script failed, so its mark never comes).
+    if(first&&!(app.hasAttribute('data-front-page')&&(app.hasAttribute('data-world-page')||!window.SotaWorlds)))return;
     if(first){first.stop();window.SotaDeckBox=null;if(!box)box=first.box;} // the box the first paint already drew (index.html)
     if(!home){if(box)box.remove();return;}
     var main=app.querySelector('main.sx-content')||app.querySelector('main');
