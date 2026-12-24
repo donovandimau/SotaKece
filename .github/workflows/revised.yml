@@ -19,4 +19,4 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
         working-directory: tests/talanoa-tools
-      - run: node --test tests/revised-app.test.cjs tests/revised-ui.test.cjs tests/revised-combined.test.cjs tests/space-design.test.cjs tests/space-design-options.test.cjs tests/sota-experience.test.cjs tests/sota-creation-entry.test.cjs tests/revised-design.test.cjs tests/pacific-page-design.test.cjs tests/pacific-native.test.cjs tests/pacific-catalogue.test.cjs
+      - run: node --test tests/revised-app.test.cjs tests/revised-ui.test.cjs tests/revised-combined.test.cjs tests/space-design.test.cjs tests/space-design-options.test.cjs tests/sota-experience.test.cjs tests/first-paint.test.cjs tests/deck-hold.test.cjs tests/sota-creation-entry.test.cjs tests/revised-design.test.cjs tests/pacific-page-design.test.cjs tests/pacific-native.test.cjs tests/pacific-catalogue.test.cjs

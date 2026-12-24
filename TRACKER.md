@@ -1,3 +1,8 @@
+## 2026-12-24 - Claude - The home page no longer jumps while it loads
+- The photo deck and Volau's guide arrived a few seconds late and pushed the page down. Their box is now in the first-paint copy in `index.html`, its room held and the first photo in place from the start, and the same box is kept when the app redraws. Layout shift for a visitor: phone 0.80 to 0.002, computer 0.55 to 0.003.
+- `deck-hold.js` is the same file in every app. Its code is pasted into the template (`tests/deck-hold.test.cjs` checks it word for word), so it costs no extra request.
+- Guide heights are measured (`data-guide`): measure again if Volau's guide changes size. Release `sota-kece-shell-20261224-v262-still`.
+
 ## 2026-12-23 - Claude - Top deck: arrow keys keep working
 - Owner: "red team this, and fix it". After one arrow key the shared deck dropped keyboard focus, so only one more card could be reached. Focus now follows the front card. Shared `dimau-deck.js` v3.3 from the master (dimau-platform-standard), tag `?v=20261223-deck33`.
 - Red team, same day: three tests passed without checking anything when jsdom was missing; they now skip, which the workflow rejects. The release test compares the page with `sw.js`.

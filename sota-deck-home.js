@@ -16,17 +16,18 @@
     var app=document.getElementById('app');
     if(!app||!window.DimauDeck)return;
     var home=app.getAttribute('data-world-page')==='home'&&app.getAttribute('data-front-page')==='home';
-    var box=document.getElementById('sota-deck');
+    var box=document.getElementById('sota-deck'),first=window.SotaDeckBox;
+    if(first){first.stop();window.SotaDeckBox=null;if(!box)box=first.box;} // the box the first paint already drew (index.html)
     if(!home){if(box)box.remove();return;}
     var main=app.querySelector('main.sx-content')||app.querySelector('main');
     if(!main)return;
     var after=main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
-    if(box&&box.parentNode===main&&(!after||box.previousElementSibling===after))return;
+    if(box&&box.parentNode===main&&box.querySelector('.dd-stage')&&(!after||box.previousElementSibling===after))return;
     if(!box){
       box=document.createElement('section');box.id='sota-deck';box.className='sota-deck';box.setAttribute('aria-label','Explore Sota Kece');box.setAttribute('data-no-glow','');
       var deck=document.createElement('div');deck.className='dd';deck.setAttribute('data-dd-key','home');box.appendChild(deck);
-      window.DimauDeck.mount(deck,items(),{ratio:800/1200,label:'Explore Sota Kece'});
     }
+    if(!box.querySelector('.dd-stage'))window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
     if(after)after.after(box);else main.prepend(box);
   }
   var queued=false;
