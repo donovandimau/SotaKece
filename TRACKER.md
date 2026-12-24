@@ -293,6 +293,8 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 - Live: https://sotakece.com
 
 ## Current state
+
+- Moments previews are optional. Close friends previews use only a range in the post. Editing a published post retires the old excerpt.
 - The guest room keeps Talanoa visible through the tablet layout breakpoint.
 - Issue #541 guest-room controls prepared on codex/541-interactive-guest-room for review.
 - Volcanic Dark is an opt-in Home appearance under Design this page, tested locally on branch feat/volcanic-dark-home.
@@ -422,6 +424,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-24 Codex (Ops 4066) - Added author-reviewed Moments excerpts, audience checks and read-on-demand cards.
 
 - 2026-11-27 — Codex — Added Cancel before voluntary sign-out and playful, rotating English farewells to the native account controls. Night-only lines use device-local time.
 - 26 November 2026, Codex — removed the tablet rule hiding Talanoa and its Uro controls in Sema’s guest room.
