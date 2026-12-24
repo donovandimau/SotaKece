@@ -165,23 +165,47 @@
   }
 
   /* ---------------------------------------------------------------- the run */
+  function serviceError(response, result) {
+    var err = new Error('Service unavailable');
+    err.status = response.status;
+    err.code = result && result.code;
+    return err;
+  }
+  function recoveryMessage(err) {
+    if (err.message === 'BAD_IMAGE' || err.message === 'BAD_AUDIO') return say(err);
+    if (navigator.onLine === false) return 'You are offline. Keep editing or save a text draft here.';
+    if (err.status === 429 || err.code === 'OUT_OF_SERE' || /OUT_OF_SERE/.test(err.message)) return 'The creation limit was reached. Try later or write a text draft.';
+    if (err.status === 401 || err.message === 'NOT_SIGNED_IN') return 'Sign in again before creating a photo.';
+    if (err.status === 403 || err.status === 422 || /refus|policy|moderation/i.test(err.code || '')) return 'The service declined this request. Review your words or write a text draft.';
+    if (err.status === 400) return 'Check the photo and words before trying again.';
+    return 'The service could not confirm creation. Check your creations before trying again.';
+  }
+  function manualStep() {
+    return '<label>Write a moment <textarea data-sere="manual-text" maxlength="500" rows="5">' + esc(st.manualText) + '</textarea></label>' +
+      '<p class="sere-note">Text only. This saves a private draft on this device. Nothing is posted.</p>' +
+      '<div class="sere-actions"><button type="button" class="btn" data-sere="manual-save">Save moment draft</button>' +
+      '<button type="button" class="btn ghost" data-sere="manual-back">Back to photo</button></div>' +
+      '<p role="status" data-manual-note></p>';
+  }
   async function authed(body) {
     var sess = await client.auth.getSession(), tok = sess && sess.data && sess.data.session && sess.data.session.access_token;
     if (!tok) throw new Error('NOT_SIGNED_IN');
     var r = await fetch('/api/sere', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
     var j = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(j.error || 'That did not go through.');
+    if (!r.ok) throw serviceError(r, j);
     return j;
   }
   async function create() {
-    var say = st.mode === 'say' && !st.remixOf;
+    if (st.step !== 'pick' || !S.user) return;
+    var owner = S.user.id, speaking = st.mode === 'say' && !st.remixOf;
     if (!st.image) { toast('Choose a photo.'); return; }
-    if (say && st.text.trim().length < 2) { toast('Type a few words first.'); return; }
-    if (!say && !st.audio && !st.remixOf) { toast('Choose a sound.'); return; }
+    if (speaking && st.text.trim().length < 2) { toast('Type a few words first.'); return; }
+    if (!speaking && !st.audio && !st.remixOf) { toast('Choose a sound.'); return; }
     st.step = 'working'; st.pct = 0; st.error = null; paint();
     try {
       var row, cut = null;
-      if (say) {
+      if (navigator.onLine === false) throw new Error('offline');
+      if (speaking) {
         // Words → voice happens on the server (it also writes the pending row and uploads the sound).
         row = await authed({ action: 'speak', text: st.text.trim(), voice: st.voice, imageExt: st.image.ext, scene: st.scene, caption: st.caption || null, engine: st.engine });
       } else {
@@ -209,9 +233,14 @@
       var sess = await client.auth.getSession();
       var r = await fetch('/api/sere', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sess.data.session.access_token }, body: JSON.stringify({ action: 'start', id: row.id }) });
       var j = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error(j.error || 'The render could not start.');
+      if (!r.ok) throw serviceError(r, j);
       st.status = 'processing'; st.pct = 0; subscribe(row.id); paint();
-    } catch (e) { st.step = 'pick'; st.error = say(e, e && e.message); paint(); }
+    } catch (e) {
+      if (!S.user || S.user.id !== owner) { close(); return; }
+      st.step = 'pick'; st.failedOwner = owner;
+      st.error = recoveryMessage(e || {});
+      paint();
+    }
   }
   function subscribe(id) {
     unsubscribe();
@@ -316,6 +345,7 @@
       '<div class="sere-row"><label>Scene <select data-sere="scene">' + sceneOptions() + '</select></label>' +
         '<label class="sere-cap">Caption <input type="text" maxlength="140" data-sere="caption" value="' + esc(st.caption) + '" placeholder="Say something (optional)"></label></div>' +
       (st.error ? '<p class="sere-error" role="alert">' + esc(st.error) + '</p>' : '') +
+      (st.failedOwner && st.error ? '<button type="button" class="btn ghost" data-sere="manual">Write a moment instead</button>' : '') +
       '<div class="sere-actions"><button type="button" class="btn" data-sere="create"' + (st.image && (say ? st.text.trim().length >= 2 : (st.audio || st.remixOf)) ? '' : ' disabled') + '>' + (say ? 'Make it speak' : 'Make it sing') + '</button></div>';
   }
   function workingStep() {
@@ -336,7 +366,7 @@
   function sheet() {
     return '<div class="sere-sheet glass card" role="dialog" aria-modal="true" aria-label="Make a photo sing">' +
       '<div class="sere-head"><h2>🎤 Photo Sing</h2><button type="button" class="sere-close" data-sere="close" aria-label="Close">✕</button></div>' +
-      (st.step === 'working' ? workingStep() : st.step === 'done' ? doneStep() : pickStep()) + '</div>';
+      (st.step === 'manual' ? manualStep() : st.step === 'working' ? workingStep() : st.step === 'done' ? doneStep() : pickStep()) + '</div>';
   }
   function paint() {
     var host = $('#sere-host'); if (!host) { host = document.createElement('div'); host.id = 'sere-host'; document.body.appendChild(host); }
@@ -367,6 +397,14 @@
       } catch (e) { st.error = say(e, e && e.message); paint(); }
     });
     document.addEventListener('input', function (ev) {
+      if (ev.target.matches('[data-sere="manual-text"]')) {
+        st.manualText = ev.target.value;
+        var saveButton = $('[data-sere="manual-save"]');
+        if (saveButton) saveButton.disabled = false;
+        var savedNote = $('[data-manual-note]');
+        if (savedNote) savedNote.textContent = '';
+        return;
+      }
       var cap = ev.target.closest('[data-sere="caption"]'); if (cap) { st.caption = cap.value.slice(0, 140); return; }
       var txt = ev.target.closest('[data-sere="text"]'); if (txt) { st.text = txt.value.slice(0, 300); var n = $('.sere-say-note'), c = $('[data-sere="create"]'); if (n) n.textContent = (300 - st.text.length) + ' characters left · English voices for now'; if (c) c.disabled = !(st.image && st.text.trim().length >= 2); return; }
       var t = ev.target.closest('[data-sere="start"]'); if (!t) return;
@@ -379,6 +417,30 @@
       if (k === 'close') return close();
       if (k === 'mode') { st.mode = t.dataset.mode; st.error = null; return paint(); }
       if (k === 'engine') { st.engine = t.dataset.engine; document.querySelectorAll('.sere-engine').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.engine === st.engine); }); return; }
+      if (k === 'manual') {
+        if (!S.user || st.failedOwner !== S.user.id) return;
+        var seed = [st.mode === 'say' ? st.text : '', st.caption].filter(Boolean).join('\n');
+        if (st.manualText == null) st.manualText = seed;
+        st.step = 'manual'; paint(); $('[data-sere="manual-text"]').focus(); return;
+      }
+      if (k === 'manual-back') { st.step = 'pick'; paint(); return; }
+      if (k === 'manual-save') {
+        var result = window.SotaPlus && window.SotaPlus.manualDraft(st.failedOwner, st.manualText);
+        var note = $('[data-manual-note]');
+        if (result === 'saved') {
+          note.textContent = 'Saved on this device. Open Moments to review it before posting.';
+          t.disabled = true;
+          $('[data-sere="manual-text"]').readOnly = true;
+          if (go && navigator.onLine !== false) {
+            var openDraft = document.createElement('button');
+            openDraft.type = 'button'; openDraft.className = 'btn sm'; openDraft.textContent = 'Open Moments';
+            openDraft.onclick = function () { close(); go('moments'); };
+            note.appendChild(openDraft);
+          }
+        } else note.textContent = result === 'occupied' ? 'You already have a moment draft. Your writing is still here.'
+          : result === 'empty' ? 'Write something first.' : 'Could not save on this device. Your writing is still here.';
+        return;
+      }
       if (k === 'create') return create();
       if (k === 'check') return check(st.id);
       if (k === 'again') { var keep = st.scenes; st = fresh(); st.scenes = keep; st.open = true; return paint(); }

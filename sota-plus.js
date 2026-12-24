@@ -174,6 +174,81 @@
   }
 
   /* ---------------------------------------------------------------- composer: audience, poll, drafts, undo */
+  // Shared by the normal composer and the offline Photo Sing fallback.
+  // Never replace another draft, send a post or persist the source media.
+  function manualDraft(owner, text) {
+    if (!owner || !S || !S.user || owner !== S.user.id || pendingPost) return 'unavailable';
+    var key = DRAFT_KEY + ':' + owner;
+    var body = document.getElementById('m-body'), link = document.getElementById('m-url');
+    if (!text.trim()) return 'empty';
+    try {
+      var prior = JSON.parse(localStorage.getItem(key) || 'null');
+      if ((prior && (prior.body || prior.url)) || (body && body.value) || (link && link.value)) return 'occupied';
+      localStorage.setItem(key, JSON.stringify({ body: text.trim(), url: '', audience: 'close' }));
+      return 'saved';
+    } catch (_) { return 'unavailable'; }
+  }
+
+  function evidenceFields() {
+    return '<fieldset id="sp-evidence" hidden style="min-width:0;overflow-wrap:anywhere">' +
+      '<legend>Private draft check</legend><p id="sp-figures"></p>' +
+      '<label>Source for this draft <input type="text" id="sp-source" maxlength="240" autocomplete="off" placeholder="Report, price list or URL"></label>' +
+      '<label>Source date <input type="date" id="sp-date"></label>' +
+      '<p class="sub">Check every figure against the source. These notes stay on this device.</p>' +
+      '<button type="button" class="btn sm ghost" id="sp-check">Mark as checked</button>' +
+      '<p role="status" id="sp-label"></p></fieldset>';
+  }
+
+  function draftEvidence(body, saved, save) {
+    var box = document.getElementById('sp-evidence');
+    if (!box || !box.querySelector) return null;
+    var source = box.querySelector('#sp-source'), date = box.querySelector('#sp-date');
+    var check = box.querySelector('#sp-check'), label = box.querySelector('#sp-label');
+    var today = new Date();
+    date.max = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+    var entry = saved && saved.body === body.value && saved.evidence;
+    source.value = entry && typeof entry.source === 'string' ? entry.source : '';
+    date.value = entry && typeof entry.date === 'string' ? entry.date : '';
+    var checked = !!entry && entry.checked === true;
+    var previous = body.value;
+    function valid() { return !!source.value.trim() && !!date.value && date.value <= date.max; }
+    function refresh() {
+      var figures = body.value.match(/(?:FJD?|USD|AUD|GBP)?[$£€]?\s*\d[\d,.]*(?:\s*%|\s*percent)?/gi) || [];
+      box.hidden = !body.value.trim();
+      if (figures.length) box.setAttribute('aria-describedby','sp-label');
+      else box.removeAttribute('aria-describedby');
+      box.querySelector('#sp-figures').textContent = figures.length ? 'Figures to check · ' + figures.map(function (v) { return v.trim(); }).join(', ') : 'Does this draft make a factual claim?';
+      check.disabled = !valid() || checked;
+      label.textContent = checked ? 'Checked by you for this draft.' : !valid()
+        ? (figures.length ? 'Unsupported figure. Add a source and a valid date.' : 'No source recorded.')
+        : 'Source added. Check the current wording.';
+    }
+    function changed() {
+      checked = false;
+      refresh();
+      save();
+    }
+    source.addEventListener('input', changed);
+    date.addEventListener('input', changed);
+    check.onclick = function () {
+      if (!valid() || !body.value.trim()) return;
+      checked = true;
+      if (!save()) checked = false;
+      refresh();
+    };
+    refresh();
+    return function () {
+      if (body.value !== previous) {
+        previous = body.value;
+        checked = false;
+        if (!previous.trim()) { source.value = ''; date.value = ''; }
+      }
+      if (!valid()) checked = false;
+      refresh();
+      return source.value || date.value ? { source: source.value.trim(), date: date.value, checked: checked } : undefined;
+    };
+  }
+
   function composerExtras() {
     return '<div class="sp-compose" id="sp-compose">' +
       '<div class="row wrap" style="gap:8px">' +
@@ -183,6 +258,7 @@
         '<button type="button" class="btn sm ghost" id="sp-idea" aria-expanded="false" aria-controls="sp-review">Suggest a post</button>' +
         '<span class="sub" id="sp-draft-note" role="status"></span>' +
       '</div>' +
+      evidenceFields() +
       '<div id="sp-review" hidden>' +
         '<p class="sub" id="sp-why"></p>' +
         '<textarea id="sp-copy" aria-label="Suggested post" aria-describedby="sp-why" autocomplete="off" maxlength="1000"></textarea>' +
@@ -208,10 +284,11 @@
       if (d && (d.body || d.url) && !body.value && d.audience === 'close') audience.value = 'close';
       if (d && (d.body || d.url) && !body.value) { body.value = d.body || ''; var u = document.getElementById('m-url'); if (u && d.url) u.value = d.url; if (note) note.textContent = 'Draft restored'; }
     } catch (_) {}
+    var evidence = draftEvidence(body, d, save);
     function save() {
       var u = document.getElementById('m-url');
-      if (!owner || !S.user || S.user.id !== owner) return false;
-      try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '', audience: audience.value })); }
+      if (!owner || !S.user || S.user.id !== owner || !body.isConnected || body.disabled) return false;
+      try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '', audience: audience.value, evidence: evidence ? evidence() : undefined })); }
       catch (_) { if (note) note.textContent = 'Could not save on this device.'; return false; }
       if (note) note.textContent = body.value ? 'Draft saved on this device' : '';
       return true;
@@ -248,7 +325,7 @@
         }
         if (body.value || pendingPost) { feedback.textContent = 'Finish your existing post first.'; return; }
         body.value = copy.value.trim();
-        if (!save()) { body.value = ''; feedback.textContent = 'Draft not saved. Try again.'; return; }
+        if (!save()) { body.value = ''; if (evidence) evidence(); feedback.textContent = 'Draft not saved. Try again.'; return; }
         closeReview(); body.focus();
       };
     }
@@ -279,6 +356,8 @@
     var key = DRAFT_KEY + ':' + owner, snapshot;
     try { snapshot = localStorage.getItem(key); } catch (_) {}
     var controls = [body, urlEl, document.getElementById('sp-audience'), document.getElementById('sp-idea')];
+    var evidenceBox = document.getElementById('sp-evidence');
+    if (evidenceBox) controls = controls.concat(Array.from(evidenceBox.querySelectorAll('input,button')));
     if (builder) controls = controls.concat(Array.from(builder.querySelectorAll('input,select')));
     controls = controls.filter(function (el) { return el && !el.disabled; });
     controls.forEach(function (el) { el.disabled = true; });
@@ -312,6 +391,7 @@
         if (poll) { try { await rpc('bv_poll_create', { p_moment: ins.data.id, p_question: poll.q, p_options: poll.opts, p_hours: poll.hours }); } catch (e) { toast(say(e)); } }
         if (!S.user || S.user.id !== owner) return;
         body.value = ''; if (urlEl) urlEl.value = '';
+        if (evidenceBox) evidenceBox.hidden = true;
         if (builder) { builder.hidden = true; builder.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
         toast('Posted'); render();
       } catch (_) { toast('Could not confirm posting. Check your moments before retrying.'); }
@@ -799,7 +879,7 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var v = document.getElementById('sp-viewer'); if (v) v.remove(); } });
   }
 
-  window.SotaPlus = { init: init, inviteRpc: function (n, a) { if (!client) return Promise.reject(new Error('not ready')); return rpc(n, a); }, me: function () { return S && S.me; }, feed: feed, momentCard: momentCard, bar: bar, composerExtras: composerExtras, wireComposer: wireComposer, post: post,
+  window.SotaPlus = { init: init, manualDraft: manualDraft, inviteRpc: function (n, a) { if (!client) return Promise.reject(new Error('not ready')); return rpc(n, a); }, me: function () { return S && S.me; }, feed: feed, momentCard: momentCard, bar: bar, composerExtras: composerExtras, wireComposer: wireComposer, post: post,
     strip: strip, mountStrip: mountStrip, guestList: guestList, sidePanel: sidePanel, open: open, pollUnread: pollUnread, actLine: actLine, roomExtras: roomExtras, highlights: highlights, REACTIONS: REACTIONS,
     koroRead: koroRead, koroHeader: koroHeader, koroMessages: koroMessages, koroReplyBar: koroReplyBar, koroReplyId: koroReplyId, koroReplyClear: koroReplyClear, feedCompat: feedCompat, koroReadCompat: koroReadCompat, koroComposerNote: koroComposerNote };
 })();
