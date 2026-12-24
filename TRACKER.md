@@ -1,3 +1,9 @@
+## 2026-12-24 - Claude - Home stays still on a computer when a script is late (Ops 4133)
+- About 1 desktop load in 18 still jumped (1.26). When a script was slow, `sota-deck-home.js` ran before the app had drawn Home, took the held deck out and put it back. It now waits until the app has said which page it is.
+- `sota-experience.js` puts the deck back (`SotaDeckBox.put`) on the line after it redraws Home. Keep it there: layout read in between counts as a jump.
+- `sota-front.css` also covers the first paint, which was 1220 px wide and widened to the full screen when the app took over.
+- Checks: `tests/deck-hold.test.cjs`. Release `sota-kece-shell-20261224-v263-late`.
+
 ## 2026-12-24 - Claude - The home page no longer jumps while it loads
 - The photo deck and Volau's guide arrived a few seconds late and pushed the page down. Their box is now in the first-paint copy in `index.html`, its room held and the first photo in place from the start, and the same box is kept when the app redraws. Layout shift for a visitor: phone 0.80 to 0.002, computer 0.55 to 0.003.
 - `deck-hold.js` is the same file in every app. Its code is pasted into the template (`tests/deck-hold.test.cjs` checks it word for word), so it costs no extra request.

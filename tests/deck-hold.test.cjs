@@ -31,3 +31,34 @@ test('the held deck height uses the same numbers as the shared deck', () => {
   // once the room is given back, a late Volau error must not take it again
   assert.ok(h.includes('functiondraw(){if(over)return;')&&h.includes('functionstop(){over=true;'));
 });
+// 24 Dec 2026: with a slow script the deck was taken out and put back, and the page jumped by 1.26 on a computer.
+let JSDOM;try{({JSDOM}=require(process.env.JSDOM_MODULE||'jsdom'));}catch(_){}
+for(const worlds of [true,false])test((worlds?'':'(sota-worlds.js failed) ')+'a deck script that runs before the app has drawn Home leaves the held deck alone, then fills that same box',{skip:!JSDOM},async()=>{
+ const dom=new JSDOM('<div id="app" class="bv-welcome sx-app"><main class="sx-content"><section id="sota-deck"><div class="dd"></div></section><div class="sx-panel"></div></main></div>',{runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,app=w.document.getElementById('app'),box=w.document.getElementById('sota-deck');let stopped=0,mounts=0;
+ w.SotaDeckBox={box,stop(){stopped++;}};if(worlds)w.SotaWorlds={worlds:{}};
+ w.DimauDeck={mount(el){mounts++;el.innerHTML='<div class="dd-stage"></div>';}};
+ const frame=()=>new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+ w.eval(home);if(w.document.readyState==='loading')await new Promise(r=>w.document.addEventListener('DOMContentLoaded',r));
+ await frame();
+ assert.ok(box.isConnected,'still there while the page is not known');assert.equal(stopped,0);assert.equal(mounts,0);
+ app.setAttribute('data-front-page','home');await frame();
+ if(!worlds){assert.ok(!box.isConnected,'no empty box is left behind');dom.window.close();return;}
+ assert.ok(box.isConnected,'half known is not known');
+ app.setAttribute('data-world-page','home');await frame();
+ assert.equal(w.document.getElementById('sota-deck'),box);assert.equal(stopped,1);assert.equal(mounts,1);
+ app.setAttribute('data-front-page','people');app.setAttribute('data-world-page','people');await frame();
+ assert.equal(w.document.getElementById('sota-deck'),null,'never on other pages');
+ dom.window.close();
+});
+test('the redraw puts the deck back at once, before anything measures the page',()=>{
+ const x=read('sota-experience.js'),draw=x.indexOf('app.innerHTML=`<a class="sx-skip"'),put=x.indexOf('root.SotaDeckBox?.put?.();',draw);
+ assert.ok(draw>0&&put>draw);
+ assert.equal(x.slice(x.indexOf('\n',draw),put).trim(),'','it is the very next line');
+ assert.match(html,/window\.SotaDeckBox=\{box:box,put:put,/);
+});
+test('the first paint is as wide as the finished Home',()=>{
+ const css=read('sota-front.css').replace(/\/\*[\s\S]*?\*\//g,'');
+ assert.doesNotMatch(css,/\[data-front-page=home\]\[data-world-page=home\]/,'use the selector that also covers the first paint');
+ assert.match(css,/#app\.bv-welcome:is\(\[data-front-page=home\],:not\(\[data-front-page\]\)\):is\(\[data-world-page=home\],:not\(\[data-world-page\]\)\) > main\.sx-content \{/);
+});
