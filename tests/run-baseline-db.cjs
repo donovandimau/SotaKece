@@ -109,6 +109,108 @@ select json_build_object(
   assert.match(platform, /alter publication supabase_realtime add table bulavata\.talanoa_posts;/);
   assert.match(platform, /select cron\.schedule\('sota-koro-vanish-sweep'/);
 
+  // 5. Apply the preview migration only to this disposable database. Inspect raw
+  // server results, including nested rows, before any client-side rendering.
+  await db.exec(fs.readFileSync(path.join(root, 'supabase/migrations/20261224080000_sota_moment_preview_audience.sql'), 'utf8'));
+  const third = '00000000-0000-4000-8000-000000000003';
+  await db.exec(`insert into auth.users(id) values ('${third}');
+    insert into bulavata.profiles(id,handle) values ('${third}','third_test');
+    insert into bulavata.friendships(requester,addressee,status) values ('${me}','${other}','accepted'), ('${other}','${third}','accepted');
+    insert into bulavata.moments(author,body,caption,audience) values
+    ('${me}','ordinary_fixture','sk-preview-v1:friends:hello','friends'),
+    ('${me}','restricted_fixture','sk-preview-v1:close:0:5','close');`);
+  async function viewer(id) {
+    await db.exec(`reset role; set role ${id ? 'authenticated' : 'anon'};
+      set "request.jwt.claim.sub"='${id}';`);
+  }
+  const feed = 'select public.bv_moments_feed2(60) as items';
+  const room = "select public.bv_room('me_test')->'moments' as items";
+  const legacy = 'select * from public.bv_moments_feed(60)';
+  const direct = 'select id,body,caption from public.bv_moments';
+  async function audience(id, friends, close) {
+    await viewer(id);
+    for (const query of [feed,room,legacy,direct]) {
+      const raw = JSON.stringify((await db.query(query)).rows);
+      assert.equal(raw.includes('ordinary_fixture'),friends,query+' friends body');
+      assert.equal(raw.includes('sk-preview-v1:friends:'),friends,query+' friends preview');
+      assert.equal(raw.includes('restricted_fixture'),close,query+' close body');
+      assert.equal(raw.includes('sk-preview-v1:close:'),close,query+' close preview');
+    }
+    await db.exec('reset role');
+  }
+  const restricted = (await db.query("select id from bulavata.moments where body='restricted_fixture'")).rows[0].id;
+  const eligibility = "select bulavata.can_see_moment($1,'close')";
+  const readable = 'select bulavata.can_read_moment_id($1) as allowed';
+  await viewer('');
+  await assert.rejects(db.query(eligibility,[me]),/permission denied/);
+  await assert.rejects(db.query(readable,[restricted]),/permission denied/);
+  await assert.rejects(db.query(feed), /permission denied/);
+  await assert.rejects(db.query(direct), /permission denied/);
+  for (const q of [room,legacy]) assert.doesNotMatch(JSON.stringify((await db.query(q)).rows),/fixture|sk-preview/);
+  await audience(third,false,false);
+  await audience(other,true,false);
+  await viewer(other);
+  await assert.rejects(db.query(eligibility,[me]),/permission denied/);
+  for (const id of [restricted,-1]) assert.equal((await db.query(readable,[id])).rows[0].allowed,false);
+  await db.exec('reset role');
+  await db.exec(`insert into bulavata.close_friends(owner,friend) values ('${me}','${other}');`);
+  await audience(other,true,true);
+  await viewer(other);
+  await assert.rejects(db.query(eligibility,[me]),/permission denied/);
+  assert.equal((await db.query(readable,[restricted])).rows[0].allowed,true);
+  await db.exec('reset role');
+  await db.exec(`delete from bulavata.close_friends where owner='${me}';`);
+  await audience(other,true,false);
+  await db.exec(`insert into bulavata.moments(author,repost_of) select '${other}',id
+    from bulavata.moments where body='ordinary_fixture';`);
+  await viewer(third);
+  const hidden = (await db.query(feed)).rows[0].items;
+  assert.deepEqual(hidden[0].repost,{visible:false});
+  assert.doesNotMatch(JSON.stringify(hidden),/ordinary_fixture|sk-preview/);
+  await viewer(me);
+  const allowed = (await db.query(feed)).rows[0].items.find(row=>row.repost);
+  assert.equal(allowed.repost.body,'ordinary_fixture');
+  await db.exec('reset role');
+  // A friend of the reposter may see the share but not the original. Exercise
+  // the real repost RPC, then grant and revoke access to the original author.
+  await viewer(me);
+  await db.query("insert into public.bv_moments(author,body,caption,audience) values ($1,'reader_fixture','sk-preview-v1:close:0:6','close') returning id",[me]);
+  await db.exec(`reset role; insert into bulavata.close_friends(owner,friend) values ('${me}','${other}');`);
+  await viewer(other);
+  await db.query("select public.bv_moment_repost((select id from public.bv_moments where body='reader_fixture'),'Sharing this')");
+  async function checkRepost(canRead) {
+    await viewer(third);
+    const items = (await db.query(feed)).rows[0].items;
+    assert.equal(JSON.stringify(items).includes('reader_fixture'),canRead);
+    const copies = items.filter(row=>row.repost);
+    assert.equal(copies.length,2);
+    if (canRead) assert.ok(copies.some(row=>row.repost.visible && row.repost.body==='reader_fixture'));
+    else assert.ok(copies.some(row=>JSON.stringify(row.repost)==='{"visible":false}'));
+    await db.exec('reset role');
+  }
+  await checkRepost(false);
+  await db.exec(`insert into bulavata.friendships(requester,addressee,status) values ('${me}','${third}','accepted');`);
+  await checkRepost(false);
+  await db.exec(`insert into bulavata.close_friends(owner,friend) values ('${me}','${third}');`);
+  await checkRepost(true);
+  await db.exec(`delete from bulavata.close_friends where owner='${me}' and friend='${third}';`);
+  await checkRepost(false);
+  // The viewer is friends with both authors. Moving a quote into a
+  // restricted group must remove it from both the list and the count.
+  async function checkCount(expected) {
+    await viewer(third);
+    const rows = (await db.query(feed)).rows[0].items;
+    assert.equal(rows.find(row=>row.body==='ordinary_fixture').repost_count,expected);
+    assert.equal(rows.filter(row=>row.repost && row.repost.body==='ordinary_fixture').length,expected);
+    await db.exec('reset role');
+  }
+  await checkCount(1);
+  await db.exec("update bulavata.moments set audience='close' where repost_of in (select id from bulavata.moments where body='ordinary_fixture')");
+  await checkCount(0);
+  await db.exec(`insert into bulavata.close_friends(owner,friend) values ('${other}','${third}');`);
+  await checkCount(1);
+  console.log('Moment audiences passed for guests, strangers, friends, close friends, revocation and reposts.');
+
   await db.close();
   console.log('baseline schema: rebuilt and matches live inventory', JSON.stringify(built));
 })().catch((e) => { console.error(e); process.exit(1); });

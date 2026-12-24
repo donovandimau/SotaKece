@@ -53,6 +53,10 @@ test('the page asks for the new versions', () => {
   assert.match(html, /\/sota-experience\.css\?v=(20261208-first-visit|20261220-guest-menu|20261221-switcher)/);
   // The page and the offline worker must name the same release, at or after the one this change shipped in.
   const release = /name="sota-release" content="(sota-kece-shell-\d{8}-v(\d+)-[a-z-]+)"/.exec(html);
-  assert.ok(release && Number(release[2]) >= 250, 'a release name on the page');
+  assert.ok(release && Number(release[2]) >= 258, 'a release name on the page');
   assert.ok(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8').includes("const CACHE='" + release[1] + "'"), 'the offline worker names the same release');
+  // An old feed script can show the full body instead of the approved preview.
+  for (const script of ['sota-plus', 'sota-pulse']) {
+    assert.ok(html.includes('src="/' + script + '.js?v=20261224-moment-preview-1"'));
+  }
 });

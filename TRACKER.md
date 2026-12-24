@@ -1,7 +1,7 @@
 ## 2026-12-24 - Claude - Tap counts never carry a person's own words
 - The two usage counters name a tap by the words on the button, so a friend's name, a Village's name or the start of a moment went out with the count. A small script in the head of `index.html` (`id="tapNames"`) now gives each tap a fixed name from the code (id, `data-*` action, class) while the counters read it, then puts the page back before the button itself hears the tap. The site's own main buttons keep their wording through the `SAY` list: add a button's wording there to see it in the numbers as it reads. Never add anyone's own words.
 - The site a friend's link points to is no longer counted; Dimau's own sites and the share menu still are. Taps on plain words count where they were, not what they said.
-- Checks: `tests/tap-names.test.cjs`, and `node scripts/check-tap-names.mjs` (a real browser, the live counters, a made-up member, nothing really sent; `--before` shows the fault). Release `sota-kece-shell-20261224-v258-tapnames`.
+- Checks: `tests/tap-names.test.cjs`, and `node scripts/check-tap-names.mjs` (a real browser, the live counters, a made-up member, nothing really sent; `--before` shows the fault). Release `sota-kece-shell-20261224-v259-tapnames`.
 
 ## 2026-12-22 - Claude - Top deck: the big size
 - Shared `dimau-deck.js` v3.2 from the master (dimau-platform-standard). The front photo fills most of the first screen on phones and computers, and its title grows with it. Swiping, tapping a photo and everything below are unchanged. Cache tag `?v=20261222-deck32`.
@@ -298,6 +298,8 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 - Live: https://sotakece.com
 
 ## Current state
+
+- Moments previews are optional. Close friends previews use only a range in the post. Editing a published post retires the old excerpt.
 - The guest room keeps Talanoa visible through the tablet layout breakpoint.
 - Issue #541 guest-room controls prepared on codex/541-interactive-guest-room for review.
 - Volcanic Dark is an opt-in Home appearance under Design this page, tested locally on branch feat/volcanic-dark-home.
@@ -427,6 +429,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-24 Codex (Ops 4066) - Added author-reviewed Moments excerpts, audience checks and read-on-demand cards.
 
 - 2026-11-27 — Codex — Added Cancel before voluntary sign-out and playful, rotating English farewells to the native account controls. Night-only lines use device-local time.
 - 26 November 2026, Codex — removed the tablet rule hiding Talanoa and its Uro controls in Sema’s guest room.
