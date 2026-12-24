@@ -1,3 +1,9 @@
+## 2026-12-24 - Claude - Tap counts never carry a person's own words
+- The two usage counters name a tap by the words on the button, so a friend's name, a Village's name or the start of a moment went out with the count. A small script in the head of `index.html` (`id="tapNames"`) now gives each tap a fixed name from the code (id, `data-*` action, class) while the counters read it, then puts the page back before the button itself hears the tap. The site's own main buttons keep their wording through the `SAY` list: add a button's wording there to see it in the numbers as it reads. Never add anyone's own words.
+- The site a friend's link points to is no longer counted; Dimau's own sites and the share menu still are. Taps on plain words count where they were, not what they said.
+- Checks: `tests/tap-names.test.cjs`, and `node scripts/check-tap-names.mjs` (a real browser, the live counters, a made-up member, nothing really sent; `--before` shows the fault). Release `sota-kece-shell-20261224-v260-tapnames`.
+- After the first test round: opening somebody's photo is counted as `shared-photo`, not by its address (the wrap round `dimau.track` in the same script; `dimau-glow.js` is a shared copy and is untouched). A picture or song of somebody's own that does not load is counted as `shared-file` on `shared-link`; the site's own `/assets/...` files keep their names. Links the site itself wrote (support link, share box, skin songs) count as leaving again: add a new one to `WROTE`, or give it `data-social-app`. `node scripts/check-tap-names.mjs --pictures` checks just these.
+
 ## 2026-12-22 - Claude - Top deck: the big size
 - Shared `dimau-deck.js` v3.2 from the master (dimau-platform-standard). The front photo fills most of the first screen on phones and computers, and its title grows with it. Swiping, tapping a photo and everything below are unchanged. Cache tag `?v=20261222-deck32`.
 
