@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="sota-release" content="sota-kece-shell-20261224-v259-tapnames">
+<meta name="sota-release" content="sota-kece-shell-20261224-v260-tapnames">
 <title>Sota Kece — alive together</title>
 <meta name="description" content="Sota Kece: a Pacific-first home for your people. Top Mates 16, Talanoa, personal skins, profile music and Our Talanoa Circle. Low data by default.">
 <meta name="theme-color" content="#87CEEB">
@@ -295,7 +295,9 @@ var SAY=["Accept","Already have an account? Sign in","Choose a skin","Continue w
 /* The values of these are action names written in the code. Any other data-* value can be a name or an id, so only the attribute's own name is used. */
 var ACT=/^(sp|tw|ss|iv|hub|hm|pb|cs|sere|safe|tour|mini|tab|view|mode|filter|dps-tab|music-view|sx-auth|sx-member|sx-route|sx-design|world-member|world-tool|world-choice|world-choice-action|guest-jump|guest-theme-group|studio-tab|studio-go|studio-act|social-panel)$/;
 var SKIP=/^(track|private|id|on|state|dg|dd|i18n|noi18n|look|style|layout|sota-(share|glass|mark)|dimau-.*|sk-later)$/;
-var OURS=/(^|\.)(dimau-fintech|sotakece|fijihistory|fijianbible|fijilearn|fijimap|solifiji|dimauventures|dimaugroup)\.com$/;
+var OURS=/(^|\.)((dimau-fintech|sotakece|fijihistory|fijianbible|fijilearn|fijimap|solifiji|dimauventures|dimaugroup|fijiinvestment|fijiculturecorner|vitiauto)\.com|vitidispatch\.app|mydebtcalculator\.app|fhtbcalculator\.co\.uk)$/;
+/* Links the site itself wrote to somebody else's site: the support link, the share box and the songs and sources of its own skins. */
+var WROTE='[data-support-kind],[data-social-app],.sota-share-grid a,.bv-identity-music a,.bv-chosen-song a';
 var DULL=/^(btn|sm|ghost|on|off|glass|card|mine|name|handle)$/;
 var held=[];
 function put(el,attr,value){held.push([el,attr,el.getAttribute(attr)]);el.setAttribute(attr,value);}
@@ -335,12 +337,34 @@ w.addEventListener('click',function(ev){
   else{
     if(!ours(el)||el.hasAttribute('data-track'))put(el,'data-track',name(el));
     /* Where a link in someone's post goes is theirs as well, so that count is not sent at all. */
-    if(el.hostname&&!el.hasAttribute('data-social-app')&&el.hostname!==w.location.hostname&&!OURS.test(el.hostname))put(el,'data-private','');
+    if(el.hostname&&!el.matches(WROTE)&&el.hostname!==w.location.hostname&&!OURS.test(el.hostname))put(el,'data-private','');
   }
   setTimeout(undo,0);
 },true);
 /* Both counters listen on the document, which hears a tap just before the page element does. By then they are done. */
 d.documentElement.addEventListener('click',undo,true);
+/* The site's own pictures are written as /assets/...; a full address is a picture, song or file somebody added, and
+   the address can hold their name or account number. */
+function site(src){return /^\/[a-z0-9]/i.test(src);}
+/* Opening a photo (dimau-glow.js) sends the photo's address through dimau.track. Somebody's own goes as fixed words. */
+var real;w.dimau=w.dimau||{};
+Object.defineProperty(w.dimau,'track',{configurable:true,enumerable:true,get:function(){return real;},set:function(f){
+  real=typeof f!=='function'?f:function(n,p){return f(n,n==='photo_expand'&&!site(p&&p.src)?{src:'shared-photo'}:p);};}});
+/* A picture or song that does not load is counted by its file name and site. For somebody's own the counter reads
+   fixed words, for that one moment, and only a site of ours is still named. The picture itself is never changed. */
+var masked=null;
+function unmask(){if(masked)delete masked.src;masked=null;}
+w.addEventListener('error',function(ev){
+  unmask();
+  var t=ev.target,at,host;
+  if(!t||!t.getAttribute||!/^(img|audio|video|source|track|embed)$/i.test(t.tagName))return;
+  if(site(t.getAttribute('src')||''))return;
+  at=d.createElement('a');at.href=t.src||'';host=/^http/.test(at.protocol)?at.hostname:w.location.hostname;
+  if(host!==w.location.hostname&&host!=='xnxmumbvgtmlpenutlii.supabase.co'&&!OURS.test(host))host='shared-link';
+  Object.defineProperty(t,'src',{configurable:true,value:'https://'+host+'/shared-file'});masked=t;
+  setTimeout(unmask,0);
+},true);
+d.documentElement.addEventListener('error',unmask,true);
 })(window,document);</script>
 <script async src="https://ops.dimau-fintech.com/api/visit?s=sota-kece"></script>
 <!-- css-bundle sota-styles

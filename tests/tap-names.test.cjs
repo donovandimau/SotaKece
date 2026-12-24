@@ -70,6 +70,39 @@ test('the page is as it was before the button itself hears the tap, and after a 
   for(const s of ['.tw-play','.q','.l']){p.tap(s);await new Promise(r=>setTimeout(r,5));assert.equal(p.d.body.innerHTML,before,s);}
 });
 
+test("links the site itself wrote are still counted as leaving, the support link first of all; the same site in someone's post is not",opt,()=>{
+  const p=page(`<section class="dimau-support"><a data-support-kind="once" href="https://buy.stripe.com/4gM">Support with a one-off amount</a></section><nav class="sota-share-grid"><a id="w" href="https://wa.me/?text=x">WhatsApp</a></nav>
+    <div class="bv-identity-music"><a id="k" href="https://www.youtube.com/watch?v=1">Listen at the source ↗</a></div><a id="v" href="https://vitiauto.com/">VitiAuto</a>
+    <div class="bv-shared-media"><a id="b" href="https://buy.stripe.com/mere">Open image link ↗</a><a id="f" href="https://notvitiauto.com/">x</a></div>`);
+  assert.deepEqual(p.tap('.dimau-support a'),['Support with a one-off amount','to buy.stripe.com','Support with a one-off amount']);
+  assert.equal(p.tap('#w')[1],'to wa.me');assert.equal(p.tap('#k')[1],'to www.youtube.com');assert.equal(p.tap('#v')[1],'to vitiauto.com');
+  assert.equal(p.tap('#b')[1],undefined);assert.equal(p.tap('#f')[1],undefined);
+});
+
+test("opening somebody's photo is counted, its address is not; the site's own pictures keep theirs",opt,()=>{
+  const p=page(''),out=[],send=(n,x)=>out.push([n,x]);
+  assert.equal(p.w.dimau.track,undefined,'nothing pretends to be the counter before it has loaded');
+  p.w.dimau=p.w.dimau||{};p.w.dimau.track=send;
+  for(const src of ['https://zq.example/mere-in-hospital.jpg','//zq.example/mere.jpg','https://x.supabase.co/storage/v1/object/sign/22222222/covers/a.jpg?token=1','blob:https://sotakece.com/1','data:image/png;base64,AA',''])p.w.dimau.track('photo_expand',{src});
+  p.w.dimau.track('photo_expand');
+  assert.deepEqual(JSON.parse(JSON.stringify(out)),Array(7).fill(['photo_expand',{src:'shared-photo'}]));
+  out.length=0;p.w.dimau.track('photo_expand',{src:'/assets/beach.jpg'});p.w.dimau.track('signup_open',{mode:'up'});
+  assert.deepEqual(out,[['photo_expand',{src:'/assets/beach.jpg'}],['signup_open',{mode:'up'}]]);
+});
+
+test("a picture or song that does not load is counted without its name or whose site it was, and is itself never changed",opt,async()=>{
+  const link='https://zqshop.example/zqmere-in-hospital.jpg',store='https://xnxmumbvgtmlpenutlii.supabase.co/storage/v1/object/sign/22222222/music/a.mp3?token=1';
+  const p=page(`<img id="a" src="${link}"><audio id="b" src="${store}"></audio><video><source id="c" src="${link}"></video><img id="d" src="/assets/beach.jpg"><img id="e" src="https://sotakece.com/zqmere.jpg"><img id="f" src="blob:https://sotakece.com/zq"><script id="g" type="text/x" src="https://volau.dimau-fintech.com/widget.js"></script>`);
+  const read=[],heard=[];p.w.addEventListener('error',e=>{read.push(e.target.src);},true);
+  const fail=id=>{const e=p.d.getElementById(id);e.onerror=()=>heard.push(e.src);e.dispatchEvent(new p.w.Event('error'));assert.equal(Object.prototype.hasOwnProperty.call(e,'src'),false,id);};
+  'abcdefg'.split('').forEach(fail);
+  assert.deepEqual(read,['https://shared-link/shared-file','https://xnxmumbvgtmlpenutlii.supabase.co/shared-file','https://shared-link/shared-file','https://sotakece.com/assets/beach.jpg','https://sotakece.com/shared-file','https://sotakece.com/shared-file','https://volau.dimau-fintech.com/widget.js']);
+  assert.deepEqual(heard.slice(0,3),[link,store,link],'the page hears the real address');
+  // Something that stops the event early must not leave the picture without its address.
+  p.w.addEventListener('error',e=>e.stopImmediatePropagation(),true);p.d.getElementById('a').dispatchEvent(new p.w.Event('error'));
+  await new Promise(r=>setTimeout(r,5));assert.equal(p.d.getElementById('a').src,link);
+});
+
 test('one tap that makes another names both and leaves nothing behind',opt,()=>{
   const p=page('<button class="one">Mere</button><button class="two">Church choir</button>');
   p.d.querySelector('.one').addEventListener('click',()=>p.d.querySelector('.two').click());
