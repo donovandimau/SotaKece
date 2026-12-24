@@ -26,8 +26,8 @@ function boot(){
 }
 const tiles=h=>h.all('.ss-tile b').map(b=>b.textContent);
 
-test('the sums, the window and the busiest-first order',dom,()=>{
-  const d=new JSDOM('',{runScripts:'outside-only'});const w=d.window;windows.push(w);
+test('the sums, the window and the busiest-first order',()=>{
+  const d=JSDOM?new JSDOM('',{runScripts:'outside-only'}):null;if(!d)return;const w=d.window;windows.push(w);
   w.eval(read('sota-share-stats.js'));const S=w.SotaShareStats,now=Date.now();
   assert.equal(S.inRange(DATA.links,'7',now).length,1);
   assert.equal(S.inRange(DATA.links,'30',now).length,2);

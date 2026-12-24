@@ -200,11 +200,13 @@
     if (!body) return;
     var owner = S && S.user && S.user.id;
     var audience = document.getElementById('sp-audience'), suggestedFor;
-    var draftKey = owner ? DRAFT_KEY + ':' + owner : DRAFT_KEY;
+    if (!owner) return;
+    body.dataset.draftOwner = owner;
+    var draftKey = DRAFT_KEY + ':' + owner;
     try {
-      var d = JSON.parse(localStorage.getItem(draftKey) || localStorage.getItem(DRAFT_KEY) || 'null');
-      if (d && d.body && !body.value && d.audience === 'close') audience.value = 'close';
-      if (d && d.body && !body.value) { body.value = d.body; var u = document.getElementById('m-url'); if (u && d.url) u.value = d.url; if (note) note.textContent = 'Draft restored'; }
+      var d = JSON.parse(localStorage.getItem(draftKey) || 'null');
+      if (d && (d.body || d.url) && !body.value && d.audience === 'close') audience.value = 'close';
+      if (d && (d.body || d.url) && !body.value) { body.value = d.body || ''; var u = document.getElementById('m-url'); if (u && d.url) u.value = d.url; if (note) note.textContent = 'Draft restored'; }
     } catch (_) {}
     function save() {
       var u = document.getElementById('m-url');
@@ -254,16 +256,12 @@
     body.addEventListener('input', save);
     var u = document.getElementById('m-url'); if (u) u.addEventListener('input', save);
   }
-  function clearDraft() {
-    try {
-      localStorage.removeItem(DRAFT_KEY + ':' + S.user.id);
-      localStorage.removeItem(DRAFT_KEY);
-    } catch (_) {}
-  }
-
   // Replaces postMoment: a short undo window, then audience + optional poll go with the post.
   async function post() {
     var body = document.getElementById('m-body'), urlEl = document.getElementById('m-url');
+    if (pendingPost) return toast('A post is already in progress.');
+    var owner = S && S.user && S.user.id;
+    if (!owner || !body || body.dataset.draftOwner !== owner) return;
     var review = document.getElementById('sp-review');
     if (review && !review.hidden) return toast('Save or dismiss the suggestion before posting.');
     var b = (body && body.value.trim()) || '', u = (urlEl && urlEl.value.trim()) || '';
@@ -276,24 +274,49 @@
       if (q && opts.length >= 2) poll = { q: q, opts: opts.slice(0, 4), hours: Number(document.getElementById('sp-poll-hours').value) || 24 };
       else if (q || opts.length) return toast('A poll needs a question and at least two options.');
     }
-    if (pendingPost) { clearTimeout(pendingPost.timer); pendingPost = null; }
+    // Keep the draft intact until the insert succeeds. Only this attempt owns its Undo.
+    var attempt = pendingPost = {};
+    var key = DRAFT_KEY + ':' + owner, snapshot;
+    try { snapshot = localStorage.getItem(key); } catch (_) {}
+    var controls = [body, urlEl, document.getElementById('sp-audience'), document.getElementById('sp-idea')];
+    if (builder) controls = controls.concat(Array.from(builder.querySelectorAll('input,select')));
+    controls = controls.filter(function (el) { return el && !el.disabled; });
+    controls.forEach(function (el) { el.disabled = true; });
     var left = UNDO_SECONDS, box = document.createElement('div');
     box.className = 'sp-undo glass'; box.setAttribute('role', 'status');
     box.innerHTML = '<span>Posting in <b>' + left + '</b>s…</span><button type="button" class="btn sm ghost">Undo</button>';
     document.body.appendChild(box);
-    var tick = setInterval(function () { left--; var bEl = box.querySelector('b'); if (bEl) bEl.textContent = left; }, 1000);
-    function done() { clearInterval(tick); box.remove(); pendingPost = null; }
-    box.querySelector('button').onclick = function () { clearTimeout(pendingPost.timer); done(); toast('Not posted. Your draft is still here.'); };
-    pendingPost = { timer: setTimeout(async function () {
-      done();
-      var ins = await client.from('bv_moments').insert({ author: S.user.id, body: b || null, media_url: u || null, audience: audience }).select('id').single();
-      if (ins.error) return toast(ins.error.message);
-      if (poll) { try { await rpc('bv_poll_create', { p_moment: ins.data.id, p_question: poll.q, p_options: poll.opts, p_hours: poll.hours }); } catch (e) { toast(say(e)); } }
-      clearDraft(); toast('Posted'); render();
-    }, UNDO_SECONDS * 1000) };
-    if (body) body.value = ''; if (urlEl) urlEl.value = '';
-    if (builder) { builder.hidden = true; builder.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
-    clearDraft();
+    var tick = setInterval(function () { box.querySelector('b').textContent = --left; }, 1000);
+    function hideUndo() { clearInterval(tick); box.remove(); }
+    function finish() {
+      controls.forEach(function (el) { el.disabled = false; });
+      if (pendingPost === attempt) pendingPost = null;
+    }
+    box.querySelector('button').onclick = function () {
+      if (pendingPost !== attempt || attempt.sending) return;
+      clearTimeout(attempt.timer); hideUndo(); finish();
+      toast('Not posted. Your draft is still here.');
+    };
+    attempt.timer = setTimeout(async function () {
+      if (pendingPost !== attempt) return;
+      attempt.sending = true;
+      hideUndo();
+      try {
+        if (!S.user || S.user.id !== owner) return;
+        var ins = await client.from('bv_moments').insert({ author: owner, body: b || null, media_url: u || null, audience: audience }).select('id').single();
+        if (ins.error) return toast('Could not post. Your draft is still here.');
+        try {
+          if (snapshot && localStorage.getItem(key) === snapshot) localStorage.removeItem(key);
+        } catch (_) {}
+        if (!S.user || S.user.id !== owner) return;
+        if (poll) { try { await rpc('bv_poll_create', { p_moment: ins.data.id, p_question: poll.q, p_options: poll.opts, p_hours: poll.hours }); } catch (e) { toast(say(e)); } }
+        if (!S.user || S.user.id !== owner) return;
+        body.value = ''; if (urlEl) urlEl.value = '';
+        if (builder) { builder.hidden = true; builder.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
+        toast('Posted'); render();
+      } catch (_) { toast('Could not confirm posting. Check your moments before retrying.'); }
+      finally { finish(); }
+    }, UNDO_SECONDS * 1000);
   }
 
   /* ---------------------------------------------------------------- stories strip + memories */
