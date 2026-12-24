@@ -70,6 +70,14 @@ test('the page is as it was before the button itself hears the tap, and after a 
   for(const s of ['.tw-play','.q','.l']){p.tap(s);await new Promise(r=>setTimeout(r,5));assert.equal(p.d.body.innerHTML,before,s);}
 });
 
+test('joining, signing in, sharing and support are counted by their own words, wherever those words are written',()=>{
+  const say=JSON.parse(/var SAY=(\[.*?\]);/.exec(src)[1]),root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+  const want={'index.html':['Continue with Google','Continue with Facebook','Create my room','Make my room','Sign in'],'skin-studio.js':['Join free'],'sota-worlds.js':['Create your space'],'dimau-support.js':['Support with a one-off amount']};
+  for(const f of Object.keys(want))for(const words of want[f]){assert.ok(read(f).replace(/<script id="tapNames">[\s\S]*?<\/script>/,'').includes(words),f+' still says '+words);assert.ok(say.includes(words),words);}
+  const apps=[...read('sota-share.js').matchAll(/\['([A-Za-z]+)','[a-z]+','#[0-9a-f]{6}'/g)].map(m=>m[1]);
+  assert.equal(apps.length,5);for(const name of apps)assert.ok(say.includes(name),name);
+});
+
 test("links the site itself wrote are still counted as leaving, the support link first of all; the same site in someone's post is not",opt,()=>{
   const p=page(`<section class="dimau-support"><a data-support-kind="once" href="https://buy.stripe.com/4gM">Support with a one-off amount</a></section><nav class="sota-share-grid"><a id="w" href="https://wa.me/?text=x">WhatsApp</a></nav>
     <div class="bv-identity-music"><a id="k" href="https://www.youtube.com/watch?v=1">Listen at the source ↗</a></div><a id="v" href="https://vitiauto.com/">VitiAuto</a>
