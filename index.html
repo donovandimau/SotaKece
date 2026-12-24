@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="sota-release" content="sota-kece-shell-20261222-v257-bigdeck">
+<meta name="sota-release" content="sota-kece-shell-20261224-v258-tapnames">
 <title>Sota Kece — alive together</title>
 <meta name="description" content="Sota Kece: a Pacific-first home for your people. Top Mates 16, Talanoa, personal skins, profile music and Our Talanoa Circle. Low data by default.">
 <meta name="theme-color" content="#87CEEB">
@@ -284,6 +284,64 @@ nav.bottom button.on{background:#fff;color:var(--accent);box-shadow:0 2px 10px r
   font-weight:500;color:var(--ink-soft);transition:.15s}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(20,59,82,.1)}
 </style>
+<script id="tapNames">/* Tap counts never carry a person's own words (24 Dec 2026). The two usage counters name a tap by the words
+   on the button, and here those can be a friend, a Village, a message or a song. This runs before both of them and
+   gives the tap a fixed name from the code (id, data-* action, class) for that one moment, then puts the page back.
+   Only wording listed in SAY is sent as it reads. See tests/tap-names.test.cjs and scripts/check-tap-names.mjs. */
+(function(w,d){
+var CTRL='a,button,summary,[role=button],[role=tab],[role=menuitem],[role=link],input[type=submit],input[type=button],[data-track]';
+/* The words on Sota Kece's own main buttons. Nobody's own words belong here. */
+var SAY=["Accept","Already have an account? Sign in","Choose a skin","Continue with Google","Copy link","Create account","Customise this example ↗","Delete my data","Design this page","Design this page ✎","Expand player","Explore Sota Kece ✦","Explore every world ✦","Explore everything ✦","Find a friend ↗","Groove","Home","Install Sota Kece","Join free","Join the circle","Menu","Moments","Music","Mute","My space","New here? Sign up","Next song","Open Music","Open Sere songs","Pause","Previous song","Privacy","Pulse alerts","Room Studio ↗","Search Sota Kece","See my connections","Share Sota Kece","Share a moment ↗","Share this song","Sign in","Sign out","Skins & collections ↗","Sota Kece home","Start a Village ↗","Support with a one-off amount","Talanoa","Talanoa circles","Terms","Try Room Studio ↗","Your 3D world","or create your space","✨ Glow","🌌 Aurora","🎤 Make a photo sing","🪩 Disco"];
+/* The values of these are action names written in the code. Any other data-* value can be a name or an id, so only the attribute's own name is used. */
+var ACT=/^(sp|tw|ss|iv|hub|hm|pb|cs|sere|safe|tour|mini|tab|view|mode|filter|dps-tab|music-view|sx-auth|sx-member|sx-route|sx-design|world-member|world-tool|world-choice|world-choice-action|guest-jump|guest-theme-group|studio-tab|studio-go|studio-act|social-panel)$/;
+var SKIP=/^(track|private|id|on|state|dg|dd|i18n|noi18n|look|style|layout|sota-(share|glass|mark)|dimau-.*|sk-later)$/;
+var OURS=/(^|\.)(dimau-fintech|sotakece|fijihistory|fijianbible|fijilearn|fijimap|solifiji|dimauventures|dimaugroup)\.com$/;
+var DULL=/^(btn|sm|ghost|on|off|glass|card|mine|name|handle)$/;
+var held=[];
+function put(el,attr,value){held.push([el,attr,el.getAttribute(attr)]);el.setAttribute(attr,value);}
+function undo(){var x;while((x=held.pop())){if(x[2]===null)x[0].removeAttribute(x[1]);else x[0].setAttribute(x[1],x[2]);}}
+function plain(v){return typeof v==='string'&&v.length<=30&&/^[a-z]+([_-][a-z]+)*$/i.test(v);}
+function tidy(v){return String(v||'').replace(/\s+/g,' ').trim();}
+function ours(el){
+  var all=['aria-label','title','alt','name','value'].map(function(a){return el.getAttribute(a);}).concat(el.textContent),some=false,i,t;
+  if(el.id&&!plain(el.id))return false;
+  for(i=0;i<all.length;i++){t=tidy(all[i]);if(t){some=true;if(SAY.indexOf(t)<0)return false;}}
+  return some;
+}
+function name(el){
+  var i,a,m,call,other='',own=el.getAttribute('data-track'),kinds,near;
+  if(own&&/^home-deck-[a-z]{1,20}$/.test(own))return own;
+  if(plain(el.id))return el.id;
+  for(i=0;i<el.attributes.length;i++){a=el.attributes[i];m=/^data-(.+)$/.exec(a.name);if(!m||SKIP.test(m[1]))continue;
+    if(ACT.test(m[1])&&plain(a.value))return m[1]+'-'+a.value;
+    other=other||m[1];}
+  call=/^\s*(?:window\.)?([A-Za-z]{2,24})\((?:'([a-z]{1,16})'\))?/.exec(el.getAttribute('onclick')||'');
+  if(call&&call[1]==='go'&&call[2])return 'go-'+call[2];
+  if(other)return other;
+  if(call)return call[1];
+  kinds=tidy(el.getAttribute('class')).split(' ').filter(function(k){return plain(k)&&!DULL.test(k);}).slice(0,2).join('-');
+  if(kinds)return kinds.slice(0,40);
+  for(near=el.parentElement;near&&!plain(near.id);)near=near.parentElement;
+  return (near?near.id+'-':'sota-')+el.localName;
+}
+w.addEventListener('click',function(ev){
+  undo();
+  var path=(ev.composedPath&&ev.composedPath())||[],t=path[0]||ev.target,el=null,i;
+  if(!t||!t.getAttribute)return;
+  if(!path.length)for(i=t;i;i=i.parentElement)path.push(i);
+  for(i=0;i<path.length;i++){if(!path[i].matches)continue;if(path[i].localName==='dimau-app-switcher')return;if(!el&&path[i].matches(CTRL))el=path[i];}
+  /* Not on a button: the count keeps where the tap was, not the words under it. */
+  if(!el)put(t,'alt','words');
+  else{
+    if(!ours(el)||el.hasAttribute('data-track'))put(el,'data-track',name(el));
+    /* Where a link in someone's post goes is theirs as well, so that count is not sent at all. */
+    if(el.hostname&&!el.hasAttribute('data-social-app')&&el.hostname!==w.location.hostname&&!OURS.test(el.hostname))put(el,'data-private','');
+  }
+  setTimeout(undo,0);
+},true);
+/* Both counters listen on the document, which hears a tap just before the page element does. By then they are done. */
+d.documentElement.addEventListener('click',undo,true);
+})(window,document);</script>
 <script async src="https://ops.dimau-fintech.com/api/visit?s=sota-kece"></script>
 <!-- css-bundle sota-styles
 <link rel="stylesheet" href="/skins.css?v=20261025-art-skins">
