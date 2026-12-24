@@ -419,7 +419,7 @@
   async function loadMoments() {
     var requestState = st, seq = st.seq, viewer = S.user && S.user.id;
     try {
-      var r = window.SotaPlus && window.SotaPlus.feedCompat ? await window.SotaPlus.feedCompat(client) : await client.rpc('bv_moments_feed', { lim: 60 });
+      var r = window.SotaPlus && window.SotaPlus.feedCompat ? await window.SotaPlus.feedCompat(client) : await client.rpc('bv_moments_feed2', { lim: 60 });
       if (requestState !== st || seq !== st.seq || !S.user || S.user.id !== viewer || !r || r.error) return;
       st.moments = Array.isArray(r.data) ? r.data.filter(function (m) { return m && m.visible !== false; }).slice(0, 3) : [];
       var el = $('#tw-moments'); if (el) el.innerHTML = momentsStrip();

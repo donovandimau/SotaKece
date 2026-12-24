@@ -865,11 +865,8 @@
      Once the migrations run, these take the new path automatically. */
   function missingFn(err) { var m = (err && (err.message || '')) + ' ' + (err && err.code || ''); return /PGRST202|42883|Could not find the function|does not exist/i.test(m); }
   async function feedCompat(sb) {
-    var r = await sb.rpc('bv_moments_feed2', { lim: 60 });
-    if (!r.error || !missingFn(r.error)) return r;
-    var old = await sb.rpc('bv_moments_feed', { lim: 60 });
-    if (old.error) return old;
-    return { data: (old.data || []).map(function (m) { m.audience = 'friends'; m.reactions = { counts: {}, mine: null }; m.comment_count = 0; m.edit_count = 0; m.repost_count = 0; m.poll = null; m.repost = null; m.compat = true; return m; }), error: null };
+    // Fail closed. The legacy feed omits the close-friends check.
+    return sb.rpc('bv_moments_feed2', { lim: 60 });
   }
   async function koroReadCompat(sb, crewId) {
     var r = await sb.rpc('bv_crew_messages2', { p_crew: crewId, lim: 80 });

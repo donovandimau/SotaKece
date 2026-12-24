@@ -199,3 +199,19 @@ test('without Plus, both page and room keep a working access-checked reader',asy
   await read(button);
   assert.doesNotMatch(q('main').innerHTML,/Details/);
 });
+test('missing audience-aware RPC never retries through the unrestricted feed',async t=>{
+  const {api}=boot(t);
+  const calls=[];
+  const unavailable={error:{code:'PGRST202'}};
+  const result=await api.feedCompat({rpc:async name=>{
+    calls.push(name);
+    return name==='bv_moments_feed2'?unavailable:{data:[post]};
+  }});
+  assert.equal(result,unavailable);
+  assert.deepEqual(calls,['bv_moments_feed2']);
+  for(const file of ['index.html','sota-pulse.js','sota-plus.js']){
+    const source=fs.readFileSync(require.resolve('../'+file),'utf8');
+    assert.doesNotMatch(source,/\bbv_moments_feed\b/,file);
+    assert.match(source,/\bbv_moments_feed2\b/,file);
+  }
+});

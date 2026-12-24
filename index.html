@@ -725,7 +725,7 @@ async function answerSpark(id){
 function fallbackMoment(m){
   if(!m || m.visible===false || !m.body)return '';
   if(!String(m.caption||'').startsWith('sk-preview-v1:'))return esc(m.body);
-  // The legacy feed lacks audience metadata. Only expand after a fresh access check.
+  // Without Plus, keep the excerpt collapsed and recheck access before opening.
   return `<button type="button" class="btn sm" aria-expanded="false" data-post="${esc(String(m.id))}" onclick="readFallbackMoment(this)">Read full post</button><div hidden></div>`;
 }
 async function readFallbackMoment(button){
@@ -749,7 +749,7 @@ async function viewMoments(){
   const run=viewRun();
   shell(`<div class="empty glass card" role="status"><em>🐚</em>Loading…</div>`);
   if(S.plusView&&window.SotaPlus)return window.SotaPlus.open(S.plusView);
-  const {data,error} = await requestResult(window.SotaPlus?window.SotaPlus.feedCompat(sb):sb.rpc("bv_moments_feed",{lim:60}));
+  const {data,error} = await requestResult(window.SotaPlus?window.SotaPlus.feedCompat(sb):sb.rpc("bv_moments_feed2",{lim:60}));
   if(!currentView(run))return;
   if(error)return viewError('your moments','viewMoments()');
   shell(`
