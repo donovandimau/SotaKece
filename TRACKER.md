@@ -1,3 +1,6 @@
+## 2026-12-23 - Claude - Top deck: arrow keys keep working
+- Owner: "red team this, and fix it". After one arrow key the shared deck dropped keyboard focus, so only one more card could be reached. Focus now follows the front card. Shared `dimau-deck.js` v3.3 from the master (dimau-platform-standard), tag `?v=20261223-deck33`.
+- Red team, same day: three tests passed without checking anything when jsdom was missing; they now skip, which the workflow rejects. The release test compares the page with `sw.js`.
 ## 2026-12-24 - Claude - Tap counts never carry a person's own words
 - The two usage counters name a tap by the words on the button, so a friend's name, a Village's name or the start of a moment went out with the count. A small script in the head of `index.html` (`id="tapNames"`) now gives each tap a fixed name from the code (id, `data-*` action, class) while the counters read it, then puts the page back before the button itself hears the tap. The site's own main buttons keep their wording through the `SAY` list: add a button's wording there to see it in the numbers as it reads. Never add anyone's own words.
 - The site a friend's link points to is no longer counted; Dimau's own sites and the share menu still are. Taps on plain words count where they were, not what they said.

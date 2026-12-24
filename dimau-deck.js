@@ -1,4 +1,5 @@
-/* Dimau Discover deck v3.2 (22 Dec 2026: owner - "roll the big top deck out to all the other apps").
+/* Dimau Discover deck v3.3 (23 Dec 2026: arrow keys keep working after the first press; keyboard focus follows the front card).
+   v3.2 (22 Dec 2026: owner - "roll the big top deck out to all the other apps").
    The front photo fills most of the first screen, by ONE shared rule (sizeDeck): up to 62% of the window width on desktop,
    84% on phones, never taller than the room under the header, never wider than its own column. Titles grow with the photo.
    v3.1 (21 Dec 2026: owner rule - every app's top deck follows the SAME size rule and swipes at the SAME slower speed.
@@ -468,11 +469,12 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
     function syncMeta(idx, commit) {
       if (idx !== lastSyncedIdx) {
         lastSyncedIdx = idx;
+        // Keyboard focus follows the front card. Dropping it (blur) sent the next arrow key to the page, so keys worked once.
+        const hadFocus = cards.indexOf(document.activeElement) > -1;
         for (let k = 0; k < n; k++) {
           const isAct = k === idx;
           cards[k].classList.toggle('dd-active', isAct);
           cards[k].tabIndex = isAct ? 0 : -1;
-          if (!isAct && document.activeElement === cards[k] && cards[k].blur) cards[k].blur();
           let d = mod(k - idx, n);
           if (d > n * 0.5) d -= n;
           cards[k].setAttribute('aria-hidden', Math.abs(d) > 2.05 ? 'true' : 'false');
@@ -484,6 +486,7 @@ html body .dd.dd .dd-card{width:var(--w)!important;aspect-ratio:4/3!important;he
             });
           }
         }
+        if (hadFocus && document.activeElement !== cards[idx]) cards[idx].focus({ preventScroll: true });
       }
       if (commit && idx !== committedIdx) {
         committedIdx = idx;

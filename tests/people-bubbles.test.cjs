@@ -32,8 +32,8 @@ function boot({people=PEOPLE}={}){
   return {w,calls,inserts,rooms,koro,q:s=>w.document.querySelector(s),all:s=>[...w.document.querySelectorAll(s)]};
 }
 
-test('the physics pushes bubbles apart and keeps them inside the stage',()=>{
-  const d=JSDOM?new JSDOM('',{runScripts:'outside-only'}):null;if(!d)return;const w=d.window;windows.push(w);
+test('the physics pushes bubbles apart and keeps them inside the stage',dom,()=>{
+  const d=new JSDOM('',{runScripts:'outside-only'});const w=d.window;windows.push(w);
   w.eval(read('sota-people-bubbles.js'));const B=w.SotaPeopleBubbles;
   const nodes=B.nodesFor(PEOPLE,HUBS,300,260);
   assert.equal(nodes.length,4);
