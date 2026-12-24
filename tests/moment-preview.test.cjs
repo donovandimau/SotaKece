@@ -27,7 +27,7 @@ function boot(t) {
     api.wireComposer();
   }
   mount();
-  return { w, q, input, writes, state, mount, api, client, send:()=>send() };
+  return { w, q, input, writes, state, mount, api, client, send:()=>send(), pending:()=>typeof send==="function" };
 }
 const body = 'First sentence. Details left out.';
 const post = {id:1, body, audience:'friends', caption:'sk-preview-v1:friends:Short <img src=x>'};
@@ -133,7 +133,7 @@ test('published edits use the full original, preserve media and allow cancellati
   assert.equal(writes[0].args.p_body,'Revised');
 });
 test('an audience selector replacement cannot silently widen a reviewed post',async t=>{
-  const {q,input,api}=boot(t);
+  const {q,input,api,writes,pending}=boot(t);
   input('#sp-audience','close');
   input('#m-body',body);
   q('#sp-suggest-excerpt').click();
@@ -141,13 +141,20 @@ test('an audience selector replacement cannot silently widen a reviewed post',as
   q('#sp-audience').outerHTML='<select id="sp-audience"><option value="friends">All</option></select>';
   await api.post();
   assert.equal(q('.sp-undo'),null);
+  assert.equal(pending(),false);
+  assert.deepEqual(writes,[]);
 });
 test('a reader switching accounts during an in-flight read never receives the body',async t=>{
   const {q,client,api,state}=boot(t);
   q('main').innerHTML=api.momentBody(post);
-  client.result={data:post};
-  q('button').click();
+  let finish;
+  client.from=()=>({select:()=>({eq:()=>({single:()=>new Promise(resolve=>{finish=resolve;})})})});
+  const button=q('[data-sp="read-moment"]');
+  button.click();
+  assert.equal(typeof finish,'function');
+  assert.equal(button.disabled,true);
   state.user.id='two';
+  finish({data:post});
   await flush();
   assert.doesNotMatch(q('main').innerHTML,/Details/);
 });
@@ -159,7 +166,7 @@ test('the Home strip uses approved copy only and excludes nested repost bodies',
   w.scrollTo=()=>{};
   client.channel=()=>({on(){return this;},subscribe(){return this;}});
   client.removeChannel=()=>{};
-  client.rpc=async name=>({data:name==='bv_moments_feed2'?[post,{repost:{body}}, {...post,edited_at:'today'}]:[]});
+  client.rpc=async name=>({data:name==='bv_moments_feed2'?[{...post,visible:false},post,{repost:{body}}, {...post,edited_at:'today'}]:[]});
   w.eval(fs.readFileSync(require.resolve('../sota-pulse.js'),'utf8'));
   w.SotaPulse.init({client,state,toast(){},esc:s=>String(s).replaceAll('<','&lt;'),ago:()=>'now',openRoom(){},
     shell:html=>{q('main').innerHTML=html;},go(){}});
@@ -168,4 +175,27 @@ test('the Home strip uses approved copy only and excludes nested repost bodies',
   assert.equal(cards.querySelectorAll('.tw-moment').length,3);
   assert.equal(cards.textContent.split('Short').length,2);
   assert.doesNotMatch(cards.innerHTML,/Details|<img/);
+  client.rpc=async name=>({data:name==='bv_moments_feed2'?[{...post,visible:false}]:[]});
+  await w.SotaPulse.view(); await flush();
+  assert.equal(q('.tw-moments'),null);
+});
+test('without Plus, both page and room keep a working access-checked reader',async t=>{
+  const {q,w,client}=boot(t);
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+  const src=html.slice(html.indexOf('function fallbackMoment('),html.indexOf('async function viewMoments('));
+  assert.equal(html.split('fallbackMoment(m)').length-1,3);
+  const [render,read]=w.Function('sb','esc','viewRun','currentView','requestResult','toast',
+    src+';return [fallbackMoment,readFallbackMoment]')(client,s=>s,()=>({user:'one'}),()=>true,r=>r,()=>{});
+  assert.equal(render({...post,caption:'ordinary'}),body);
+  q('main').innerHTML=render(post);
+  assert.doesNotMatch(q('main').innerHTML,/Details|Short/);
+  const button=q('[data-post]');
+  client.result={data:{...post,body:'Details <img>'}};
+  await read(button);
+  assert.equal(button.nextElementSibling.textContent,'Details <img>');
+  assert.equal(q('img'),null);
+  await read(button);
+  client.result={error:true};
+  await read(button);
+  assert.doesNotMatch(q('main').innerHTML,/Details/);
 });

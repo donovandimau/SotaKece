@@ -403,11 +403,10 @@
   }
   /* A few of the newest moments from friends, so Home shows what people are doing, not what the app is. */
   function momentsStrip() {
-    var list = (st.moments || []).slice(0, 3);
+    var list = st.moments || [];
     if (!list.length) return '';
     return '<section class="tw-moments" aria-labelledby="tw-moments-title"><header><h2 id="tw-moments-title">Latest moments</h2><button type="button" class="tw-viti-more" data-tw="moment">See all moments ↗</button></header><div class="tw-moments-row">' +
       list.map(function (m) {
-        if (m.visible === false) return '';
         // Missing captions on nested reposts are not permission to quote the original.
         var text = window.SotaPlus && window.SotaPlus.feedText
           ? window.SotaPlus.feedText(m) : (m.caption ? '' : String(m.body || ''));
@@ -420,9 +419,9 @@
   async function loadMoments() {
     var requestState = st, seq = st.seq, viewer = S.user && S.user.id;
     try {
-      var r = window.SotaPlus && window.SotaPlus.feedCompat ? await window.SotaPlus.feedCompat(client) : await client.rpc('bv_moments_feed', { lim: 3 });
+      var r = window.SotaPlus && window.SotaPlus.feedCompat ? await window.SotaPlus.feedCompat(client) : await client.rpc('bv_moments_feed', { lim: 60 });
       if (requestState !== st || seq !== st.seq || !S.user || S.user.id !== viewer || !r || r.error) return;
-      st.moments = Array.isArray(r.data) ? r.data.slice(0, 3) : [];
+      st.moments = Array.isArray(r.data) ? r.data.filter(function (m) { return m && m.visible !== false; }).slice(0, 3) : [];
       var el = $('#tw-moments'); if (el) el.innerHTML = momentsStrip();
     } catch (_) {}
   }

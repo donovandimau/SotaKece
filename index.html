@@ -722,6 +722,29 @@ async function answerSpark(id){
 }
 
 /* ================= MOMENTS ================= */
+function fallbackMoment(m){
+  if(!m || m.visible===false || !m.body)return '';
+  if(!String(m.caption||'').startsWith('sk-preview-v1:'))return esc(m.body);
+  // The legacy feed lacks audience metadata. Only expand after a fresh access check.
+  return `<button type="button" class="btn sm" aria-expanded="false" data-post="${esc(String(m.id))}" onclick="readFallbackMoment(this)">Read full post</button><div hidden></div>`;
+}
+async function readFallbackMoment(button){
+  const holder=button.nextElementSibling;
+  if(!holder.hidden){
+    holder.textContent=''; holder.hidden=true;
+    button.setAttribute('aria-expanded','false'); button.textContent='Read full post'; return;
+  }
+  const run=viewRun(false);
+  if(!run.user||button.disabled)return;
+  button.disabled=true;
+  try{
+    const {data,error}=await requestResult(sb.from('bv_moments').select('id,body').eq('id',button.dataset.post).single());
+    if(!currentView(run)||!button.isConnected)return;
+    if(error||!data?.body||String(data.id)!==button.dataset.post)return toast('This post is unavailable.');
+    holder.textContent=data.body; holder.hidden=false;
+    button.setAttribute('aria-expanded','true'); button.textContent='Show less';
+  }finally{button.disabled=false;}
+}
 async function viewMoments(){
   const run=viewRun();
   shell(`<div class="empty glass card" role="status"><em>🐚</em>Loading…</div>`);
@@ -742,7 +765,7 @@ async function viewMoments(){
         <div class="row" style="margin-top:9px"><div class="spacer"></div>
           <button class="btn sm" onclick="postMoment()">Post</button></div>
       </div>
-      ${(data||[]).length? (data||[]).map(m=>window.SotaPlus?window.SotaPlus.momentCard(m):`<div class="moment">${m.caption?'Open Moments to read this post':esc(m.body||'')}</div>`).join("")
+      ${(data||[]).length? (data||[]).map(m=>window.SotaPlus?window.SotaPlus.momentCard(m):`<div class="moment">${fallbackMoment(m)}</div>`).join("")
         : `<div class="glass card empty"><em>🐚</em>Nothing yet. Your moments live here — permanently.</div>`}
       ${window.SotaWell?.feedEnd(data)||''}
     </div>
@@ -845,7 +868,7 @@ async function viewRoom(){
         <h3>Moments</h3>
         ${(R.moments||[]).length? R.moments.map(m=>`
           <div class="scrawl" style="border-left-color:${esc(p.room_accent)}">
-            ${window.SotaPlus?.momentBody ? window.SotaPlus.momentBody(m) : m.caption ? '' : esc(m.body||'')}
+            ${window.SotaPlus?.momentBody ? window.SotaPlus.momentBody(m) : fallbackMoment(m)}
             ${mediaMarkup(m.media_url)}
             <div class="ago" style="margin-top:6px">${ago(m.created_at)}${m.audience==='close'?' · 🟢 close friends':''}${m.edited_at?' · edited':''}</div>${window.SotaPlus?.bar('moment',m.id,m.reactions,m.comment_count)||''}</div>`).join("")
           : `<div class="empty"><em>🐚</em>No moments yet.</div>`}
