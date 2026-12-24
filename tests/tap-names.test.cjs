@@ -75,3 +75,10 @@ test('one tap that makes another names both and leaves nothing behind',opt,()=>{
   p.d.querySelector('.one').addEventListener('click',()=>p.d.querySelector('.two').click());
   p.tap('.one');assert.deepEqual(p.first,['one','two']);assert.equal(p.d.querySelectorAll('[data-track],[data-private],[alt]').length,0);
 });
+
+test("no id on the page is made from a person's name, handle or words, since a plain id is used as the tap's name",()=>{
+  const root=path.join(__dirname,'..'),files=['index.html',...fs.readdirSync(root).filter(f=>/\.m?js$/.test(f))],personal=/\.(?:name|handle|display_name|title|label|body|text|email)\b/;
+  const made=src=>[...src.matchAll(/[\s"'`]id="([^"\n]{0,120})"|\.id\s*=(?!=)([^;,\n]{0,120})/g)].map(m=>m[1]||m[2]).filter(v=>v&&/\$\{|\+/.test(v)&&personal.test(v));
+  assert.deepEqual(made('<b id="p-${esc(p.handle)}">; x.id = "m-" + mate.name;').length,2,'the check can see one');
+  for(const f of files)assert.deepEqual(made(fs.readFileSync(path.join(root,f),'utf8')),[],f);
+});
