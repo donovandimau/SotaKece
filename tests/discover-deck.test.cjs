@@ -17,7 +17,7 @@ test('dimau-deck.js is the shared copy, unchanged (git blob 10d30a5)', () => {
 
 test('the page loads the deck after the shared files, preloads it and the worker keeps it', () => {
   const pre = html.match(/var pre="([^"]+)"/)[1];
-  for (const f of ['/dimau-deck.js?v=20261223-deck33', '/sota-deck-home.js?v=20261213-deck1']) {
+  for (const f of ['/dimau-deck.js?v=20261223-deck33', '/sota-deck-home.js?v=20261224-still']) {
     assert.ok(pre.split(' ').includes(f), f + ' is preloaded');
     assert.ok(html.includes('<script src="' + f + '" defer></script>'), f + ' is loaded');
   }

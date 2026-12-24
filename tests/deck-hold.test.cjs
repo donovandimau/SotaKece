@@ -1,0 +1,31 @@
+'use strict';
+// The home page must not jump while the photo deck and Volau's guide load. deck-hold.js keeps their room from the first paint.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8').replace(/\r\n/g,'\n'),flat=s=>s.replace(/\s+/g,'');
+const html=read('index.html'),hold=read('deck-hold.js'),home=read('sota-deck-home.js');
+const tpl=(html.match(/<template id="sx-first-paint">([\s\S]*?)<\/template>/)||[])[1]||'';
+const code=hold.slice(hold.indexOf('*/\n')+3);
+test('the first-paint copy starts with the deck box, holding its room with deck-hold.js word for word',()=>{
+ assert.match(tpl,/<main id="sx-content"[^>]*><section class="sota-deck" id="sota-deck" aria-label="Explore Sota Kece" data-no-glow=""><div class="dd" data-dd-key="home"><\/div><script data-guide="0:\d+/);
+ assert.ok(code.length>1000&&tpl.includes(code+'</script></section>'),'copy deck-hold.js (without its notes) into the template again');
+ assert.ok(!code.includes('</'),'nothing in the code can close the inline script early');
+});
+test('the waiting photo is the first photo of the deck',()=>{
+ const first=/var KEYS=\['(\w+)'/.exec(home)[1];
+ assert.ok(tpl.includes(`data-photo="/assets/page-scenes-dec01b/${first}-1200.webp"`));
+ assert.ok(fs.existsSync(path.join(__dirname,'../assets/page-scenes-dec01b',first+'-1200.webp')));
+});
+test('the same box is kept when the app redraws, and the deck script fills it',()=>{
+ assert.match(html,/if\(box\.isConnected\)return;/);assert.match(html,/window\.SotaDeckBox=\{box:box/);
+ assert.match(home,/first\.stop\(\);window\.SotaDeckBox=null;if\(!box\)box=first\.box;/);
+ assert.match(home,/if\(!box\.querySelector\('\.dd-stage'\)\)window\.DimauDeck\.mount\(box\.querySelector\('\.dd'\)/);
+});
+const deck=read('dimau-deck.js');
+test('the held deck height uses the same numbers as the shared deck', () => {
+  const size = flat(deck.slice(deck.indexOf('function sizeDeck()'), deck.indexOf('sizeDeck();')));
+  for (const sum of ['tall=(vh-(above||110)-80)*4/3', 'top>vh*0.5?110:clamp(top,64,280)', 'Math.max(240,tall):Math.max(320,tall)',
+    'vw*(ph?0.84:vw<900?0.8:0.62)', 'col*(vw<900?0.9:0.76)', 'w*0.75+16']) assert.ok(size.includes(sum), 'dimau-deck.js changed: ' + sum);
+  const h = flat(hold);
+  for (const sum of ['tall=(vh-(above||110)-80)*4/3', 'top>vh*0.5?110:clamp(top,64,280)', 'Math.max(240,tall):Math.max(320,tall)',
+    'vw*(ph?0.84:vw<900?0.8:0.62)', 'col*(vw<900?0.9:0.76)', 'h=Math.round(w*0.75),room=h+16+']) assert.ok(h.includes(sum), 'deck-hold.js changed: ' + sum);
+});
