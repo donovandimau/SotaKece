@@ -140,9 +140,9 @@
   function previewFields() {
     return '<fieldset id="sp-excerpt" hidden style="min-width:0;overflow-wrap:anywhere">' +
       '<legend>Feed preview</legend>' +
-      '<button class="btn sm ghost" type="button" id="sp-suggest-excerpt">Suggest a short excerpt</button>' +
+      '<button class="btn sm ghost" type="button" id="sp-suggest-excerpt" aria-controls="sp-excerpt-review" aria-expanded="false">Suggest a short excerpt</button>' +
       '<div id="sp-excerpt-review" hidden>' +
-      '<label>Preview only <textarea id="sp-excerpt-text" rows="3" maxlength="110" style="width:100%;box-sizing:border-box" aria-describedby="sp-excerpt-note"></textarea></label>' +
+      '<label>Preview only <textarea id="sp-excerpt-text" autocomplete="off" spellcheck="false" rows="3" maxlength="110" style="width:100%;box-sizing:border-box" aria-describedby="sp-excerpt-note"></textarea></label>' +
       '<p class="sub" id="sp-excerpt-note" role="status"></p>' +
       '<div class="row wrap"><button class="btn sm" type="button" id="sp-approve-excerpt">Use this preview</button>' +
       '<button class="btn sm ghost" type="button" id="sp-hide-excerpt">Show only a read button</button></div></div></fieldset>';
@@ -178,12 +178,13 @@
       box.hidden = !previous.trim();
       if (box.hidden) { active = accepted = false; editor.value = ''; }
       review.hidden = !active;
+      suggest.setAttribute('aria-expanded', String(active));
       suggest.textContent = active ? 'Suggest again' : 'Suggest a short excerpt';
       var label = group === 'close' ? 'Close friends' : 'All friends';
       note.textContent = label + ' can read the full post. ' + (accepted
         ? (editor.value.trim() ? 'Preview approved.' : 'No wording in the feed.')
         : 'Check the preview before posting. Your full post stays separate.');
-      if (group === 'close' && !accepted) {
+      if (active && !accepted && group === 'close') {
         note.textContent += ' For close friends, use exact words from the post or show only a read button.';
       }
       approve.disabled = accepted || !editor.value.trim() || !validExcerpt();
@@ -248,17 +249,17 @@
   async function readMoment(button) {
     var holder = button.nextElementSibling;
     if (!holder.hidden) {
-      holder.replaceChildren(); holder.hidden = true;
+      holder.textContent = ''; holder.hidden = true;
       button.setAttribute('aria-expanded','false'); button.textContent = 'Read full post'; return;
     }
     var owner = S.user && S.user.id;
-    if (!owner || button.disabled) return;
+    if (!owner || button.disabled || !button.dataset.post) return;
     button.disabled = true;
     try {
       // Read through the same security-invoker view. A removed friend gets no cached body.
       var result = await client.from('bv_moments').select('id,body').eq('id',button.dataset.post).single();
       if (!button.isConnected || !S.user || S.user.id !== owner) return;
-      if (result.error || !result.data || !result.data.body) return toast('This post is unavailable.');
+      if (result.error || !result.data || String(result.data.id) !== button.dataset.post || !result.data.body) return toast('This post is unavailable.');
       holder.innerHTML = rich(result.data.body); holder.hidden = false;
       button.setAttribute('aria-expanded','true'); button.textContent = 'Show less';
     } finally { button.disabled = false; }
@@ -418,6 +419,7 @@
     var evidence = draftEvidence(body, d, save);
     var excerpt = wireExcerpt(body, audience, d, save);
     body.momentExcerpt = excerpt;
+    body.momentAudience = audience;
     function save() {
       var u = document.getElementById('m-url');
       if (!owner || !S.user || S.user.id !== owner || !body.isConnected || body.disabled) return false;
@@ -478,7 +480,9 @@
     if (review && !review.hidden) return toast('Save or dismiss the suggestion before posting.');
     var b = (body && body.value.trim()) || '', u = (urlEl && urlEl.value.trim()) || '';
     if (!b && !u) return;
-    var audience = (document.getElementById('sp-audience') || {}).value;
+    var selector = document.getElementById('sp-audience');
+    if (!selector || selector !== body.momentAudience) return toast('Reopen your draft and check the audience.');
+    var audience = selector.value;
     if (audience !== 'friends' && audience !== 'close') return toast('Choose who can see this post.');
     var caption = body.momentExcerpt && body.momentExcerpt.caption();
     if (caption === false) return toast('Review the feed preview before posting.');

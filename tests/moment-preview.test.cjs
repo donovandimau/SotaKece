@@ -132,3 +132,40 @@ test('published edits use the full original, preserve media and allow cancellati
   assert.equal(writes[0].args.p_media_url,client.result.data.media_url);
   assert.equal(writes[0].args.p_body,'Revised');
 });
+test('an audience selector replacement cannot silently widen a reviewed post',async t=>{
+  const {q,input,api}=boot(t);
+  input('#sp-audience','close');
+  input('#m-body',body);
+  q('#sp-suggest-excerpt').click();
+  q('#sp-approve-excerpt').click();
+  q('#sp-audience').outerHTML='<select id="sp-audience"><option value="friends">All</option></select>';
+  await api.post();
+  assert.equal(q('.sp-undo'),null);
+});
+test('a reader switching accounts during an in-flight read never receives the body',async t=>{
+  const {q,client,api,state}=boot(t);
+  q('main').innerHTML=api.momentBody(post);
+  client.result={data:post};
+  q('button').click();
+  state.user.id='two';
+  await flush();
+  assert.doesNotMatch(q('main').innerHTML,/Details/);
+});
+test('the Home strip uses approved copy only and excludes nested repost bodies',async t=>{
+  const {w,q,client,state}=boot(t);
+  state.me={id:'one',handle:'ana'}; state.tab='pulse';
+  w.fetch=async()=>({ok:true,json:async()=>[]});
+  w.IntersectionObserver=class{observe(){} disconnect(){}};
+  w.scrollTo=()=>{};
+  client.channel=()=>({on(){return this;},subscribe(){return this;}});
+  client.removeChannel=()=>{};
+  client.rpc=async name=>({data:name==='bv_moments_feed2'?[post,{repost:{body}}, {...post,edited_at:'today'}]:[]});
+  w.eval(fs.readFileSync(require.resolve('../sota-pulse.js'),'utf8'));
+  w.SotaPulse.init({client,state,toast(){},esc:s=>String(s).replaceAll('<','&lt;'),ago:()=>'now',openRoom(){},
+    shell:html=>{q('main').innerHTML=html;},go(){}});
+  await w.SotaPulse.view(); await flush();
+  const cards=q('#tw-moments');
+  assert.equal(cards.querySelectorAll('.tw-moment').length,3);
+  assert.equal(cards.textContent.split('Short').length,2);
+  assert.doesNotMatch(cards.innerHTML,/Details|<img/);
+});
