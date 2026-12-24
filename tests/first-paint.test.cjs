@@ -38,7 +38,7 @@ test('first-paint copy shows for signed-out visitors on Home, any screen',()=>{
  assert.ok(html.includes('const SB_URL = "https://xnxmumbvgtmlpenutlii.supabase.co"'),'token key matches the Supabase project');
 });
 test('every script after the decision is held the same way, so the page order is kept on both paths',()=>{
- // Outside comments, the only executable scripts left are SK itself, its SK.* calls, the copy guard and two
+ // Outside comments, the only executable scripts left are SK itself, its SK.* calls, the copy guard, the tap names and two
  // independent beacons; everything else sits in js-later blocks or as text/x-sk-later run by SK.run().
  let live='',at=0;for(let o=html.indexOf('<!--',at);o>=0;o=html.indexOf('<!--',at)){live+=html.slice(at,o);at=html.indexOf('-->',o)+3;}live+=html.slice(at);
  // Each <script ...>...</script> in the live markup, found by position (no regular expression over markup).
@@ -49,7 +49,7 @@ test('every script after the decision is held the same way, so the page order is
  assert.deepEqual(JSON.parse(data[0][1]).map(x=>x['@type']),['WebSite','Organization']);
  const plain=all.filter(m=>!m[0].includes('type="text/x-sk-later"')&&!m[0].includes('type="application/ld+json"')&&!/^SK\.(css|js|run)\(/.test(m[1]));
  const kinds=plain.map(m=>/src="([^"]+)"/.exec(m[0])?.[1]||m[1].trim().slice(0,24));
- assert.deepEqual(kinds,['/* First paint for a gue','https://ops.dimau-fintech.com/api/visit?s=sota-kece','https://xnxmumbvgtmlpenutlii.supabase.co/functions/v1/track/beacon.js','/* Guests on Home, any s']);
+ assert.deepEqual(kinds,['/* First paint for a gue','/* Tap counts never carr','https://ops.dimau-fintech.com/api/visit?s=sota-kece','https://xnxmumbvgtmlpenutlii.supabase.co/functions/v1/track/beacon.js','/* Guests on Home, any s']);
  assert.equal((live.match(/type="text\/x-sk-later"/g)||[]).length,2,'the app script and its start-up line');
  const held=all.filter(m=>m[0].includes('type="text/x-sk-later"'));
  for(const m of held)assert.ok(live.includes(m[1]+'</script><script>SK.run()</script>'),'each held inline script is followed by SK.run()');
