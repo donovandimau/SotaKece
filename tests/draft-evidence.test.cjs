@@ -43,6 +43,7 @@ for (const [status,message] of [[429,/limit/],[503,/service/],[403,/declined/],[
     input('[data-sere=manual-text]','Handwritten');
     q('[data-sere=manual-back]').click();
     assert.equal(q('[data-sere=caption]').value,'My caption');
+    input('[data-sere=caption]','Changed caption');
     q('[data-sere=manual]').click();
     assert.equal(w.localStorage.length,0);
     q('[data-sere=manual-save]').click();
@@ -74,6 +75,7 @@ test('an unsupported price requires a dated source, editing revokes the private 
   let send;
   w.setTimeout = fn => {send=fn;};
   await w.SotaPlus.post();
+  assert.equal(q('#sp-source').disabled,true);
   await send();
   assert.equal(writes.length,1);
   assert.deepEqual(Object.keys(writes[0].data).sort(),['audience','author','body','media_url']);

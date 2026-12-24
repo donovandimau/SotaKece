@@ -172,6 +172,7 @@
     return err;
   }
   function recoveryMessage(err) {
+    if (err.message === 'BAD_IMAGE' || err.message === 'BAD_AUDIO') return say(err);
     if (navigator.onLine === false) return 'You are offline. Keep editing or save a text draft here.';
     if (err.status === 429 || err.code === 'OUT_OF_SERE' || /OUT_OF_SERE/.test(err.message)) return 'The creation limit was reached. Try later or write a text draft.';
     if (err.status === 401 || err.message === 'NOT_SIGNED_IN') return 'Sign in again before creating a photo.';
@@ -396,7 +397,14 @@
       } catch (e) { st.error = say(e, e && e.message); paint(); }
     });
     document.addEventListener('input', function (ev) {
-      if (ev.target.matches('[data-sere="manual-text"]')) { st.manualText = ev.target.value; return; }
+      if (ev.target.matches('[data-sere="manual-text"]')) {
+        st.manualText = ev.target.value;
+        var saveButton = $('[data-sere="manual-save"]');
+        if (saveButton) saveButton.disabled = false;
+        var savedNote = $('[data-manual-note]');
+        if (savedNote) savedNote.textContent = '';
+        return;
+      }
       var cap = ev.target.closest('[data-sere="caption"]'); if (cap) { st.caption = cap.value.slice(0, 140); return; }
       var txt = ev.target.closest('[data-sere="text"]'); if (txt) { st.text = txt.value.slice(0, 300); var n = $('.sere-say-note'), c = $('[data-sere="create"]'); if (n) n.textContent = (300 - st.text.length) + ' characters left · English voices for now'; if (c) c.disabled = !(st.image && st.text.trim().length >= 2); return; }
       var t = ev.target.closest('[data-sere="start"]'); if (!t) return;
@@ -412,8 +420,7 @@
       if (k === 'manual') {
         if (!S.user || st.failedOwner !== S.user.id) return;
         var seed = [st.mode === 'say' ? st.text : '', st.caption].filter(Boolean).join('\n');
-        if (st.manualSeed !== seed) st.manualText = seed;
-        st.manualSeed = seed;
+        if (st.manualText == null) st.manualText = seed;
         st.step = 'manual'; paint(); $('[data-sere="manual-text"]').focus(); return;
       }
       if (k === 'manual-back') { st.step = 'pick'; paint(); return; }
@@ -423,6 +430,7 @@
         if (result === 'saved') {
           note.textContent = 'Saved on this device. Open Moments to review it before posting.';
           t.disabled = true;
+          $('[data-sere="manual-text"]').readOnly = true;
           if (go && navigator.onLine !== false) {
             var openDraft = document.createElement('button');
             openDraft.type = 'button'; openDraft.className = 'btn sm'; openDraft.textContent = 'Open Moments';

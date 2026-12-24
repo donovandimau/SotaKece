@@ -215,6 +215,8 @@
     function refresh() {
       var figures = body.value.match(/(?:FJD?|USD|AUD|GBP)?[$£€]?\s*\d[\d,.]*(?:\s*%|\s*percent)?/gi) || [];
       box.hidden = !body.value.trim();
+      if (figures.length) box.setAttribute('aria-describedby','sp-label');
+      else box.removeAttribute('aria-describedby');
       box.querySelector('#sp-figures').textContent = figures.length ? 'Figures to check · ' + figures.map(function (v) { return v.trim(); }).join(', ') : 'Does this draft make a factual claim?';
       check.disabled = !valid() || checked;
       label.textContent = checked ? 'Checked by you for this draft.' : !valid()
@@ -285,7 +287,7 @@
     var evidence = draftEvidence(body, d, save);
     function save() {
       var u = document.getElementById('m-url');
-      if (!owner || !S.user || S.user.id !== owner) return false;
+      if (!owner || !S.user || S.user.id !== owner || !body.isConnected || body.disabled) return false;
       try { localStorage.setItem(draftKey, JSON.stringify({ body: body.value, url: u ? u.value : '', audience: audience.value, evidence: evidence ? evidence() : undefined })); }
       catch (_) { if (note) note.textContent = 'Could not save on this device.'; return false; }
       if (note) note.textContent = body.value ? 'Draft saved on this device' : '';
@@ -354,6 +356,8 @@
     var key = DRAFT_KEY + ':' + owner, snapshot;
     try { snapshot = localStorage.getItem(key); } catch (_) {}
     var controls = [body, urlEl, document.getElementById('sp-audience'), document.getElementById('sp-idea')];
+    var evidenceBox = document.getElementById('sp-evidence');
+    if (evidenceBox) controls = controls.concat(Array.from(evidenceBox.querySelectorAll('input,button')));
     if (builder) controls = controls.concat(Array.from(builder.querySelectorAll('input,select')));
     controls = controls.filter(function (el) { return el && !el.disabled; });
     controls.forEach(function (el) { el.disabled = true; });
@@ -387,6 +391,7 @@
         if (poll) { try { await rpc('bv_poll_create', { p_moment: ins.data.id, p_question: poll.q, p_options: poll.opts, p_hours: poll.hours }); } catch (e) { toast(say(e)); } }
         if (!S.user || S.user.id !== owner) return;
         body.value = ''; if (urlEl) urlEl.value = '';
+        if (evidenceBox) evidenceBox.hidden = true;
         if (builder) { builder.hidden = true; builder.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
         toast('Posted'); render();
       } catch (_) { toast('Could not confirm posting. Check your moments before retrying.'); }
