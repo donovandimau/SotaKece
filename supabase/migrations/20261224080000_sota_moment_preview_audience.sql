@@ -1,6 +1,20 @@
--- The security-invoker view uses this predicate in its existing SELECT policy.
--- Allow signed-in members to evaluate their own eligibility. No table or guest grants.
-grant execute on function bulavata.can_see_moment(uuid, text) to authenticated;
+-- Keep the author/audience predicate private. The invoker view's SELECT policy
+-- can ask only about a stored row. A hidden or missing ID always returns false.
+revoke execute on function bulavata.can_see_moment(uuid, text) from public, anon, authenticated;
+
+create function bulavata.can_read_moment_id(p_moment bigint)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from bulavata.moments as m
+    where m.id = p_moment and bulavata.can_see_moment(m.author, m.audience)
+  );
+$$;
+revoke all on function bulavata.can_read_moment_id(bigint) from public, anon, authenticated, service_role;
+grant execute on function bulavata.can_read_moment_id(bigint) to authenticated;
+
+-- The author's INSERT ... RETURNING runs before a stable function sees the new row.
+alter policy m_read on bulavata.moments to authenticated
+  using (author = (select auth.uid()) or bulavata.can_read_moment_id(id));
 
 -- Older clients must observe the same audience as the current feed.
 CREATE OR REPLACE FUNCTION public.bv_moments_feed(lim integer DEFAULT 60)
@@ -48,7 +62,8 @@ AS $function$
       'reactions', bulavata.reaction_summary('moment', x.id),
       'comment_count', (select count(*) from bulavata.comments c where c.target_kind = 'moment' and c.target_id = x.id and not c.deleted),
       'bookmarked', exists (select 1 from bulavata.bookmarks b where b.owner = (select auth.uid()) and b.target_kind = 'moment' and b.target_id = x.id),
-      'repost_count', (select count(*) from bulavata.moments r where r.repost_of = x.id),
+      'repost_count', (select count(*) from bulavata.moments r where r.repost_of = x.id
+                       and bulavata.can_see_moment(r.author, r.audience)),
       'poll', bulavata.poll_json(x.id),
       'repost', (select case when bulavata.can_see_moment(o.author, o.audience) then
                    jsonb_build_object('id', o.id, 'body', o.body, 'media_url', o.media_url, 'created_at', o.created_at,
