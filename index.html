@@ -459,8 +459,8 @@ d.documentElement.addEventListener('error',unmask,true);
   try { if (+sessionStorage.getItem('dd:' + location.pathname + ':' + deck.getAttribute('data-dd-key'))) photo = ''; } catch (e) {}
 
   // A browser that blocks Volau (its script fails to load; a slow one does not count): let go at once and remember,
-  // so later visits do not jump at all. Forgotten again as soon as it loads.
-  var blocked = 'deck-hold:' + location.pathname + ':no-guide', noGuide = '', failed = false;
+  // so later visits do not jump at all. Forgotten again once its panel has come.
+  var blocked = 'deck-hold:' + location.pathname + ':no-guide', noGuide = '', failed = false, over = false, held = [];
   try { noGuide = localStorage.getItem(blocked); } catch (e) {}
 
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
@@ -479,21 +479,24 @@ d.documentElement.addEventListener('error',unmask,true);
     steps.forEach(function (s) { if (innerWidth >= s[0]) h = s[1] || 0; });
     return h;
   }
-  function letGo() {
-    ['min-height', 'background', 'padding', 'box-sizing'].forEach(function (p) { deck.style.removeProperty(p); });
+  function letGo() { // only what this file set
+    held.forEach(function (p) { deck.style.removeProperty(p); });
+    held = [];
   }
   function stop() {
+    over = true;
     if (watch) watch.disconnect();
     if (sizes) sizes.disconnect();
     letGo(); guide.remove();
   }
   function draw() {
+    if (over) return; // a Volau script that fails after the room was given back must not take it again
     var hasDeck = !!box.querySelector('.dd-stage'), hasGuide = !!box.querySelector('[data-dimau-topic-panel]');
     var split = getComputedStyle(deck).gridColumnStart === '2'; // the deck in the right-hand column, its dots in the left
     if (hasDeck) letGo();
     else {
       var w = deckWidth(), h = Math.round(w * 0.75), room = h + 16 + (split ? 0 : dots);
-      var put = function (n, v) { deck.style.setProperty(n, v, 'important'); };
+      var put = function (n, v) { deck.style.setProperty(n, v, 'important'); if (held.indexOf(n) < 0) held.push(n); };
       put('min-height', room + 'px');
       if (photo) { // padding leaves exactly the front card's place, and the photo fills only that
         put('box-sizing', 'border-box');
@@ -520,8 +523,8 @@ d.documentElement.addEventListener('error',unmask,true);
     if (navigator.onLine !== false) try { localStorage.setItem(blocked, 1); } catch (x) {}
   }, true);
   addEventListener('load', function () {
-    if (noGuide && !failed) try { localStorage.removeItem(blocked); } catch (e) {}
     setTimeout(function () { // never came: give the room back
+      if (noGuide && !failed && box.querySelector('[data-dimau-topic-panel]')) try { localStorage.removeItem(blocked); } catch (e) {}
       if (me.hasAttribute('data-else-hide') && !box.querySelector('.dd-stage')) box.hidden = true;
       stop();
     }, Number(get('wait') || 4000));

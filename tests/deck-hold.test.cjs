@@ -28,4 +28,6 @@ test('the held deck height uses the same numbers as the shared deck', () => {
   const h = flat(hold);
   for (const sum of ['tall=(vh-(above||110)-80)*4/3', 'top>vh*0.5?110:clamp(top,64,280)', 'Math.max(240,tall):Math.max(320,tall)',
     'vw*(ph?0.84:vw<900?0.8:0.62)', 'col*(vw<900?0.9:0.76)', 'h=Math.round(w*0.75),room=h+16+']) assert.ok(h.includes(sum), 'deck-hold.js changed: ' + sum);
+  // once the room is given back, a late Volau error must not take it again
+  assert.ok(h.includes('functiondraw(){if(over)return;')&&h.includes('functionstop(){over=true;'));
 });
