@@ -49,7 +49,7 @@ test('opened and used events: registered names, fixed words only, once per page,
 });
 
 test('the page asks for the new versions', () => {
-  assert.match(html, /\/sota-experience\.js\?v=(20261208-first-visit|20261220-apps-menu|20261220-guest-menu|20261221-switcher|20261224-late)/);
+  assert.match(html, /\/sota-experience\.js\?v=(20261208-first-visit|20261220-apps-menu|20261220-guest-menu|20261221-switcher|20261224-late|20261225-tools)/);
   assert.match(html, /\/sota-experience\.css\?v=(20261208-first-visit|20261220-guest-menu|20261221-switcher)/);
   // The page and the offline worker must name the same release, at or after the one this change shipped in.
   const release = /name="sota-release" content="(sota-kece-shell-\d{8}-v(\d+)-[a-z-]+)"/.exec(html);

@@ -1,3 +1,8 @@
+## 2026-12-25 - Claude - Everyday Tools linked from Sota Kece
+- Owner: "build this into my apps". The 39 free tools live once, in MyFiji (`/tools/`); this site links to them and holds no copy.
+- "Everyday tools" row in both menus, just above Dimau Group (`sota-experience.js` and the first-paint copy in `index.html`). "Too big? Shrink it" beside the profile, page background and Sere photo pickers; "Take the sound out" beside Sere's own-sound picker, which needs an MP3 or WAV (the tool saves a WAV).
+- Checks: `tests/everyday-tools.test.cjs`. Release `sota-kece-shell-20261225-v264-tools`.
+
 ## 2026-12-24 - Claude - Home stays still on a computer when a script is late (Ops 4133)
 - About 1 desktop load in 18 still jumped (1.26). When a script was slow, `sota-deck-home.js` ran before the app had drawn Home, took the held deck out and put it back. It now waits until the app has said which page it is.
 - `sota-experience.js` puts the deck back (`SotaDeckBox.put`) on the line after it redraws Home. Keep it there: layout read in between counts as a jump.
