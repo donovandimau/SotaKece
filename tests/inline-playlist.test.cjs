@@ -89,3 +89,34 @@ run('the inline close control emits its view change while retaining the playing 
     assert.equal(closed,1);assert.equal(f.api.isInline(),false);assert.equal(f.d.querySelector('#sota-playlist-audio'),audio);assert.equal(audio.paused,false);assert.equal(audio.currentTime,37);assert.deepEqual(f.counts(),counts);
   }finally{f.close();}
 });
+
+run('loading is not an error, failed catalogue retries in place, search stays usable',async()=>{
+  const f=fixture();
+  try{
+    let reply;
+    f.w.fetch=()=>new Promise(resolve=>{reply=resolve;});
+    f.api.prepareVisual();
+    const dialog=f.api.showInline(f.host);
+    const list=dialog.querySelector('.sk-playlist-songs');
+    assert.equal(list.getAttribute('aria-busy'),'true');
+    assert.doesNotMatch(dialog.textContent,/could not load/);
+    await new Promise(setImmediate);
+    reply({ok:false});
+    await new Promise(setImmediate);
+    assert.equal(list.getAttribute('aria-busy'),'false');
+    assert.match(dialog.querySelector('.sk-playlist-status').textContent,/could not load/);
+    const retry=[...dialog.querySelectorAll('button')].find(b=>b.textContent==='Retry playlist');
+    assert(!retry.hidden);
+    f.w.fetch=async()=>({ok:true,json:async()=>catalog});
+    retry.click();
+    assert.equal(list.getAttribute('aria-busy'),'true');
+    await f.ready();
+    assert.equal(list.querySelectorAll('[data-track-index]').length,catalog.length);
+    const filter=dialog.querySelector('#sk-playlist-filter');
+    filter.value='zzzz-no-match';filter.dispatchEvent(new f.w.Event('input'));
+    assert.equal(list.textContent,'No songs match your search.');
+    dialog.querySelector('[aria-label="Clear search"]').click();
+    assert.equal(list.querySelectorAll('[data-track-index]').length,catalog.length);
+    assert.equal(f.counts().plays,0);
+  }finally{f.close();}
+});

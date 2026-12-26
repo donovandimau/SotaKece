@@ -6,11 +6,11 @@
 (function(){
   'use strict';
   var KEYS=['people','talanoa','music','profile','skins','world'];
-  var FALLBACK={people:['People','Good people. Great connections.'],talanoa:['Talanoa','Pull up a seat. Stay a while.'],music:['Music','Your music. In full colour.'],profile:['My space','A world with your name on it.'],skins:['Skins & Room Studio','Your space. Your choice.'],world:['3D world','Every connection has a story.']};
+  var FALLBACK={people:'People',talanoa:'Talanoa',music:'Music',profile:'My space',skins:'Skins & Room Studio',world:'3D world'};
   var ALT={people:'Two friends hug at an airport welcome, with flower garlands and smiling family around them',talanoa:'Friends sit together on mats at night, sharing a kava bowl by lamplight',music:'Friends play guitars and a drum on the beach at dusk under palm trees',profile:'A young woman with headphones smiles in her bright room, with art and fairy lights on the wall',skins:'A waterfall in a green rainforest pool',world:'A small island in a turquoise lagoon from above'};
   function items(){
     var w=(window.SotaWorlds&&window.SotaWorlds.worlds)||{};
-    return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f[0],sub:x.title||f[1],src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
+    return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f,src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
   }
   function place(){
     var app=document.getElementById('app');

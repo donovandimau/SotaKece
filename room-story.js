@@ -332,6 +332,7 @@
     story.append(feature,trail,copy);
     root.append(style,story);
     if(prev)prev.replaceWith(holder);
+    else if(key==='music')target.append(holder);
     else target.prepend(holder);
   }
   const photoSing=location.hostname==='sere.sotakece.com'||location.pathname.includes('/sere/');

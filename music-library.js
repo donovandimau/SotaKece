@@ -236,7 +236,10 @@ root.addEventListener('sota-music-change',loadDevice);
 draw();loadDevice();
 return {
 next,ended,queueModes:()=>prefs,
-sync(s,playing){modes();playBtn.innerHTML=playing?ICON.pause:ICON.play;label(playBtn,playing?'Pause':'Play');tick();display?.sync();
+sync(s,playing){modes();
+const unavailable=!s&&!items().length&&!api.upcoming().length;
+for(const control of main.querySelectorAll('button'))control.disabled=unavailable;
+playBtn.innerHTML=playing?ICON.pause:ICON.play;label(playBtn,playing?'Pause':'Play');tick();display?.sync();
 if(session&&s)try{if(root.MediaMetadata&&session.metadata?.title!==s.title)session.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Sota Kece'});session.playbackState=playing?'playing':'paused';}catch(_){}},
 loaded(){if(!entries().some(entry=>entry.key===view))setView('mix');else draw();if(!pendingSong)return;const t=api.catalogue().find(x=>x.id===pendingSong);pendingSong='';if(t&&!api.live()){setView('mix');api.select(t.key);api.say('Shared with you · '+t.title+'. Tap Play to listen.');}},
 items:()=>items(),

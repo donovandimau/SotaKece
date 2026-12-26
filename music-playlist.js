@@ -53,7 +53,7 @@ return {title,artist:lines.join(' · ')};
 function tidy(track){const d=describe(track.title);return {...track,rawTitle:track.title,title:d.title||track.title,artist:d.artist};}
 let ext=null,catalogue=[];
 const view=()=>ext?.items?.()||catalogue;
-let dialog=null,audio=null,tracks=[],current=-1,selectedTrack=null,authoritative=false,loading=null,attempt=0,beforePlay=()=>{},focusBefore=null,inlineHost=null,message='Choose a song to start listening.';
+let dialog=null,audio=null,tracks=[],current=-1,selectedTrack=null,authoritative=false,catalogueState='idle',loading=null,attempt=0,beforePlay=()=>{},focusBefore=null,inlineHost=null,message='Choose a song to start listening.';
 root.SotaPlayback?.register('playlist',pause);
 let list,filter,clearSearch,count,status,title,play,previous,next,retry,mood,subtitle,goToSong,upNext;
 let playingView='mix';
@@ -264,8 +264,14 @@ const number=el('span',String(index+1).padStart(2,'0'),'sk-playlist-number');num
 const name=el('span','','sk-playlist-song-name');name.append(el('strong',track.title,'sk-playlist-song-title'));const credit=track.artist||(String(track.key).startsWith('mix:')?'Island Mix':'');if(credit)name.append(el('small',credit,'sk-playlist-song-artist'));
 pick.append(number,name);row.classList.add('sk-song-row');row.append(pick,upNext.action(track));ext?.row?.(track,row);list.append(row);
 });
-if(!shown)list.append(el('li',items.length?'No songs match your search.':ext?.empty?.()||'The playlist could not load.'));
-count.textContent=query?shown+' of '+items.length+' songs':items.length+' songs';sync();
+const emptyView=items.length?'':ext?.empty?.();
+const pending=!items.length&&!emptyView&&catalogueState==='loading';
+list.setAttribute('aria-busy',String(pending));
+if(!shown){
+  const notice={idle:'Open Music to browse songs.',loading:'Loading songs…',ready:'No songs available yet.',failed:'Use Retry playlist to try again.'};
+  list.append(el('li',items.length?'No songs match your search.':emptyView||notice[catalogueState]));
+}
+count.textContent=pending?'Loading…':query?shown+' of '+items.length+' songs':items.length+' songs';sync();
 }
 async function readCatalogue(){
 try{
@@ -281,7 +287,7 @@ return {tracks:validateCatalog(await response.json()),source:'fallback',stale:tr
 }
 async function load(){
 if(loading)return loading;
-retry.hidden=true;message='Loading playlist…';sync();
+catalogueState='loading';retry.hidden=true;message='Loading playlist…';render();
 loading=(async()=>{
 try{
 const result=await readCatalogue();
@@ -293,9 +299,9 @@ else{
   selectedTrack=tracks[current]||selectedTrack;
 }
 message=result.stale?'Saved playlist · Connection unavailable. Music needs an internet connection.':selectedTrack?(live()?'Playing · ':'Paused · ')+selectedTrack.title:'Choose a song to start listening.';
-retry.hidden=!result.stale;render();ext?.loaded?.();
+catalogueState='ready';retry.hidden=!result.stale;render();ext?.loaded?.();
 }
-catch(_){message=tracks.length?'The shared playlist could not refresh. Your current selection is kept.':'The playlist could not load. Check your connection and try again.';retry.hidden=false;sync();}
+catch(_){message=tracks.length?'The shared playlist could not refresh. Your current selection is kept.':'The playlist could not load. Check your connection and try again.';catalogueState='failed';retry.hidden=false;render();}
 finally{loading=null;}
 })();
 return loading;
@@ -330,7 +336,7 @@ results.append(search,queue,list);browser.append(extras,results);
 dialog.append(head,hero,audio,transport,upNext.box,visuals,status,retry,browser);root.document.body.append(dialog);
 const docHead=root.document.head;
 if(root.SotaMusicLibrary)extend(root.SotaMusicLibrary);
-else if(docHead){const s=el('script');s.src='/music-library.js?v=20261130-playlist-menu';s.async=true;docHead.append(s);}
+else if(docHead){const s=el('script');s.src='/music-library.js?v=20261226-music';s.async=true;docHead.append(s);}
 audio.addEventListener('play',()=>{
 root.SotaPlayback?.activate('playlist',audio);
 beforePlay();root.document.querySelectorAll('audio').forEach(other=>{if(other!==audio)other.pause();});

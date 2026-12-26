@@ -629,3 +629,59 @@ body.sx-member #app.sx-app[data-world-page="pulse"] #view>.sk-home-side>[data-sk
 .sx-sere-songs-actions button[hidden]{display:none}
 .sx-sere-songs-actions a{min-height:44px;display:inline-flex;align-items:center;color:var(--accent,#086779);font-weight:700}
 .sx-sere-songs-frame{display:block;box-sizing:border-box;width:100%;height:min(80vh,760px);margin-top:12px;border:1px solid var(--sx-line,#d9e2df);border-radius:12px;background:#fff}
+
+/* Music is a first-screen destination, including before the guest shell hydrates. */
+#app .sx-music-shortcut{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 12px;margin:6px auto;width:min(94%,580px);box-sizing:border-box;border-radius:16px;background:linear-gradient(110deg,#462283,#762496);color:#fff;font:900 17px/1.2 Nunito,system-ui,sans-serif;text-decoration:none}
+#app .sx-music-shortcut small{font-size:14px;font-weight:600}
+#app .sx-music-shortcut span{font-size:22px;color:#ffe5a1}
+#app .sx-music-shortcut:hover{background:#51227b}
+#app[data-sx-page]:not([data-sx-page="home"]) .sx-music-shortcut{display:none}
+#app[data-world-page="music"] :is(.sx-page-heading,.sx-member-world-heading) .sx-world-hero{position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden}
+#app[data-world-page="music"] .sx-world-toolbar{margin-bottom:0}
+#app[data-world-page="music"] .sx-content{padding-top:6px!important}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-browser{display:flex;flex-direction:column;gap:12px;min-width:0}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-results{order:-1}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library{align-self:start;padding:12px 0}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library>*{margin:0 12px}
+html body.sx-enabled #app.sx-app #sk-music-playlist.sk-playlist-inline[open] .sk-playlist-songs{margin:0;min-height:0;max-height:clamp(320px,60vh,760px)!important;overflow-y:auto}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .up-next{grid-column:1/-1}
+#app.sx-app #sk-music-playlist .sx-player-options{display:none}
+@media(max-width:1100px){
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library{grid-row:3;order:0}
+ body:has(#app[data-world-page="music"]) [data-dimau-super-app]{--sota-help-position:static;--sota-help-margin:12px 16px calc(84px + env(safe-area-inset-bottom)) auto}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now{grid-row:2;gap:5px}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-music-visuals{order:1}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-sere-songs{order:2}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-head{grid-row:1;padding:0!important}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-eyebrow{display:none}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-head h2{font-size:18px!important}
+ html body.sx-enabled #app.sx-app #sk-music-playlist.sk-playlist-inline[open]{gap:8px!important;padding:6px!important}
+ html body.sx-enabled #app.sx-app #sk-music-playlist.sk-playlist-inline[open] .sk-playlist-songs{max-height:clamp(250px,42vh,480px)!important}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library{padding:0;border:0}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library>*{margin:0}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-options{display:block;order:1;border:1px solid #cbb0e6;border-radius:14px;background:#f4ebff;color:#452363;font:800 14px Nunito,system-ui,sans-serif;min-height:44px;cursor:pointer}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now:not(.sx-options-open) :is(.sk-deck-options,.sk-deck-extra,.sx-player-sere),
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now:not(.sx-options-open) .sk-display-stage:not(.sk-display-expanded) :is(.sk-display-bar,.sk-display-detail,.sk-display-visual){display:none!important}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now:not(.sx-options-open) .sk-display-stage:not(.sk-display-expanded){padding:10px 14px;gap:0}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now:not(.sx-options-open) .sk-display-title{font-size:19px;line-height:1.2}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-status{margin:0!important;min-height:0!important}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-search label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+#app[data-world-page="music"] .sx-world-crumb{color:#392354;background:#f6efff;padding:0 12px;border-radius:12px;width:fit-content}
+#app[data-world-page="music"] .sx-world-crumb>*{color:#392354!important}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-songs [data-track-index]::after{content:'▶︎';font-size:14px;color:#6933a0}
+#app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-songs [aria-current=true]::after{content:'♫'}
+@media(max-width:760px){
+ body.sx-guest #app[data-world-page="music"] .sx-world-crumb{display:none}
+ #app[data-world-page="music"] .sx-world-toolbar{margin-top:4px}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-now{grid-row:1}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sx-player-library{grid-row:2}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-head{display:none!important}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-search input{font-size:16px}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-playlist-songs .up-next-add{font-size:11px;padding:4px}
+}
+@media(min-width:1101px){
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-deck>.sk-display-stage .sk-display-visual{max-height:clamp(150px,calc(100vh - 595px),320px)}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-deck>.sk-display-stage .sk-display-title{font-size:clamp(22px,2vw,32px)}
+ #app.sx-app #sk-music-playlist.sk-playlist-inline .sk-deck>.sk-display-stage .sk-display-detail{order:6}
+}
