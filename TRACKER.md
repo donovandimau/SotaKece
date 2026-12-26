@@ -1,3 +1,7 @@
+## 2026-12-26 - Codex - Recover a slow church catalogue
+- On live mobile a church feed timeout returned 461 songs and no retry. Display the main list as soon as it validates, indicate a partial result and support retry. Preserve a complete offline cache, the active player, position and search.
+- Nine catalogue checks passed. Chromium with a simulated failed feed and a test tone recovered the missing entry during playback on the same audio element. Release `sota-kece-shell-20261226-v266-library`.
+
 ## 2026-12-26 - Codex - Music and songs on the first screen
 - Added a direct Music link to Home and the first paint. Moved the listening guide after the player. The existing song browser now occupies the library panel. One audio element serves the compact and full controls.
 - Loading, retry and search states have separate messages. Kept the authoritative catalogue, device music, custom playlists, queue and visualiser. Home photos use one label. Photo Sing now has matching install and link previews.
@@ -324,6 +328,8 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 
 ## Current state
 
+- Partial church catalogues can be retried without stopping playback.
+
 - Music opens in one tap from Home. The inline library holds the real search and song list. On phone and tablet, Visuals & controls opens the full display.
 
 - Moments previews are optional. Close friends previews use only a range in the post. Editing a published post retires the old excerpt.
@@ -456,6 +462,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-26 Codex - PR #701 deployed. Follow-up on codex/sota-catalogue-recovery-20261226 keeps songs usable during church catalogue delays.
 
 - 2026-12-26 Codex - Music first, playlist states, responsive controls, single deck labels and Photo Sing identity on codex/sota-music-first-20261226.
 

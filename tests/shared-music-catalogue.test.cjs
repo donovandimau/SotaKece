@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 let JSDOM;try{({JSDOM}=require(process.env.JSDOM_MODULE||'jsdom'));}catch{}
 const base=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(base,'music-playlist.js'),'utf8'),fallback=JSON.parse(fs.readFileSync(path.join(base,'music-playlist.json'),'utf8'));
-const boundary="import('/shared-music/core.mjs')";assert(source.includes(boundary),'only intercept the actual local module import boundary');
+const boundary="import('/shared-music/core.mjs?v=20261226-library')";assert(source.includes(boundary),'only intercept the actual local module import boundary');
 const coreUrl=pathToFileURL(path.join(base,'shared-music/core.mjs')).href;
 const rows=()=>fallback.map((t,i)=>({...t,size:100+i,type:'audio/mpeg'}));
 const remote=(tracks=rows())=>({version:1,tracks});
@@ -67,4 +67,31 @@ test('church songs from the Bible worship list join as Church playlists and play
   assert.throws(()=>core.validateCatalogue({version:1,tracks:[{...church[0],path:'worship/../x.mp3'}]}),/Music catalogue unavailable/);
   assert.deepEqual(core.worshipTracks(worship,new Set(),new Set(['worship/worship-cath-1.mp3'])).map(t=>t.id),['fhb-1-yamequ','one-day',fallback[0].id]);
   assert.equal(core.worshipTracks(worship,new Set(),new Set(),1).length,1);
+});
+
+domTest('a slow church feed leaves main songs playable and retry restores hymns without restarting audio',async()=>{
+  const h=await harness();
+  try{
+    const original=global.fetch;
+    let finish;
+    const held=new Promise(resolve=>{finish=resolve;});
+    global.fetch=(url,opts)=>String(url).startsWith('https://fijianbible.com/')?held:original(url,opts);
+    h.value=remote([extra]);
+    await h.open();
+    const doc=h.w.document,audio=doc.querySelector('#sota-playlist-audio');
+    assert.match(doc.querySelector('.sk-playlist-status').textContent,/still loading/);
+    doc.querySelector('[data-track-index="0"]').click();await tick();
+    audio.currentTime=41;
+    finish({ok:false});await tick();
+    const retry=[...doc.querySelectorAll('button')].find(b=>b.textContent==='Retry church songs');
+    assert.ok(retry&&!retry.hidden);
+    const hymn={id:'fhb-1-yamequ',title:'Sere 1 · Yamequ',path:'worship/worship-fhb-1-yamequ.mp3',size:10,type:'audio/mpeg',church:'methodist'};
+    global.fetch=(url,opts)=>String(url).startsWith('https://fijianbible.com/')?Promise.resolve({ok:true,json:async()=>remote([hymn])}):original(url,opts);
+    retry.click();await tick();
+    assert.equal(doc.querySelectorAll('[data-track-index]').length,2);
+    assert.ok(retry.hidden);
+    assert.equal(audio,doc.querySelector('#sota-playlist-audio'));
+    assert.equal(audio.currentTime,41);assert.equal(h.plays.length,1);
+    assert.equal(doc.querySelector('[data-track-index][aria-current]').dataset.trackIndex,'0');
+  }finally{h.close();}
 });
