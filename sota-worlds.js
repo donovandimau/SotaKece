@@ -188,13 +188,39 @@
   function directory(s){if(s.directory?.isConnected)return s.directory;const d=root.document.createElement('dialog');d.className='sx-world-directory';d.setAttribute('aria-labelledby','sx-directory-title');const pages=s.member?memberPages:publicPages;d.innerHTML=`<header><div><span class="sx-eyebrow">A WORLD OF POSSIBILITIES</span><h2 id="sx-directory-title">What feels like you today?</h2></div><button type="button" data-world-close aria-label="Close Explore">×</button></header><div class="sx-world-directory-grid">${pages.map(p=>s.member?`<div class="sx-world-directory-tile">${destinationCard(p,true)}${choices[p]?choiceMenu(s,p,true):''}</div>`:destinationCard(p,false)).join('')}</div><footer><button type="button" data-world-tool="studio-drawer">Open Studio ✎</button><a href="/communications.html?app=sota-kece">Chats & calls ↗</a></footer>`;s.app.append(d);s.directory=d;d.addEventListener('close',()=>s.returnFocus?.isConnected&&s.returnFocus.focus({preventScroll:true}));return d;}
   function stop(){if(!session)return;const visual=session.app.querySelector('[data-world-home-visual] dimau-music-visualiser'),player=root.document?.querySelector('#sk-music-playlist');if(visual&&player){visual.removeAttribute('compact');move(visual,player.querySelector('[data-world-inline-visual]')||player);}session.remove.forEach(fn=>fn());session.directory?.remove();session=null;}
   const SERE_SONGS='https://sere.dimau-fintech.com/';
+  // The shell owns the assistant and its dialog. On small Music screens only,
+  // let its launcher sit after the content so it cannot cover a song or search.
+  function fitMusicHelp(){
+    const shell=root.document?.querySelector('[data-dimau-super-app]')?.shadowRoot;
+    if(!shell||shell.querySelector('[data-sota-help-layout]'))return;
+    const style=root.document.createElement('style');
+    style.setAttribute('data-sota-help-layout','');
+    style.textContent='.fab.volau{position:var(--sota-help-position,fixed);margin:var(--sota-help-margin,0)}';
+    shell.append(style);
+  }
+  root.addEventListener?.('load',fitMusicHelp,{once:true});
   function enhanceMusic(){
+    fitMusicHelp();
     const doc=root.document;let player=doc?.querySelector('#sk-music-playlist');if(!player){root.SotaPlaylist?.prepareVisual?.();player=doc?.querySelector('#sk-music-playlist');}if(!player)return;
     let now=player.querySelector('.sx-player-now');
     if(!now){now=doc.createElement('div');now.className='sx-player-now';now.setAttribute('aria-label','Now playing');player.querySelector('.sk-playlist-head')?.after(now);for(const n of [...player.children])if(n.matches('.sk-playlist-hero,audio,.sk-playlist-transport,.sk-deck,.sk-playlist-status')||n.tagName==='BUTTON')move(n,now);}
     // The track list is the page's main content: always open, beside the player.
     let library=player.querySelector('.sx-player-library');
-    if(!library){library=doc.createElement('section');library.className='sx-player-library';library.setAttribute('aria-label','Music library');player.append(library);for(const n of [...player.children])if(n.matches('.sk-lib-host,.sk-playlist-search,.sk-playlist-queue,.sk-playlist-songs'))move(n,library);}
+    if(!library){library=doc.createElement('section');library.className='sx-player-library';library.setAttribute('aria-label','Music library');player.append(library);for(const n of [...player.children])if(n.matches('.sk-playlist-browser,.sk-lib-host,.sk-playlist-search,.sk-playlist-queue,.sk-playlist-songs'))move(n,library);}
+    // Keep playback and search in reach while preserving the full visual player.
+    if(!now.querySelector('.sx-player-options')){
+      const toggle=doc.createElement('button');
+      toggle.type='button';toggle.className='sx-player-options';
+      toggle.setAttribute('aria-expanded','false');
+      toggle.textContent='Visuals & controls ＋';
+      toggle.addEventListener('click',()=>{
+        const open=now.classList.toggle('sx-options-open');
+        toggle.setAttribute('aria-expanded',String(open));
+        toggle.textContent=open?'Less −':'Visuals & controls ＋';
+        root.dispatchEvent(new root.Event('resize'));
+      });
+      now.prepend(toggle);
+    }
     // Sere, the Fijian song library, is built in Dimau Studios (sere.dimau-fintech.com). Showing the live site here means
     // every Sere update appears in Sota Kece at once; it only loads when a member taps Open, so Music stays light.
     if(!player.querySelector('[data-world-sere-songs]')){const songs=doc.createElement('section');songs.className='sx-sere-songs';songs.setAttribute('data-world-sere-songs','1');songs.setAttribute('aria-labelledby','sx-sere-songs-title');songs.innerHTML='<header><span class="sx-eyebrow">SERE · FIJIAN SONGS</span><h3 id="sx-sere-songs-title">Sere songs, word for word</h3><p>Search Fijian songs by title, artist or a line you remember, and read or hear them.</p></header><div class="sx-sere-songs-actions"><button type="button" data-sere-songs-open>Open Sere songs</button><a href="'+SERE_SONGS+'" target="_blank" rel="noopener">Open in a new tab</a></div>';player.append(songs);const open=songs.querySelector('[data-sere-songs-open]');open.addEventListener('click',()=>{if(songs.querySelector('iframe'))return;const f=doc.createElement('iframe');f.src=SERE_SONGS;f.title='Sere songs';f.className='sx-sere-songs-frame';f.setAttribute('allow','autoplay; fullscreen');f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');songs.append(f);open.hidden=true;f.focus?.();});}

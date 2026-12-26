@@ -1,3 +1,8 @@
+## 2026-12-26 - Codex - Music and songs on the first screen
+- Added a direct Music link to Home and the first paint. Moved the listening guide after the player. The existing song browser now occupies the library panel. One audio element serves the compact and full controls.
+- Loading, retry and search states have separate messages. Kept the authoritative catalogue, device music, custom playlists, queue and visualiser. Home photos use one label. Photo Sing now has matching install and link previews.
+- Local checks included 948 passing tests with zero skips and Chromium layouts at 320, 390, 768, 1366 and 1440 pixels. Release `sota-kece-shell-20261226-v265-music`. No database changes.
+
 ## 2026-12-25 - Claude - Everyday Tools linked from Sota Kece
 - Owner: "build this into my apps". The 39 free tools live once, in MyFiji (`/tools/`); this site links to them and holds no copy.
 - "Everyday tools" row in both menus, just above Dimau Group (`sota-experience.js` and the first-paint copy in `index.html`). "Too big? Shrink it" beside the profile, page background and Sere photo pickers; "Take the sound out" beside Sere's own-sound picker, which needs an MP3 or WAV (the tool saves a WAV).
@@ -319,6 +324,8 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 
 ## Current state
 
+- Music opens in one tap from Home. The inline library holds the real search and song list. On phone and tablet, Visuals & controls opens the full display.
+
 - Moments previews are optional. Close friends previews use only a range in the post. Editing a published post retires the old excerpt.
 - The guest room keeps Talanoa visible through the tablet layout breakpoint.
 - Issue #541 guest-room controls prepared on codex/541-interactive-guest-room for review.
@@ -449,6 +456,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-26 Codex - Music first, playlist states, responsive controls, single deck labels and Photo Sing identity on codex/sota-music-first-20261226.
 
 - 2026-12-24 Codex (Ops 4066) - Added author-reviewed Moments excerpts, audience checks and read-on-demand cards.
 

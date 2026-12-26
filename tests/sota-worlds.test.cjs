@@ -147,3 +147,25 @@ test('the welcome button greets for three seconds, then folds to its short form 
  assert.match(src,/if\(pill&&!acts&&!floatTimer\)floatTimer=setTimeout\(/,'a pill with no top bar to sit in is put away');
  assert.doesNotMatch(src,/\.remove\(\)/,'the button is folded or hidden, never deleted');
 });
+
+browserTest('Home opens Music directly and the nested browser moves intact into the library',t=>{
+ const h=harness(t);
+ const library=h.get('.sx-player-library');
+ const browser=h.d.createElement('div');
+ browser.className='sk-playlist-browser';
+ const results=h.d.createElement('div');
+ results.className='sk-playlist-results';
+ const input=h.get('#sk-playlist-filter');
+ results.append(input.parentElement,h.get('.sk-playlist-queue'),h.get('.sk-playlist-songs'));
+ browser.append(h.get('.sk-lib-host'),results);
+ library.remove();h.player.append(browser);
+ h.get('.sx-music-shortcut').click();
+ h.w.SotaWorlds.enhanceMusic();
+ assert.equal(h.app.dataset.sxPage,'music');
+ assert.equal(h.get('.sx-player-library .sk-playlist-browser'),browser);
+ assert.equal(h.get('.sx-player-library #sk-playlist-filter'),input);
+ const more=h.get('.sx-player-options');
+ more.click();assert.equal(more.getAttribute('aria-expanded'),'true');
+ more.click();assert.equal(more.getAttribute('aria-expanded'),'false');
+ assert.equal(h.calls.play,0);
+});
