@@ -275,8 +275,14 @@ count.textContent=pending?'Loading…':query?shown+' of '+items.length+' songs':
 }
 async function readCatalogue(){
 try{
-const shared=await import('/shared-music/core.mjs');
-const result=await shared.loadCatalogue();
+const shared=await import('/shared-music/core.mjs?v=20261226-library');
+const result=await shared.loadCatalogue({force:authoritative,onMain(primary){
+  if(catalogue.length||selectedTrack)return;
+  catalogue=primary.map(t=>({...tidy(t),key:'mix:'+t.id}));
+  tracks=catalogue.slice();
+  message='Choose a song now. Church songs are still loading.';
+  render();
+}});
 authoritative=true;return result;
 }catch(error){
 if(authoritative)throw error;
@@ -299,9 +305,13 @@ else{
   selectedTrack=tracks[current]||selectedTrack;
 }
 message=result.stale?'Saved playlist · Connection unavailable. Music needs an internet connection.':selectedTrack?(live()?'Playing · ':'Paused · ')+selectedTrack.title:'Choose a song to start listening.';
-catalogueState='ready';retry.hidden=!result.stale;render();ext?.loaded?.();
+if(result.partial&&!result.stale&&!selectedTrack)message='Music is ready. Church songs could not load.';
+catalogueState='ready';
+retry.textContent=result.partial&&!result.stale?'Retry church songs':'Retry playlist';
+retry.hidden=!result.stale&&!result.partial;
+render();ext?.loaded?.();
 }
-catch(_){message=tracks.length?'The shared playlist could not refresh. Your current selection is kept.':'The playlist could not load. Check your connection and try again.';catalogueState='failed';retry.hidden=false;render();}
+catch(_){retry.textContent='Retry playlist';message=tracks.length?'The shared playlist could not refresh. Your current selection is kept.':'The playlist could not load. Check your connection and try again.';catalogueState='failed';retry.hidden=false;render();}
 finally{loading=null;}
 })();
 return loading;

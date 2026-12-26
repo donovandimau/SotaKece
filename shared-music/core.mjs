@@ -40,25 +40,37 @@ async function worshipList(signal){
 const raw=tracks=>tracks.map(({id,title,path,fileName,size,type,playlist,artworkUrl})=>({id,title,path,fileName,size,type,playlist,...(artworkUrl?{artworkUrl}:{})}));
 function cached(){
   if(saved)return saved;
-  try{const value=JSON.parse(globalThis.localStorage.getItem(KEY));if(value&&Number.isFinite(value.savedAt)&&value.savedAt>0&&value.savedAt<=Date.now()){saved={tracks:validateCatalogue(value),savedAt:value.savedAt};}}catch(_){}
+  try{const value=JSON.parse(globalThis.localStorage.getItem(KEY));if(value&&Number.isFinite(value.savedAt)&&value.savedAt>0&&value.savedAt<=Date.now()){saved={tracks:validateCatalogue(value),savedAt:value.savedAt,partial:value.partial===true};}}catch(_){}
   return saved;
 }
-export async function loadCatalogue({force=false}={}){
+export async function loadCatalogue({force=false,onMain}={}){
   if(pending)return pending;
   const previous=cached();
-  if(!force&&previous&&Date.now()-previous.savedAt<TTL)return {tracks:previous.tracks,source:'cache',stale:false};
+  if(!force&&previous&&!previous.partial&&Date.now()-previous.savedAt<TTL)return {tracks:previous.tracks,source:'cache',stale:false};
   const request=(async()=>{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
     try{
-      const hymns=worshipList(controller.signal);
+      let waiting=true;
+      const hymns=worshipList(controller.signal).finally(()=>{waiting=false;});
       const response=await globalThis.fetch(CATALOGUE_URL,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:controller.signal});
       if(!response.ok)throw Error('Music catalogue unavailable.');
-      const main=await response.json();validateCatalogue(main);
-      const church=worshipTracks(await hymns,new Set(main.tracks.map(t=>t.id)),new Set(main.tracks.map(t=>t.path)),999-main.tracks.length);
-      let tracks;try{tracks=validateCatalogue({version:1,tracks:[...main.tracks,...church]});}catch(_){tracks=validateCatalogue(main);}saved={tracks,savedAt:Date.now()};
-      try{globalThis.localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:saved.savedAt,tracks:raw(tracks)}));}catch(_){}
-      return {tracks,source:'network',stale:false};
-    }catch(_){if(previous)return {tracks:previous.tracks,source:'cache',stale:true};throw Error('Music could not connect. Please try again.');}
+      const main=await response.json(),primary=validateCatalogue(main);
+      // A slow optional feed must not block listening to validated main tracks.
+      if(waiting)onMain?.(primary);
+      const worship=await hymns;
+      const church=worshipTracks(worship,new Set(main.tracks.map(t=>t.id)),new Set(main.tracks.map(t=>t.path)),999-main.tracks.length);
+      let partial=worship?.version!==1||!Array.isArray(worship?.tracks)||worship.tracks.length>500;
+      let tracks=primary;
+      if(church.length){
+        try{tracks=validateCatalogue({version:1,tracks:[...main.tracks,...church]});}catch(_){partial=true;}
+      }else if(worship?.tracks?.length&&main.tracks.length<999)partial=true;
+      // Do not replace a complete offline copy with a partial catalogue.
+      if(!partial||!previous||previous.partial){
+        saved={tracks,savedAt:Date.now(),partial};
+        try{globalThis.localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:saved.savedAt,partial,tracks:raw(tracks)}));}catch(_){}
+      }
+      return {tracks,source:'network',stale:false,partial};
+    }catch(_){if(previous)return {tracks:previous.tracks,source:'cache',stale:true,partial:!!previous.partial};throw Error('Music could not connect. Please try again.');}
     finally{clearTimeout(timeout);}
   })();
   pending=request;
