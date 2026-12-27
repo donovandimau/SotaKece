@@ -1,3 +1,6 @@
+## 2026-12-27 - Codex - Ops 4319 - Mobile sign-in focus
+The A55 keyboard covered Google before a field was selected. Focus Close on touch and keep desktop entry. All 949 tests passed. Chromium and WebKit passed touch and desktop sign-in checks. A separate Google return landed on Dimau Account with a rejected link. Check the approved return URL configuration before treating Google sign-in as working.
+
 ## 2026-12-26 - Codex - Recover a slow church catalogue
 - On live mobile a church feed timeout returned 461 songs and no retry. Display the main list as soon as it validates, indicate a partial result and support retry. Preserve a complete offline cache, the active player, position and search.
 - Nine catalogue checks passed. Chromium with a simulated failed feed and a test tone recovered the missing entry during playback on the same audio element. Release `sota-kece-shell-20261226-v266-library`.
