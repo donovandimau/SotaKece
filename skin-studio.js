@@ -672,6 +672,12 @@
     $('#sk-sign-in').setAttribute('aria-controls','bv-entry');
     $('#sk-sign-in').addEventListener('click',()=>renderAuth('in',true));
     const account=$('#bv-entry');
+    function focusEntry(){
+      const touch=window.matchMedia?.('(any-pointer: coarse)').matches;
+      const target=touch?'#bv-account-close':mode==='up'?'#a-handle':'#a-email';
+      account.querySelector(target)?.focus({preventScroll:!!touch});
+      if(touch)account.scrollTop=0;
+    }
     $('#bv-account-close').addEventListener('click',()=>account.close());
     account.addEventListener('close',()=>$('#sk-sign-in')?.focus({preventScroll:true}));
 
@@ -681,7 +687,7 @@
       try{sessionStorage.setItem('sota-find-mate',pendingMate);}catch(_){}
       if(mode==='up')renderAuth('in',true);else if(!$('#bv-entry').open)$('#bv-entry').showModal();
       $('#bv-search-status').textContent=`Sign in to find @${pendingMate}. Profiles stay private.`;
-      $('#a-email').focus();
+      focusEntry();
     });
     wireInvite($('#sk-share-app'),$('#sk-share-status'),{input:$('#sk-invite-url')});
     wireInvite($('#sk-copy-invite'),$('#sk-share-status'),{copyOnly:true,input:$('#sk-invite-url')});
@@ -690,7 +696,7 @@
     app.classList.remove('sk-handover');releaseRoomMedia(app);
     wireMedia(app.querySelector('.sx-room-example')||app);
     bindGuestRoom(app);
-    if(expanded){account.showModal();$(mode==='up'?'#a-handle':'#a-email').focus();}
+    if(expanded){account.showModal();focusEntry();}
   };
   function showWelcome(settings,themed=true) {
     const s=skins.normalize(settings),root=document.querySelector('#app.bv-welcome');
