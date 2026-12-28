@@ -1,3 +1,7 @@
+## 28 December 2026 · Codex · Group studio navigation
+
+In progress on `codex/group-studio-links-20261228`. Connect the existing creative workspaces. Keep local projects, current domains, saved aliases and all access restrictions.
+
 ## 2026-12-27 - Codex - Ops 4319 - Mobile sign-in focus
 The A55 keyboard covered Google before a field was selected. Focus Close on touch and keep desktop entry. All 949 tests passed. Chromium and WebKit passed touch and desktop sign-in checks. A separate Google return landed on Dimau Account with a rejected link. Check the approved return URL configuration before treating Google sign-in as working.
 
