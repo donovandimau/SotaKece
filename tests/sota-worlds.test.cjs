@@ -169,3 +169,18 @@ browserTest('Home opens Music directly and the nested browser moves intact into 
  more.click();assert.equal(more.getAttribute('aria-expanded'),'false');
  assert.equal(h.calls.play,0);
 });
+
+browserTest('Music opens both Sere destinations directly and preserves the same player on return',t=>{
+ const h=harness(t);
+ for(let visit=0;visit<2;visit++){
+  h.app.querySelector('a[href="#music"]').click();
+  const node=h.player.querySelector('[data-world-sere-songs]');
+  const links=[...node.querySelectorAll('a')];
+  assert.deepEqual(links.map(a=>a.href),['https://sere.dimau-fintech.com/','https://lyrics.dimau-fintech.com/']);
+  assert.ok(links.every(a=>a.target==='_blank'&&a.relList.contains('noopener')&&a.relList.contains('noreferrer')));
+  assert.equal(node.querySelector('iframe'),null);
+  assert.equal(h.player.querySelectorAll('[data-world-sere-songs]').length,1);
+  assert.equal(h.player.querySelector('audio'),h.audio);
+  h.app.querySelector('a[href="#home"]').click();
+ }
+});
