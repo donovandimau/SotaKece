@@ -51,7 +51,11 @@
       ? 'position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);bottom:12px;z-index:9000;display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:4px 14px 4px 5px;border-radius:999px;background:rgba(238,248,255,.94);border:1px solid #cfe3f2;box-shadow:0 2px 10px rgba(11,37,64,.12)'
       : 'display:flex;padding:20px 16px 24px;position:sticky;top:100vh;z-index:5;clear:both;grid-column:1/-1;flex:0 0 auto;align-self:stretch;order:9999';
     // A page shorter than the window still ends at the bottom of it.
-    if (!fixed && !box) document.body.style.minHeight = (window.CSS && CSS.supports && CSS.supports('height', '100dvh')) ? '100dvh' : '100vh';
+    if (!fixed && !box && !document.body.style.minHeight) {
+      var bs = getComputedStyle(document.body), extra = (parseFloat(bs.marginTop) || 0) + (parseFloat(bs.marginBottom) || 0);
+      if (bs.boxSizing !== 'border-box') extra += (parseFloat(bs.paddingTop) || 0) + (parseFloat(bs.paddingBottom) || 0) + (parseFloat(bs.borderTopWidth) || 0) + (parseFloat(bs.borderBottomWidth) || 0);
+      document.body.style.minHeight = 'calc(' + ((window.CSS && CSS.supports && CSS.supports('height', '100dvh')) ? '100dvh' : '100vh') + ' - ' + extra + 'px)';
+    }
     var a = document.createElement('a');
     a.href = LINK; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'Dimau Group');
     pin(a, { display: 'inline-flex', 'align-items': 'center', gap: '8px', 'min-height': fixed ? '32px' : '40px', 'box-sizing': 'border-box', margin: '0',
@@ -104,7 +108,7 @@
               var cs = getComputedStyle(n);
               if (n !== f && (cs.position === 'fixed' || cs.position === 'sticky') && !(parseFloat(cs.opacity) < 0.05)) {
                 var r = n.getBoundingClientRect();
-                if (r.height >= 4 && r.height < vh * 0.45 && (f.style.position === 'fixed' || (r.right > lx - 8 && r.left < rx + 8))) bars.push(r);
+                if (r.height >= 4 && r.height < vh * 0.45 && r.right > lx - 8 && r.left < rx + 8) bars.push(r);
               }
             }
             n = n.parentElement;
@@ -142,5 +146,10 @@
       pending = setTimeout(function () { pending = 0; run(); }, 400);
     }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   } catch (e) { void e; }
-  window.addEventListener('resize', function () { try { clearFloaters(true); } catch (e) { void e; } });
+  // Turning a phone can change a page that scrolls into one that does not: look again once it settles.
+  var turning = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(turning);
+    turning = setTimeout(function () { lastClear = 0; run(); }, 200);
+  });
 })();
