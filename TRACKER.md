@@ -1,6 +1,6 @@
-## 28 December 2026 · Codex · Group studio navigation
+## 28 December 2026 · Codex · Open Sere library and Music Studio directly from Music
 
-In progress on `codex/group-studio-links-20261228`. Connect the existing creative workspaces. Keep local projects, current domains, saved aliases and all access restrictions.
+The live library permits framing by its own origin and Ops. Replace the blocked embedded page with two direct actions. The current playlist and player stay in place. No changes to songs, access or the separate Photo Sing feature. Local tests passed for 28 player, navigation and first-paint cases. Rebuilt CSS and assembled Cloudflare assets locally. No playback claim.
 
 ## 2026-12-27 - Codex - Ops 4319 - Mobile sign-in focus
 The A55 keyboard covered Google before a field was selected. Focus Close on touch and keep desktop entry. All 949 tests passed. Chromium and WebKit passed touch and desktop sign-in checks. A separate Google return landed on Dimau Account with a rejected link. Check the approved return URL configuration before treating Google sign-in as working.

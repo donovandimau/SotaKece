@@ -221,9 +221,23 @@
       });
       now.prepend(toggle);
     }
-    // Sere, the Fijian song library, is built in Dimau Studios (sere.dimau-fintech.com). Showing the live site here means
-    // every Sere update appears in Sota Kece at once; it only loads when a member taps Open, so Music stays light.
-    if(!player.querySelector('[data-world-sere-songs]')){const songs=doc.createElement('section');songs.className='sx-sere-songs';songs.setAttribute('data-world-sere-songs','1');songs.setAttribute('aria-labelledby','sx-sere-songs-title');songs.innerHTML='<header><span class="sx-eyebrow">SERE · FIJIAN SONGS</span><h3 id="sx-sere-songs-title">Sere songs, word for word</h3><p>Search Fijian songs by title, artist or a line you remember, and read or hear them.</p></header><div class="sx-sere-songs-actions"><button type="button" data-sere-songs-open>Open Sere songs</button><a href="'+SERE_SONGS+'" target="_blank" rel="noopener">Open in a new tab</a></div>';player.append(songs);const open=songs.querySelector('[data-sere-songs-open]');open.addEventListener('click',()=>{if(songs.querySelector('iframe'))return;const f=doc.createElement('iframe');f.src=SERE_SONGS;f.title='Sere songs';f.className='sx-sere-songs-frame';f.setAttribute('allow','autoplay; fullscreen');f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');songs.append(f);open.hidden=true;f.focus?.();});}
+    // Sere allows only itself and Ops to frame its pages. Leave the local player in place.
+    if(!player.querySelector('[data-world-sere-songs]')){
+      const songs=doc.createElement('section');
+      songs.className='sx-sere-songs';
+      songs.setAttribute('data-world-sere-songs','1');
+      songs.setAttribute('aria-labelledby','sx-sere-songs-title');
+      songs.innerHTML='<header><span class="sx-eyebrow">SERE · FIJIAN SONGS</span><h3 id="sx-sere-songs-title">Sere songs, word for word</h3><p>Find a song or work on your own recording. Each opens in a new tab.</p></header><div class="sx-sere-songs-actions"></div>';
+      for(const [title,url] of [['Open Sere songs',SERE_SONGS],['Sere Music Studio','https://lyrics.dimau-fintech.com/']]){
+        const link=doc.createElement('a');
+        link.href=url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent=title+' ↗';
+        songs.querySelector('.sx-sere-songs-actions').append(link);
+      }
+      player.append(songs);
+    }
     if(!now.querySelector('[data-world-sere]')&&root.SotaSere){const sing=doc.createElement('button');sing.type='button';sing.className='sx-player-sere';sing.setAttribute('data-world-sere','1');sing.textContent='🎤 Make a photo sing';now.append(sing);}
     let region=player.querySelector('.sx-music-visuals');
     if(region?.tagName==='DETAILS'){const old=region;region=doc.createElement('section');region.className=old.className;for(const n of [...old.children])if(n.tagName!=='SUMMARY')region.append(n);old.replaceWith(region);}
