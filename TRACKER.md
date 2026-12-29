@@ -1,3 +1,8 @@
+## 2026-12-28 - Claude - One Dimau Group logo at the bottom of every page
+
+- Owner: only the Dimau Group logo, centred at the bottom, the same size on every app, phone and desktop. Branch `claude/one-group-logo`. Risk: low.
+- 28px logo and "Dimau Group", nothing else. Pages that missed it now load `dimau-group-footer.js` (this site's own copy, the same file in every Dimau app). Old "Part of Dimau" badges and one-off logos removed; links and notices kept.
+
 ## 28 December 2026 · Codex · Open Sere library and Music Studio directly from Music
 
 The live library permits framing by its own origin and Ops. Replace the blocked embedded page with two direct actions. The current playlist and player stay in place. No changes to songs, access or the separate Photo Sing feature. Local tests passed for 28 player, navigation and first-paint cases. Rebuilt CSS and assembled Cloudflare assets locally. No playback claim.
