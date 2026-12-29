@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sota Kece — Alive Together Story</title>
+<meta name="description" content="A small private social home for actual friends. No algorithm, no ads, no AI content.">
+<meta name="theme-color" content="#241b29">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#241b29;color:#f8f3ec;font-family:system-ui,-apple-system,sans-serif;overflow-x:clip}
+.kn-nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(18px,4vw,48px)}
+.kn-nav a{color:#f8f3ec;text-decoration:none;font-size:.86rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.kn-pill{border:1px solid rgba(248,243,236,.55);border-radius:999px;padding:8px 16px;min-height:40px;display:inline-flex;align-items:center}
+.kn-track{position:relative;height:300svh}
+.kn-stage{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;align-items:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kn-beat{position:absolute;left:clamp(20px,5vw,72px);right:clamp(20px,5vw,72px);top:50%;transform:translateY(-50%);max-width:620px;z-index:4;transition:opacity .12s linear}
+.kn-eyebrow{font-size:.76rem;letter-spacing:.22em;text-transform:uppercase;color:#e0a96d;margin:0 0 12px}
+.kn-beat h1,.kn-beat h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(2.1rem,5.2vw,4.1rem);line-height:1.04;letter-spacing:-.02em;margin:0 0 14px;text-shadow:0 4px 24px rgba(18,12,22,.8)}
+.kn-beat h1 em,.kn-beat h2 em{font-style:italic;color:#f3cfa2}
+.kn-beat p{font-size:clamp(.96rem,1.3vw,1.1rem);line-height:1.6;color:rgba(248,243,236,.82);margin:0 0 22px;max-width:48ch}
+.kn-cta{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:999px;background:#e0a96d;color:#241b29;font-weight:700;text-decoration:none}
+.kn-cta:hover{background:#f3cfa2}
+@media(prefers-reduced-motion:reduce){.kn-track{height:auto}.kn-stage{position:relative;min-height:90svh}.kn-beat:not(#b1){display:none}}
+</style>
+</head>
+<body>
+<header class="kn-nav">
+  <a href="/">Sota Kece</a>
+  <a class="kn-pill" href="/">Enter Sota Kece →</a>
+</header>
+<div class="kn-track" id="track">
+  <div class="kn-stage">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="kn-beat" id="b1">
+      <p class="kn-eyebrow">Knitwear · Real Friends Only</p>
+      <h1>Your people. Your music. <em>Your space.</em></h1>
+      <p>A warm Pacific home for actual friends — Top Mates 16, Talanoa rooms, profile music and zero algorithms or ads.</p>
+      <a class="kn-cta" href="/">Open Sota Kece →</a>
+    </div>
+    <div class="kn-beat" id="b2" style="opacity:0;pointer-events:none">
+      <p class="kn-eyebrow">Tanoa 8 &amp; Talanoa Circles</p>
+      <h2>One greeting travels <em>around the circle.</em></h2>
+      <p>Wave, send Uro, share a song and catch up on low-data Pacific connections without noisy feeds.</p>
+    </div>
+    <div class="kn-beat" id="b3" style="opacity:0;pointer-events:none">
+      <p class="kn-eyebrow">Alive Together</p>
+      <h2>Step into the <em>guest room.</em></h2>
+      <p>Try a live room, pick your theme and invite the people who actually matter.</p>
+      <a class="kn-cta" href="/">Join Sota Kece →</a>
+    </div>
+  </div>
+</div>
+<script>
+const track=document.getElementById('track'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const b1=document.getElementById('b1'),b2=document.getElementById('b2'),b3=document.getElementById('b3');
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0));return t*t*(3-2*t);};
+let s=0;
+function draw(now){
+  const dpr=Math.min(devicePixelRatio||1,1.6);
+  const W=cv.width=Math.max(1,Math.round(cv.clientWidth*dpr)),H=cv.height=Math.max(1,Math.round(cv.clientHeight*dpr));
+  const span=Math.max(1,track.offsetHeight-innerHeight);
+  const target=reduced?0:clamp(-track.getBoundingClientRect().top/span);
+  s+=(target-s)*(reduced?1:.14);
+  const o1=1-smooth(.18,.34,s),o2=smooth(.30,.44,s)*(1-smooth(.64,.76,s)),o3=smooth(.72,.86,s);
+  b1.style.opacity=o1;b1.style.pointerEvents=o1>.4?'auto':'none';
+  b2.style.opacity=o2;b2.style.pointerEvents=o2>.4?'auto':'none';
+  b3.style.opacity=o3;b3.style.pointerEvents=o3>.4?'auto':'none';
+  ctx.fillStyle='#241b29';ctx.fillRect(0,0,W,H);
+  const t=(now||0)/1000,cx=W*(.72 - s*.22),cy=H*.5;
+  // Warm woven thread & community circle constellation
+  for(let i=0;i<16;i++){
+    const ang=(i/16)*Math.PI*2 + s*1.6 + t*0.12;
+    const rad=Math.min(W,H)*(.14 + (i%3)*.08 + s*.06);
+    const x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad*.82;
+    ctx.strokeStyle='rgba(224,169,109,0.22)';ctx.lineWidth=1.2*dpr;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle=i%2?'rgba(243,207,162,0.85)':'rgba(124,88,130,0.85)';
+    ctx.beginPath();ctx.arc(x,y,(5+(i%4)*2.5)*dpr,0,Math.PI*2);ctx.fill();
+  }
+  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(W,H)*.28);
+  glow.addColorStop(0,'rgba(224,169,109,0.34)');glow.addColorStop(1,'rgba(36,27,41,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,Math.min(W,H)*.28,0,Math.PI*2);ctx.fill();
+  if(!reduced&&!document.hidden)requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
