@@ -10,6 +10,161 @@
     var w=(window.SotaWorlds&&window.SotaWorlds.worlds)||{};
     return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f,src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
   }
+  // The stills turn independently of the film. Keep the same six destinations
+  // and the same posters, so this deck adds no media requests on Home.
+  function photoRing(box, motion) {
+    const panel = document.createElement('section');
+    panel.className = 'sk-photos';
+    panel.setAttribute('aria-labelledby', 'sk-photo-title');
+    panel.setAttribute('aria-roledescription', 'carousel');
+    panel.innerHTML = [
+      '<div class="sk-photo-bar">',
+        '<h2 id="sk-photo-title">Explore<span> Sota Kece</span></h2>',
+        '<button type="button" aria-label="Previous photo"><i></i></button>',
+        '<span class="sk-photo-count" role="status"></span>',
+        '<button type="button" aria-label="Next photo"><i></i></button>',
+        '<button type="button" class="sk-photo-play"><i></i></button>',
+      '</div>',
+      '<div class="sk-photo-stage"></div>'
+    ].join('');
+    const [prev, next, play] = panel.querySelectorAll('button');
+    const stage = panel.querySelector('.sk-photo-stage');
+    const count = panel.querySelector('.sk-photo-count');
+    const photos = items();
+    const size = photos.length;
+    const step = 360 / size;
+    let turn = 0, timer, drag = null, suppressClick = false;
+    let rotating = !motion.matches, inView = false;
+    const faces = photos.map(function(item) {
+      const face = document.createElement('a');
+      const img = document.createElement('img');
+      const label = document.createElement('span');
+      face.href = item.href;
+      face.className = 'sk-photo-face';
+      face.draggable = false;
+      img.alt = item.alt;
+      img.draggable = false;
+      img.decoding = 'async';
+      img.src = item.src;
+      img.onerror = function() {
+        img.onerror = function(){ img.hidden = true; };
+        img.src = item.src.replace('-1200.webp','-640.webp');
+      };
+      label.textContent = item.title;
+      face.append(img, label);
+      stage.appendChild(face);
+      return face;
+    });
+    // The angle is deliberately continuous, even when going from 6 to 1.
+    // Only the active link is reachable. The two exposed edges turn the ring.
+    function paint(offset) {
+      const position = turn + offset;
+      faces.forEach(function(face, i) {
+        const delta = i - position;
+        const depth = Math.abs(delta - size * Math.round(delta / size));
+        face.style.setProperty('--angle', (step * delta) + 'deg');
+        face.style.zIndex = String(100 - Math.round(depth * 10));
+        face.style.opacity = String(Math.max(0, 1 - depth * .35) * Math.min(1, Math.max(0, 5 - 2 * depth)));
+        face.classList.toggle('sk-rear', depth * step > 90);
+      });
+    }
+    function schedule() {
+      clearTimeout(timer);
+      play.dataset.playing = String(rotating);
+      play.setAttribute('aria-label', rotating ? 'Pause photo rotation' : 'Start photo rotation');
+      count.setAttribute('aria-live', rotating ? 'off' : 'polite');
+      if (rotating && inView && !document.hidden && panel.isConnected && !drag) {
+        timer = setTimeout(function(){ select(turn + 1); }, 5200);
+      }
+    }
+    function select(value) {
+      const restore = stage.contains(document.activeElement);
+      turn = value;
+      const index = ((turn % size) + size) % size;
+      faces.forEach(function(face, i) {
+        face.tabIndex = i === index ? 0 : -1;
+        face.setAttribute('aria-hidden', String(i !== index));
+      });
+      paint(0);
+      count.textContent = (index + 1) + ' / ' + size;
+      count.setAttribute('aria-label', photos[index].title + ', ' + (index + 1) + ' of ' + size);
+      if (restore) faces[index].focus({preventScroll:true});
+      schedule();
+    }
+    function move(direction) {
+      rotating = false;
+      select(turn + direction);
+    }
+    prev.onclick = function(){ move(-1); };
+    next.onclick = function(){ move(1); };
+    play.onclick = function(){ rotating = !rotating; schedule(); };
+    panel.onfocusin = function(e) {
+      if (e.target !== play && rotating) { rotating = false; schedule(); }
+    };
+    panel.onkeydown = function(e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      e.stopPropagation();
+      move(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    stage.onpointerdown = function(e) {
+      if (e.button !== 0 || !e.isPrimary) return;
+      suppressClick = false;
+      drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0};
+      clearTimeout(timer);
+    };
+    stage.onpointermove = function(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = drag.x - e.clientX;
+      if (!suppressClick) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(drag.y - e.clientY)) return;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('sk-drag');
+        suppressClick = true;
+        rotating = false;
+      }
+      drag.offset = Math.max(-1, Math.min(1, dx / (stage.clientWidth * .55)));
+      if (!motion.matches) paint(drag.offset);
+    };
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const offset = drag.offset;
+      drag = null;
+      stage.classList.remove('sk-drag');
+      if (suppressClick) move(e.type === 'pointerup' && Math.abs(offset) > .16 ? Math.sign(offset) : 0);
+      else schedule();
+    }
+    stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endDrag;
+    stage.onpointerleave = function(e){ if (!suppressClick) endDrag(e); };
+    stage.onclick = function(e) {
+      if (suppressClick && e.detail) { e.preventDefault(); suppressClick = false; return; }
+      if (e.target.closest('.sk-photo-face[aria-hidden="false"]')) return;
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      move(e.clientX < rect.left + rect.width / 2 ? -1 : 1);
+    };
+    function preference() {
+      if (motion.matches) { rotating = false; schedule(); }
+    }
+    const observer = new IntersectionObserver(function(entries) {
+      inView = entries[entries.length - 1].isIntersecting;
+      schedule();
+    });
+    box.appendChild(panel);
+    select(0);
+    observer.observe(stage);
+    document.addEventListener('visibilitychange', schedule);
+    motion.addEventListener('change', preference);
+    return function() {
+      clearTimeout(timer);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', schedule);
+      motion.removeEventListener('change', preference);
+      panel.remove();
+    };
+  }
+
   // Wrap one moving image and its neighbouring posters around the same
   // elliptical surface. Keep the shared links, focus and swipe physics.
   function projectRing(ring,cards){
@@ -186,11 +341,11 @@
     }
     var toggle=button(), audio=button(), caption=document.createElement('div');
     // Volau can insert its own panel after the ring at any point.
-    ring.style.order='-3';
+    ring.style.order='-4';
     ring.style.width='100%';
-    controls.style.order='-1';
+    controls.style.order='-2';
     var dots=box.querySelector('.dd-dots');
-    if(dots)dots.style.order='-2';
+    if(dots)dots.style.order='-3';
     var music=document.createElement('a');
     music.href='#music';music.textContent='Open Music ↗';
     music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
@@ -328,6 +483,7 @@
       update();
     };
     function preference(){stopped=motion.matches;update();}
+    var removePhotos=photoRing(box,motion);
     var watch=new IntersectionObserver(function(entries){
       visible=entries[entries.length-1].isIntersecting;update();
     });
@@ -337,7 +493,7 @@
     motion.addEventListener('change',preference);
     watch.observe(ring);select();
     dispose=function(){
-      dead=true;watch.disconnect();clear();controls.remove();
+      dead=true;watch.disconnect();clear();controls.remove();removePhotos();
       if(projection)projection.destroy();
       clips.forEach(function(clip){clip.video.pause();clip.video.removeAttribute('src');clip.video.load();clip.button.remove();});
       ring.removeEventListener('dd:change',select);
