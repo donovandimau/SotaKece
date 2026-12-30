@@ -236,6 +236,12 @@ for (const member of [false,true]) {
     visible(true,stage);
     for (const key of ['people','talanoa','music','profile','skins','world','people']) {
       assert.equal(front().hash,'#'+key);
+      assert.ok(front().querySelector('span').dataset.detail);
+      assert.equal(front().style.getPropertyValue('--inset'),'0cqw');
+      const behind=[...panel.querySelectorAll('.sk-rear')].filter(a=>a.style.opacity!=='0');
+      assert.equal(behind.length,2);
+      assert.deepEqual(behind.map(a=>a.style.getPropertyValue('--inset')).sort(),['-14.6cqw','14.6cqw']);
+      assert.ok(behind.every(a=>a.style.clipPath.includes('73%')));
       assert.equal(front().querySelector('img').src,ring.querySelector('a[href="#'+key+'"] img').src);
       assert.equal(panel.querySelectorAll('a[tabindex="0"]').length,1);
       assert.equal(clock.size,1);
