@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Public Home video ring
+Use the member orbit on guest Home with the same six previews and central narration. All 962 local tests passed. Guest Chromium playback, narration, pause and rotation passed at 390, 768 and 1440 pixels.
+
 ## 30 December 2026 · Codex · First-screen member story ring
 First child of member Home, above the room setup, feed tabs and greeting. Six silent preview loops orbit a single narrated film. All 953 local tests passed. Chromium member fixture checked at 390, 768 and 1440 pixels.
 

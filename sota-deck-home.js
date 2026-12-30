@@ -163,7 +163,7 @@
   }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
   var dispose=null;
-  function films(box,member){
+  function films(box){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
     if(cards.length!==KEYS.length)return;
@@ -179,45 +179,41 @@
       controls.appendChild(b);return b;
     }
     var toggle=button(), audio=button(), caption=document.createElement('div');
-    if(member){
-      // Volau can insert its own panel after the ring at any point.
-      ring.style.order='-3';
-      ring.style.width='100%';
-      controls.style.order='-1';
-      var dots=box.querySelector('.dd-dots');
-      if(dots)dots.style.order='-2';
-      var music=document.createElement('a');
-      music.href='#music';music.textContent='Open Music ↗';
-      music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
-      controls.appendChild(music);
-    }
+    // Volau can insert its own panel after the ring at any point.
+    ring.style.order='-3';
+    ring.style.width='100%';
+    controls.style.order='-1';
+    var dots=box.querySelector('.dd-dots');
+    if(dots)dots.style.order='-2';
+    var music=document.createElement('a');
+    music.href='#music';music.textContent='Open Music ↗';
+    music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
+    controls.appendChild(music);
     caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
     var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=false;
     var visible=false, video=null, index=-1, timer, dead=false;
     // Small, silent derivatives keep all six moving without downloading six full films.
     var clips=[],position=null;
-    if(member){
-      cards.forEach(function(card,k){
-        var clip=document.createElement('button'),preview=document.createElement('video'),name=document.createElement('span');
-        clip.type='button';clip.className='sk-clip';
-        clip.setAttribute('aria-label','Watch '+FALLBACK[KEYS[k]]);
-        name.textContent=['People','Talanoa','Music','My space','Studio','3D world'][k];
-        card.querySelector('b').style.setProperty('font-size','clamp(13px,4cqw,25px)','important');
-        preview.muted=true;preview.defaultMuted=true;preview.playsInline=true;preview.loop=true;
-        preview.preload='none';preview.poster=card.querySelector('img').src;
-        preview.setAttribute('aria-hidden','true');
-        preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4';
-        clip.append(preview,name);ring.appendChild(clip);
-        clip.onpointerdown=function(e){e.stopPropagation();};
-        clip.onclick=function(e){
-          e.stopPropagation();
-          if(k!==index)controller.go(k);
-          else if(video)video.currentTime=0;
-        };
-        clips.push({button:clip,video:preview});
-      });
-    }
+    cards.forEach(function(card,k){
+      var clip=document.createElement('button'),preview=document.createElement('video'),name=document.createElement('span');
+      clip.type='button';clip.className='sk-clip';
+      clip.setAttribute('aria-label','Watch '+FALLBACK[KEYS[k]]);
+      name.textContent=['People','Talanoa','Music','My space','Studio','3D world'][k];
+      card.querySelector('b').style.setProperty('font-size','clamp(13px,4cqw,25px)','important');
+      preview.muted=true;preview.defaultMuted=true;preview.playsInline=true;preview.loop=true;
+      preview.preload='none';preview.poster=card.querySelector('img').src;
+      preview.setAttribute('aria-hidden','true');
+      preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4';
+      clip.append(preview,name);ring.appendChild(clip);
+      clip.onpointerdown=function(e){e.stopPropagation();};
+      clip.onclick=function(e){
+        e.stopPropagation();
+        if(k!==index)controller.go(k);
+        else if(video)video.currentTime=0;
+      };
+      clips.push({button:clip,video:preview});
+    });
     function rotateClips(){
       var start=position;
       position=index;
@@ -299,7 +295,7 @@
     function select(){
       clear();index=cards.findIndex(function(c){return c.classList.contains('dd-active');});
       if(index<0)return;
-      if(member)rotateClips();
+      rotateClips();
       caption.textContent=lines[index][0];update();
     }
     toggle.onclick=function(){stopped=!stopped;update();};
@@ -308,7 +304,7 @@
       if(Array.from(document.querySelectorAll('audio,video')).some(function(m){return m!==video&&!m.paused&&!m.muted;})){
         caption.textContent='Pause your other audio to hear the story.';return;
       }
-      if(member){
+      {
         var frame=ring.getBoundingClientRect();
         if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
       }
@@ -355,20 +351,19 @@
     if(!home&&!member){release();if(box)box.remove();return;}
     var main=member?app.querySelector('main#view.sx-member-content'):app.querySelector('main.sx-content')||app.querySelector('main');
     if(!main)return;
-    var after=member?null:main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
     if(member&&!main.querySelector(':scope > .sx-member-world-heading'))return;
-    if(member&&box&&box.parentNode===main&&main.firstElementChild!==box)main.prepend(box);
-    if(box&&box.parentNode===main&&box.querySelector('.dd-stage')&&(!after||box.previousElementSibling===after))return;
+    if(box&&box.parentNode===main&&main.firstElementChild!==box)main.prepend(box);
+    if(box&&box.parentNode===main&&box.querySelector('.dd-stage'))return;
     if(!box){
       box=document.createElement('section');box.id='sota-deck';box.className='sota-deck';box.setAttribute('aria-label','Explore Sota Kece');box.setAttribute('data-no-glow','');
       var deck=document.createElement('div');deck.className='dd';deck.setAttribute('data-dd-key','home');box.appendChild(deck);
     }
-    if(member)box.classList.add('sk-orbit');
-    if(member)box.style.cssText='display:flex;flex-direction:column;grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
-    if(after)after.after(box);else main.prepend(box);
+    box.classList.add('sk-orbit');
+    box.style.cssText='display:flex;flex-direction:column;grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
+    if(main.firstElementChild!==box)main.prepend(box);
     if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece',hoverPeek:false});
     mounted=box;
-    if(!box.querySelector("[data-story-controls]") && window.IntersectionObserver)films(box,member);
+    if(!box.querySelector("[data-story-controls]") && window.IntersectionObserver)films(box);
   }
   var queued=false;
   function soon(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;place();});}

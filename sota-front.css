@@ -93,44 +93,44 @@
 }
 #sota-deck .dd:focus-visible { outline: 3px solid #098079; outline-offset: 2px; border-radius: 24px }
 
-/* Member Home. The six silent clips travel around one narrated film. */
-#view #sota-deck.sk-orbit {
+/* Public and member Home. The six silent clips travel around one narrated film. */
+:is(#view,#sx-content) #sota-deck.sk-orbit {
   container-type:inline-size;isolation:isolate;align-items:center;
   background:radial-gradient(ellipse at 50% 40%,#20565a,#092d35 64%,#071f2b);
   border-radius:24px;margin:0 auto 16px;color:white;overflow:hidden;
 }
-#view .sk-orbit > .dd {
+:is(#view,#sx-content) .sk-orbit > .dd {
   max-width:870px;min-height:min(84cqw,510px)!important;max-height:min(84cqw,510px)!important;
   container-type:inline-size;
 }
-#view .sk-orbit .dd-stage {
+:is(#view,#sx-content) .sk-orbit .dd-stage {
   --w:min(55cqw,465px);width:var(--w);height:min(35cqw,260px);
   inset:50% auto auto 50%;transform:translate(-50%,-50%);overflow:hidden;
   border-radius:50%;
 }
-#view .sk-orbit .dd-card .dd-t{justify-content:center;text-align:center;bottom:12%;left:9%;right:9%}
-#view .sk-orbit .dd-card .dd-scrim{background:linear-gradient(transparent 44%,#001722e0)}
-#view .sk-orbit :is(.dd-nav,.dd-dots){display:none!important;visibility:hidden!important}
-#view .sk-orbit .dd::before{
+:is(#view,#sx-content) .sk-orbit .dd-card .dd-t{justify-content:center;text-align:center;bottom:12%;left:9%;right:9%}
+:is(#view,#sx-content) .sk-orbit .dd-card .dd-scrim{background:linear-gradient(transparent 44%,#001722e0)}
+:is(#view,#sx-content) .sk-orbit :is(.dd-nav,.dd-dots){display:none!important;visibility:hidden!important}
+:is(#view,#sx-content) .sk-orbit .dd::before{
   content:'';position:absolute;inset:13% 12%;border:1px solid #8ad0cb88;
   border-radius:50%;box-shadow:0 0 0 6px #61c7c610,0 0 0 14px #61c7c609;pointer-events:none;
 }
-#view .sk-orbit button.sk-clip {
+:is(#view,#sx-content) .sk-orbit button.sk-clip {
   position:absolute;z-index:3;width:clamp(48px,19cqw,112px);aspect-ratio:1;
   height:auto;min-height:0;min-width:0;padding:0;overflow:visible;display:block;
   border:2px solid #c1ece6;background:#122f3a;border-radius:50%;box-sizing:border-box;
   box-shadow:0 5px 14px #00182199;transform:translate(-50%,-50%);cursor:pointer;
 }
-#view .sk-orbit button.sk-clip[aria-pressed=true]{border-color:#ffdc96;box-shadow:0 0 0 3px #fea64688,0 0 18px #ffa73b70}
-#view .sk-orbit button.sk-clip:focus-visible{outline:3px solid white;outline-offset:5px}
-#view .sk-orbit .sk-clip video{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
-#view .sk-orbit .sk-clip span{
+:is(#view,#sx-content) .sk-orbit button.sk-clip[aria-pressed=true]{border-color:#ffdc96;box-shadow:0 0 0 3px #fea64688,0 0 18px #ffa73b70}
+:is(#view,#sx-content) .sk-orbit button.sk-clip:focus-visible{outline:3px solid white;outline-offset:5px}
+:is(#view,#sx-content) .sk-orbit .sk-clip video{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+:is(#view,#sx-content) .sk-orbit .sk-clip span{
   position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border-radius:20px;
   padding:3px 6px;background:#08222eee;color:white;white-space:nowrap;
   font:650 clamp(10px,2.8cqw,14px)/1.2 system-ui;letter-spacing:0;
 }
-#view .sk-orbit .sk-clip[aria-pressed=true] span{background:#ffda93;color:#23201b}
-#view .sk-orbit [data-story-controls]{width:100%;box-sizing:border-box}
+:is(#view,#sx-content) .sk-orbit .sk-clip[aria-pressed=true] span{background:#ffda93;color:#23201b}
+:is(#view,#sx-content) .sk-orbit [data-story-controls]{width:100%;box-sizing:border-box}
 @container (max-width:405px){
-  #view .sk-orbit [data-story-controls] :is(a,button){padding-inline:8px!important;font-size:12px!important}
+  :is(#view,#sx-content) .sk-orbit [data-story-controls] :is(a,button){padding-inline:8px!important;font-size:12px!important}
 }
