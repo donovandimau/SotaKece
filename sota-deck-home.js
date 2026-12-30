@@ -35,7 +35,8 @@
     const step = 360 / size;
     let turn = 0, timer, drag = null, suppressClick = false;
     let rotating = !motion.matches, inView = false;
-    const faces = photos.map(function(item) {
+    const details = ['Find friends','Join a conversation','Play songs','Personalise your room','Choose a look','Explore the islands'];
+    const faces = photos.map(function(item, index) {
       const face = document.createElement('a');
       const img = document.createElement('img');
       const label = document.createElement('span');
@@ -51,6 +52,7 @@
         img.src = item.src.replace('-1200.webp','-640.webp');
       };
       label.textContent = item.title;
+      label.dataset.detail = details[index];
       face.append(img, label);
       stage.appendChild(face);
       return face;
@@ -61,10 +63,16 @@
       const position = turn + offset;
       faces.forEach(function(face, i) {
         const delta = i - position;
-        const depth = Math.abs(delta - size * Math.round(delta / size));
+        const side = delta - size * Math.round(delta / size);
+        const depth = Math.abs(side);
+        // Pull the back row inward, leaving a gap beside the edge-on cards.
+        const back = Math.min(1, Math.max(0, depth - 1));
+        face.style.setProperty('--inset', (-14.6 * Math.sign(side) * back) + 'cqw');
+        face.style.setProperty('--stretch', String(1 + .16 * back));
+        face.style.clipPath = 'inset(0 ' + (side > 0 ? 73 * back : 0) + '% 0 ' + (side < 0 ? 73 * back : 0) + '%)';
         face.style.setProperty('--angle', (step * delta) + 'deg');
         face.style.zIndex = String(100 - Math.round(depth * 10));
-        face.style.opacity = String(Math.max(0, 1 - depth * .35) * Math.min(1, Math.max(0, 5 - 2 * depth)));
+        face.style.opacity = String(Math.max(0, 1 - depth * .30) * Math.min(1, Math.max(0, 5 - 2 * depth)));
         face.classList.toggle('sk-rear', depth * step > 90);
       });
     }

@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Reference photo carousel
+Match the second Home ring to the supplied framed photo layout on both homepages.
+
 ## 30 December 2026 · Codex · First tap and remembered narration
 Guest and signed-in Home share a browser sound preference. All 970 tests passed. Tested first tap, rotation and remembered mute across guest and member Home.
 
