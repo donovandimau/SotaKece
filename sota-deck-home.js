@@ -1,8 +1,6 @@
-/* 13 Dec 2026: the owner's approved "Discover" deck (shared /dimau-deck.js, byte-identical in every app; do not edit it here).
-   On public Home, one big photo sits in front with smaller ones overlapping behind it:
-   swipe, arrows, dots or arrow keys. The six public pages' own photos (assets/page-scenes-dec01b/*-1200.webp, all 1200x800),
-   so the card shape is the photo shape and nothing is cropped. Words from sota-worlds.js. The app redraws Home, so the deck
-   is put back whenever Home is drawn again; it never shows on other pages. */
+/* Sota Kece Home uses the shared Dimau deck for gestures, keyboard focus,
+   links and navigation. Project the six live-action stories onto a curved
+   surface on both guest and member Home. Leave the shared files unchanged. */
 (function(){
   'use strict';
   var KEYS=['people','talanoa','music','profile','skins','world'];
@@ -12,12 +10,164 @@
     var w=(window.SotaWorlds&&window.SotaWorlds.worlds)||{};
     return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f,src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
   }
+  // Wrap one moving image and its neighbouring posters around the same
+  // elliptical surface. Keep the shared links, focus and swipe physics.
+  function projectRing(ring,cards){
+    var stage=ring.querySelector('.dd-stage'), n=cards.length;
+    var surface=document.createElement('canvas'), buffer=document.createElement('canvas');
+    var ctx=surface.getContext('2d'), copy=buffer.getContext('2d');
+    if(!ctx||!copy||!window.ResizeObserver)return null;
+    var posters=cards.map(function(c){return c.querySelector('img');});
+    var dims=cards.map(function(c){return c.querySelector('.dd-dim');});
+    var frame=0, callback=0, fallback=0, movie=null, current=-1, active=false, disposed=false;
+    var lastPos=null;
+    var sector=2*Math.PI/n, radius, limit, shade, shadow;
+    surface.className='sota-ring-surface';
+    surface.setAttribute('aria-hidden','true');
+    stage.prepend(surface);
+
+    // In the shared deck the two nearest dimming levels are linear in
+    // distance. Their ratio gives the exact fractional turn, including on
+    // a reversed drag or a spring crossing from the last story to the first.
+    function wrap(i){return (i%n+n)%n;}
+    function turn(){
+      var levels=dims.map(function(el,k){
+        return cards[k].style.opacity==='0'||!el.style.opacity?Infinity:Number(el.style.opacity);
+      });
+      var front=levels.indexOf(Math.min.apply(null,levels));
+      var direction=levels[wrap(front+1)]<levels[wrap(front-1)]?1:-1;
+      var sum=levels[front]+levels[wrap(front+direction)];
+      return sum?front+direction*levels[front]/sum:front;
+    }
+    function request(){
+      if(!disposed&&active&&!frame)frame=requestAnimationFrame(draw);
+    }
+    function resize(){
+      var width=stage.clientWidth, height=stage.clientHeight;
+      if(!width||!height)return;
+      var scale=Math.min(devicePixelRatio||1,2,1800/width);
+      var w=surface.width=Math.round(width*scale), h=surface.height=Math.round(height*scale);
+      lastPos=null;
+      // Keep the centre close to the original 4:3 film on narrow screens.
+      radius=w*Math.min(.76,Math.max(.63,1.31*h/w));
+      limit=Math.asin(w*.5/radius);
+      shade=ctx.createLinearGradient(0,0,w,0);
+      shade.addColorStop(0,'rgba(0,23,34,.54)');
+      shade.addColorStop(.29,'rgba(0,23,34,0)');
+      shade.addColorStop(.71,'rgba(0,23,34,0)');
+      shade.addColorStop(1,'rgba(0,23,34,.54)');
+      shadow=ctx.createLinearGradient(0,h*.61,0,h);
+      shadow.addColorStop(0,'rgba(0,15,24,0)');
+      shadow.addColorStop(1,'rgba(0,15,24,.82)');
+      request();
+    }
+    function draw(){
+      frame=0;
+      if(!active||disposed||!radius)return;
+      var pos=turn(), w=surface.width, h=surface.height;
+      var playing=movie&&movie.readyState>=2&&movie.videoWidth&&!movie.error;
+      if(playing){
+        // Decode once per frame, never once per strip.
+        if(buffer.width!==movie.videoWidth||buffer.height!==movie.videoHeight){
+          buffer.width=movie.videoWidth;buffer.height=movie.videoHeight;
+        }
+        copy.drawImage(movie,0,0);
+      }
+      var middle=wrap(Math.round(pos));
+      if(!(middle===current&&playing)&&!posters[middle].naturalWidth){
+        ring.removeAttribute('data-projected');
+        return;
+      }
+      var step=w>1100?3:2, span=sector*.977;
+      function xAt(a){return w*.5+radius*Math.sin(a);}
+      function heightAt(x){
+        var u=(x/w-.5)/.522;
+        return h*.49*Math.sqrt(Math.max(0,1-u*u));
+      }
+      ctx.clearRect(0,0,w,h);
+      cards.forEach(function(card,k){
+        var d=k-pos-n*Math.round((k-pos)/n);
+        var start=d*sector-span/2, end=start+span;
+        if(start>=limit||end<=-limit){
+          if(pos!==lastPos)card.removeAttribute('data-sector');return;
+        }
+        var lo=xAt(Math.max(start,-limit)), hi=xAt(Math.min(end,limit));
+        // Each link covers exactly its own part of the rotating film.
+        if(pos!==lastPos){
+          card.dataset.sector=k===middle?'front':'side';
+          card.style.setProperty('--story-left',(100*lo/w)+'%');
+          card.style.setProperty('--story-right',(100-100*hi/w)+'%');
+        }
+        var src=k===current&&playing?buffer:posters[k];
+        var sw=src===buffer?buffer.width:src.naturalWidth;
+        var sh=src===buffer?buffer.height:src.naturalHeight;
+        ctx.save();
+        ctx.beginPath();
+        for(var i=0;i<=64;i++){
+          var x=lo+(hi-lo)*i/64;
+          ctx.lineTo(x,h/2-heightAt(x));
+        }
+        for(i=64;i>=0;i--){
+          x=lo+(hi-lo)*i/64;
+          ctx.lineTo(x,h/2+heightAt(x));
+        }
+        ctx.closePath();ctx.clip();
+        ctx.fillStyle='#10353a';ctx.fillRect(lo,0,hi-lo,h);
+        if(sw&&sh){
+          var ratio=radius*span/(.98*h);
+          var cw=Math.min(sw,sh*ratio), ch=Math.min(sh,sw/ratio);
+          var sx=(sw-cw)/2, sy=(sh-ch)/2;
+          // Map longitude to pixels and taper every column towards both rims.
+          for(x=lo;x<hi;x+=step){
+            var right=Math.min(x+step,hi);
+            var a=Math.asin((x-w/2)/radius), b=Math.asin((right-w/2)/radius);
+            var half=heightAt((x+right)/2);
+            ctx.drawImage(src,sx+(a-start)*cw/span,sy,(b-a)*cw/span,ch,
+              x,h/2-half-1,right-x+.35,2*half+2);
+          }
+        }
+        ctx.fillStyle=shade;ctx.fillRect(lo,0,hi-lo,h);
+        ctx.fillStyle=shadow;ctx.fillRect(lo,0,hi-lo,h);
+        ctx.lineWidth=Math.max(2,w/430);
+        ctx.strokeStyle='rgba(255,226,170,.9)';ctx.stroke();
+        ctx.restore();
+      });
+      lastPos=pos;
+      if(!ring.hasAttribute('data-projected'))ring.setAttribute('data-projected','');
+      // Older engines lack frame callbacks. Limit just the fallback clock
+      // to the movies' 24 fps and keep drag gestures at display speed.
+      if(movie&&!movie.paused&&!movie.ended&&!movie.requestVideoFrameCallback){
+        clearTimeout(fallback);fallback=setTimeout(request,1000/24);
+      }
+    }
+    function onFrame(){
+      callback=0;request();
+      if(active&&movie&&movie.requestVideoFrameCallback)callback=movie.requestVideoFrameCallback(onFrame);
+    }
+    function show(v,index,visible){
+      clearTimeout(fallback);
+      if(callback)movie.cancelVideoFrameCallback(callback);
+      movie=v;current=index;active=visible;
+      if(!active){cancelAnimationFrame(frame);frame=0;}
+      onFrame();
+    }
+    var size=new ResizeObserver(resize), movement=new MutationObserver(request);
+    dims.forEach(function(el){movement.observe(el,{attributes:true,attributeFilter:['style']});});
+    posters.forEach(function(img){img.addEventListener('load',request);});
+    size.observe(stage);resize();
+    return {show:show,request:request,destroy:function(){
+      disposed=true;show(null,-1,false);size.disconnect();movement.disconnect();
+      posters.forEach(function(img){img.removeEventListener('load',request);});
+      surface.remove();ring.removeAttribute('data-projected');
+    }};
+  }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
   var dispose=null;
   function films(box,member){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
     if(cards.length!==KEYS.length)return;
+    var projection=projectRing(ring,cards);
     var lines=[["Remember a face from school?","Open People, find a friend, and say hello."],["Pull up a seat in the circle.","Open Talanoa and share a story from your day."],["What does home sound like to you?","Choose a song from the Island Mix and watch the colours dance."],["Let friends see a little of your world.","Open My Space and make your profile your own."],["Imagine waking up beside a waterfall.","Choose a new look for your room in the studio."],["There’s an island waiting beyond the waves.","Step into the three dimensional world and look around."]];
     var controls=document.createElement('div');
     controls.setAttribute('data-story-controls','');
@@ -74,7 +224,7 @@
       clips.forEach(function(clip,k){
         function point(distance){
           var angle=(k-distance)*Math.PI/3;
-          return {left:(50+38*Math.cos(angle))+'%',top:(50+34*Math.sin(angle))+'%'};
+          return {left:(50+38*Math.cos(angle))+'%',top:(50+37*Math.sin(angle))+'%'};
         }
         var target=point(index);
         clip.button.setAttribute('aria-pressed',String(k===index));
@@ -101,6 +251,7 @@
     function running(){return !dead && visible && !document.hidden && !stopped && box.isConnected;}
     function clear(){
       clearTimeout(timer);
+      if(projection)projection.show(null,-1,false);
       if(video){
         var old=video;video=null;
         old.pause();old.remove();old.removeAttribute('src');old.load();
@@ -112,23 +263,29 @@
         if(!running())clip.video.pause();
         else if(clip.video.paused)clip.video.play().catch(function(){/* Retain the poster when autoplay is unavailable. */});
       });
-      if(!running()){if(video)video.pause();return;}
+      if(!running()){
+        if(video)video.pause();
+        if(projection)projection.show(video,index,visible&&!document.hidden);
+        return;
+      }
       if(!video){
         var v=document.createElement('video');video=v;
         v.playsInline=true;v.muted=!sound;v.setAttribute('aria-hidden','true');
         v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .35s';
         cards[index].querySelector('img').after(v);
-        v.onplaying=function(){if(v===video){v.style.opacity='1';clearTimeout(timer);}};
+        v.onplaying=function(){if(v===video){v.style.opacity='1';clearTimeout(timer);if(projection)projection.request();}};
         v.ontimeupdate=function(){if(v===video)caption.textContent=lines[index][v.currentTime<3.8?0:1];};
         v.onended=function(){if(v===video)advance();};
         v.onerror=function(){
           if(v!==video)return;
+          if(projection)projection.request();
           v.style.opacity='0';caption.textContent=lines[index].join(' ');
           clearTimeout(timer);if(running())timer=setTimeout(advance,8500);
         };
         v.onwaiting=function(){if(v===video && running()){clearTimeout(timer);timer=setTimeout(advance,15000);}};
         v.src='/assets/discover/'+KEYS[index]+'.mp4?v=269';
       }
+      if(projection)projection.show(video,index,true);
       var current=video;
       if(current.error){current.onerror();return;}
       if(current.ended)current.currentTime=0;
@@ -143,14 +300,6 @@
       clear();index=cards.findIndex(function(c){return c.classList.contains('dd-active');});
       if(index<0)return;
       if(member)rotateClips();
-      // Bend the side cards around the centre without overriding the shared swipe transform.
-      if(!member)cards.forEach(function(card,k){
-        var offset=(k-index+cards.length)%cards.length;
-        if(offset>cards.length/2)offset-=cards.length;
-        card.style.transition=motion.matches?'none':'rotate .65s ease, translate .65s ease';
-        card.style.rotate=(offset*2.4)+'deg';
-        card.style.translate='0 '+(Math.abs(offset)*3)+'%';
-      });
       caption.textContent=lines[index][0];update();
     }
     toggle.onclick=function(){stopped=!stopped;update();};
@@ -178,6 +327,7 @@
     watch.observe(ring);select();
     dispose=function(){
       dead=true;watch.disconnect();clear();controls.remove();
+      if(projection)projection.destroy();
       clips.forEach(function(clip){clip.video.pause();clip.video.removeAttribute('src');clip.video.load();clip.button.remove();});
       ring.removeEventListener('dd:change',select);
       document.removeEventListener('visibilitychange',update);
@@ -216,7 +366,7 @@
     if(member)box.classList.add('sk-orbit');
     if(member)box.style.cssText='display:flex;flex-direction:column;grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
     if(after)after.after(box);else main.prepend(box);
-    if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
+    if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece',hoverPeek:false});
     mounted=box;
     if(!box.querySelector("[data-story-controls]") && window.IntersectionObserver)films(box,member);
   }
