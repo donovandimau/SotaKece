@@ -60,6 +60,39 @@
   #app.bv-welcome:is([data-front-page=home],:not([data-front-page])):is([data-world-page=home],:not([data-world-page])) > header.sx-guest-bar { padding-left: 10px !important; padding-right: 10px !important; }
 }
 
+/* The silhouette belongs to the whole ring, including the loading poster.
+   Native links sit over their projected sections, preserving keyboard and
+   touch activation even when only part of the adjacent story is visible. */
+#sota-deck .dd:not(:has(.dd-stage)) { clip-path: ellipse(52.2% 49% at center) }
+#sota-deck .dd-stage {
+  width: min(100%, calc(var(--w) * 1.56));
+  margin-inline: auto;
+  clip-path: ellipse(52.2% 49% at center);
+}
+#sota-deck .sota-ring-surface {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden;
+}
+#sota-deck .dd[data-projected] .sota-ring-surface { visibility: visible }
+#sota-deck .dd[data-projected] .dd-card {
+  inset: 0; min-width: 100%; max-width: 100%; min-height: 100%; max-height: 100%;
+  transform: none !important; background: transparent !important; box-shadow: none !important;
+  clip-path: inset(0 var(--story-right) 0 var(--story-left));
+}
+/* A fast second key press can focus the next link before it rolls into view. */
+#sota-deck .dd[data-projected] .dd-card:not([data-sector]) { opacity: 0 !important; pointer-events: none !important }
+#sota-deck .dd[data-projected] .dd-card > :not(.dd-t),
+#sota-deck .dd[data-projected] .dd-card[data-sector=side] .dd-t { opacity: 0 !important }
+#sota-deck .dd[data-projected] .dd-t {
+  left: 21%; right: 21%; bottom: 8%; text-align: center; justify-content: center;
+}
+#sota-deck .dd[data-projected] .dd-t b {
+  color: white; white-space: normal; line-height: 1.1; text-shadow: 0 2px 6px #00191f;
+}
+#sota-deck .dd[data-projected] .dd-card:focus-visible .dd-tx {
+  outline: 3px solid #ffdf96; outline-offset: 4px; border-radius: 12px;
+}
+#sota-deck .dd:focus-visible { outline: 3px solid #098079; outline-offset: 2px; border-radius: 24px }
+
 /* Member Home. The six silent clips travel around one narrated film. */
 #view #sota-deck.sk-orbit {
   container-type:inline-size;isolation:isolate;align-items:center;
@@ -71,15 +104,15 @@
   container-type:inline-size;
 }
 #view .sk-orbit .dd-stage {
-  --w:min(53cqw,370px);width:var(--w);height:calc(var(--w)*.75);
+  --w:min(55cqw,465px);width:var(--w);height:min(35cqw,260px);
   inset:50% auto auto 50%;transform:translate(-50%,-50%);overflow:hidden;
-  border-radius:50%;outline:2px solid #d9eee2;box-shadow:0 10px 30px #001317aa;
+  border-radius:50%;
 }
 #view .sk-orbit .dd-card .dd-t{justify-content:center;text-align:center;bottom:12%;left:9%;right:9%}
 #view .sk-orbit .dd-card .dd-scrim{background:linear-gradient(transparent 44%,#001722e0)}
 #view .sk-orbit :is(.dd-nav,.dd-dots){display:none!important;visibility:hidden!important}
 #view .sk-orbit .dd::before{
-  content:'';position:absolute;inset:16% 12%;border:1px solid #8ad0cb88;
+  content:'';position:absolute;inset:13% 12%;border:1px solid #8ad0cb88;
   border-radius:50%;box-shadow:0 0 0 6px #61c7c610,0 0 0 14px #61c7c609;pointer-events:none;
 }
 #view .sk-orbit button.sk-clip {

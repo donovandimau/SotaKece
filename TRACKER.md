@@ -355,6 +355,8 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 
 ## Current state
 
+- Release v273 bends the centre film and neighbouring posters around one continuous elliptical surface on guest and signed-in Home.
+
 - Partial church catalogues can be retried without stopping playback.
 
 - Music opens in one tap from Home. The inline library holds the real search and song list. On phone and tablet, Visuals & controls opens the full display.
@@ -489,6 +491,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-30 Codex – Curved Story Ring on guest and member Home. The earlier change only tilted side cards. Project the film and both adjacent posters along the same arc, with one link per sector. Retain the shared swipe, keyboard handling, six narrated videos, captions, pause, Music shortcut and reduced motion. Local checks cover all six films, wrap, playback controls and measured curvature at phone, tablet and desktop sizes. Branch `codex/sota-curved-story-ring-20261230`.
 
 - 2026-12-26 Codex - PR #701 deployed. Follow-up on codex/sota-catalogue-recovery-20261226 keeps songs usable during church catalogue delays.
 
