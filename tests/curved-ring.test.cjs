@@ -11,15 +11,15 @@ const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
 // a decorative curve that could conceal a rectangular player.
 function home(t,width,member,reduced=false,start=0){
   const page=member?'pulse':'home';
-  const dom=new JSDOM('<body class="'+(member?'sx-member':'sx-guest')+'"><div id="app" data-world-page="'+page+'" data-front-page="'+page+'"><main id="view" class="sx-content sx-member-content"><div class="sx-member-world-heading"></div></main></div>',{url:'https://sotakece.com/',runScripts:'outside-only',pretendToBeVisual:true});
+  const dom=new JSDOM('<body class="'+(member?'sx-member':'sx-guest')+'"><div id="app" data-world-page="'+page+'" data-front-page="'+page+'"><main id="'+(member?'view':'sx-content')+'" class="'+(member?'sx-member-content':'sx-content')+'"><div class="sx-member-world-heading"></div></main></div>',{url:'https://sotakece.com/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document;
   t.after(()=>w.close());
   w.sessionStorage.setItem('dd:/:home',start);
   w.innerWidth=width;
   w.HTMLElement.prototype.scrollIntoView=function(options){this.lastScroll=options.block;};
   const column=Math.round(width*.92);
-  const surfaceWidth=member?Math.min(465,Math.round(column*.55)):column;
-  const height=member?Math.min(260,Math.round(column*.35)):Math.round(column*(width<=640?.67:.53));
+  const surfaceWidth=Math.min(465,Math.round(column*.55));
+  const height=Math.min(260,Math.round(column*.35));
   Object.defineProperties(w.HTMLElement.prototype,{
     clientWidth:{get:()=>surfaceWidth}, clientHeight:{get:()=>height},
     offsetWidth:{get:()=>surfaceWidth*.75}
@@ -74,13 +74,14 @@ function home(t,width,member,reduced=false,start=0){
   return {d,w,ring,render,visible,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
 }
 
-for(const [width,member] of [[320,false],[390,true],[768,true],[1440,false],[1440,true]]){
+for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768,true],[1440,false],[1440,true]]){
   test('the film and its neighbours form a single arc at '+width+'px on '+(member?'member':'guest')+' Home',async t=>{
     const {ring,render,video,strips,movieFrames,visible,d}=home(t,width,member,false,5);
+    assert.equal(d.querySelector('main').firstElementChild,ring.closest('.sk-orbit'));
     for(const name of ['world','people','talanoa','music','profile','skins','world']){
       await render();
       assert.ok(ring.hasAttribute('data-projected'));
-      if(member){
+      {
         assert.equal(ring.querySelectorAll('.sk-clip video').length,6);
         assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.muted&&!v.paused));
         assert.ok(ring.querySelector('.sk-clip[aria-pressed=true] video').src.endsWith('/'+name+'.mp4'));
@@ -104,7 +105,7 @@ for(const [width,member] of [[320,false],[390,true],[768,true],[1440,false],[144
     visible(true);assert.ok(!video().paused);
     const [pause,sound]=d.querySelectorAll('[data-story-controls] button');
     sound.click();assert.equal(video().muted,false);
-    if(member)assert.equal(ring.lastScroll,"center");
+    assert.equal(ring.lastScroll,"center");
     pause.click();assert.ok(video().paused);
     assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.paused));
     const old=video();
