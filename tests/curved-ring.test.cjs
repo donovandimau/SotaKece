@@ -18,7 +18,7 @@ function home(t,width,member,reduced=false,start=0){
   w.innerWidth=width;
   w.HTMLElement.prototype.scrollIntoView=function(options){this.lastScroll=options.block;};
   const column=Math.round(width*.92);
-  const surfaceWidth=Math.min(465,Math.round(column*.55));
+  let surfaceWidth=Math.min(465,Math.round(column*.55));
   const height=Math.min(260,Math.round(column*.35));
   Object.defineProperties(w.HTMLElement.prototype,{
     clientWidth:{get:()=>surfaceWidth}, clientHeight:{get:()=>height},
@@ -52,7 +52,13 @@ function home(t,width,member,reduced=false,start=0){
   w.IntersectionObserver=class{
     constructor(fn){intersection=fn;} observe(){} disconnect(){intersection=null;}
   };
-  w.ResizeObserver=class{observe(){} disconnect(){}};
+  let resizeSurface;
+  w.ResizeObserver=class{
+    constructor(fn){this.fn=fn;}
+    observe(element){if(element.classList.contains('dd-stage'))resizeSurface=this.fn;}
+    disconnect(){}
+  };
+  const resizeTo=width=>{surfaceWidth=width;resizeSurface();};
   w.matchMedia=q=>({matches:q.includes('reduced-motion')?reduced:width<=640,addEventListener(){},removeEventListener(){}});
   const frames=new Map();
   let id=0;
@@ -71,7 +77,7 @@ function home(t,width,member,reduced=false,start=0){
   const ring=d.querySelector('#sota-deck .dd');
   const visible=value=>intersection([{isIntersecting:value}]);
   visible(true);
-  return {d,w,ring,render,visible,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
+  return {d,w,ring,render,visible,resizeTo,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
 }
 
 for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768,true],[1440,false],[1440,true]]){
@@ -84,7 +90,7 @@ for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768
       {
         assert.equal(ring.querySelectorAll('.sk-clip video').length,6);
         assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.muted&&!v.paused));
-        assert.ok(ring.querySelector('.sk-clip[aria-pressed=true] video').src.endsWith('/'+name+'.mp4'));
+        assert.ok(ring.querySelector('.sk-clip[aria-pressed=true] video').src.endsWith('/'+name+'.mp4?v=275'));
       }
       assert.equal(ring.querySelectorAll('[data-sector]').length,3);
       assert.equal(ring.querySelector('[data-sector=front]').hash,'#'+name);
@@ -146,4 +152,21 @@ test('turns across the wrap seam use intermediate longitudes',async t=>{
   await render();
   assert.ok(from>between&&between>left());
   assert.equal(people.dataset.sector,'front');
+});
+
+test('resizing a paused ring repaints the film before the browser paints',async t=>{
+  const {d,ring,render,visible,resizeTo,strips,video}=home(t,768,true);
+  await render();
+  d.querySelector('[data-story-controls] button').click();
+  const canvas=ring.querySelector('canvas');
+  resizeTo(180);
+  assert.equal(canvas.width,180);
+  assert.ok(strips.some(s=>s.width===180&&s.src==='CANVAS'));
+  visible(false);
+  resizeTo(245);
+  assert.equal(canvas.width,180,'keep the last complete frame while hidden');
+  visible(true);
+  assert.equal(canvas.width,245);
+  assert.ok(strips.some(s=>s.width===245&&s.src==='CANVAS'));
+  assert.ok(video().paused);
 });
