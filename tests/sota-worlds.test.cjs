@@ -201,8 +201,10 @@ browserTest('member Home keeps one six-story deck across feed updates and releas
  }
  const tick=()=>new Promise(resolve=>w.requestAnimationFrame(()=>w.requestAnimationFrame(resolve)));
  visit('pulse');w.eval(source('sota-deck-home.js'));await tick();
- const deck=d.querySelector('#view > .sx-member-world-heading + #sota-deck');
+ const deck=d.querySelector('#view > #sota-deck:first-child');
  assert.ok(deck);
+ d.querySelector('#view').prepend(d.createElement('aside'));await tick();
+ assert.equal(d.querySelector('#view').firstElementChild,deck);
  d.querySelector('.tw-wrap').append(d.createElement('p'));await tick();
  assert.equal(d.querySelector('#sota-deck'),deck);
  visit('pulse');await tick();

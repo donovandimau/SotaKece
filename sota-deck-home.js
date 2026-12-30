@@ -1,5 +1,5 @@
 /* 13 Dec 2026: the owner's approved "Discover" deck (shared /dimau-deck.js, byte-identical in every app; do not edit it here).
-   On public Home and the signed-in feed, one big photo sits in front with smaller ones overlapping behind it:
+   On public Home, one big photo sits in front with smaller ones overlapping behind it:
    swipe, arrows, dots or arrow keys. The six public pages' own photos (assets/page-scenes-dec01b/*-1200.webp, all 1200x800),
    so the card shape is the photo shape and nothing is cropped. Words from sota-worlds.js. The app redraws Home, so the deck
    is put back whenever Home is drawn again; it never shows on other pages. */
@@ -45,6 +45,47 @@
     controls.appendChild(caption);box.appendChild(controls);
     var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=false;
     var visible=false, video=null, index=-1, timer, dead=false;
+    // Small, silent derivatives keep all six moving without downloading six full films.
+    var clips=[],position=null;
+    if(member){
+      cards.forEach(function(card,k){
+        var clip=document.createElement('button'),preview=document.createElement('video'),name=document.createElement('span');
+        clip.type='button';clip.className='sk-clip';
+        clip.setAttribute('aria-label','Watch '+FALLBACK[KEYS[k]]);
+        name.textContent=['People','Talanoa','Music','My space','Studio','3D world'][k];
+        card.querySelector('b').style.setProperty('font-size','clamp(13px,4cqw,25px)','important');
+        preview.muted=true;preview.defaultMuted=true;preview.playsInline=true;preview.loop=true;
+        preview.preload='none';preview.poster=card.querySelector('img').src;
+        preview.setAttribute('aria-hidden','true');
+        preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4';
+        clip.append(preview,name);ring.appendChild(clip);
+        clip.onpointerdown=function(e){e.stopPropagation();};
+        clip.onclick=function(e){
+          e.stopPropagation();
+          if(k!==index)controller.go(k);
+          else if(video)video.currentTime=0;
+        };
+        clips.push({button:clip,video:preview});
+      });
+    }
+    function rotateClips(){
+      var start=position;
+      position=index;
+      clips.forEach(function(clip,k){
+        function point(distance){
+          var angle=(k-distance)*Math.PI/3;
+          return {left:(50+38*Math.cos(angle))+'%',top:(50+34*Math.sin(angle))+'%'};
+        }
+        var target=point(index);
+        clip.button.setAttribute('aria-pressed',String(k===index));
+        clip.button.style.left=target.left;clip.button.style.top=target.top;
+        if(start!==null&&!motion.matches&&clip.button.animate){
+          var delta=(index-start+9)%6-3,frames=[];
+          for(var j=0;j<=16;j++)frames.push(point(start+delta*j/16));
+          clip.button.animate(frames,{duration:750,easing:'ease-in-out'});
+        }
+      });
+    }
     function labels(){
       toggle.textContent=stopped?'Play stories':'Pause stories';
       audio.textContent=sound?'Mute narration':'Hear narration';
@@ -67,6 +108,10 @@
     }
     function update(){
       clearTimeout(timer);labels();
+      clips.forEach(function(clip){
+        if(!running())clip.video.pause();
+        else if(clip.video.paused)clip.video.play().catch(function(){/* Retain the poster when autoplay is unavailable. */});
+      });
       if(!running()){if(video)video.pause();return;}
       if(!video){
         var v=document.createElement('video');video=v;
@@ -97,8 +142,9 @@
     function select(){
       clear();index=cards.findIndex(function(c){return c.classList.contains('dd-active');});
       if(index<0)return;
+      if(member)rotateClips();
       // Bend the side cards around the centre without overriding the shared swipe transform.
-      cards.forEach(function(card,k){
+      if(!member)cards.forEach(function(card,k){
         var offset=(k-index+cards.length)%cards.length;
         if(offset>cards.length/2)offset-=cards.length;
         card.style.transition=motion.matches?'none':'rotate .65s ease, translate .65s ease';
@@ -132,6 +178,7 @@
     watch.observe(ring);select();
     dispose=function(){
       dead=true;watch.disconnect();clear();controls.remove();
+      clips.forEach(function(clip){clip.video.pause();clip.video.removeAttribute('src');clip.video.load();clip.button.remove();});
       ring.removeEventListener('dd:change',select);
       document.removeEventListener('visibilitychange',update);
       document.removeEventListener('play',other,true);
@@ -158,13 +205,15 @@
     if(!home&&!member){release();if(box)box.remove();return;}
     var main=member?app.querySelector('main#view.sx-member-content'):app.querySelector('main.sx-content')||app.querySelector('main');
     if(!main)return;
-    var after=member?main.querySelector(':scope > .sx-member-world-heading'):main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
-    if(member&&!after)return;
+    var after=member?null:main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
+    if(member&&!main.querySelector(':scope > .sx-member-world-heading'))return;
+    if(member&&box&&box.parentNode===main&&main.firstElementChild!==box)main.prepend(box);
     if(box&&box.parentNode===main&&box.querySelector('.dd-stage')&&(!after||box.previousElementSibling===after))return;
     if(!box){
       box=document.createElement('section');box.id='sota-deck';box.className='sota-deck';box.setAttribute('aria-label','Explore Sota Kece');box.setAttribute('data-no-glow','');
       var deck=document.createElement('div');deck.className='dd';deck.setAttribute('data-dd-key','home');box.appendChild(deck);
     }
+    if(member)box.classList.add('sk-orbit');
     if(member)box.style.cssText='display:flex;flex-direction:column;grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
     if(after)after.after(box);else main.prepend(box);
     if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
