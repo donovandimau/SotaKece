@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Narrated second Home ring
+Replace six static faces with moving previews and a narrated centre on member and guest Home.
+
 ## 30 December 2026 · Codex · Reference photo carousel
 Match the second Home ring to the supplied framed photo layout on both homepages.
 

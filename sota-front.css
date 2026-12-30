@@ -214,3 +214,19 @@
 @media (prefers-reduced-motion: reduce) {
   #sota-deck .sk-photos .sk-photo-face { transition:none }
 }
+
+#sota-deck .sk-photo-face video{
+  position:absolute;top:var(--rim);left:var(--rim);width:calc(100% - 2 * var(--rim));
+  aspect-ratio:1.895;height:auto;object-fit:cover;display:block;opacity:0;
+  pointer-events:none;border-radius:0;transition:opacity .2s;
+}
+#sota-deck .sk-photo-face.sk-rear video{transform:scale(-1.04,1.18) translateY(7.5%)}
+#sota-deck .sk-film-footer{
+  display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  padding:12px 0 10px;font:500 15px/1.4 system-ui;text-align:center;color:white;
+}
+#sota-deck .sk-film-footer button{
+  border:1px solid #ffffff72;border-radius:25px;min-height:44px;padding:8px 16px;
+  color:white;background:#122c3c;font:650 14px system-ui;cursor:pointer;
+}
+#sota-deck .sk-film-footer span{flex:0 1 380px}
