@@ -1,5 +1,5 @@
 /* 13 Dec 2026: the owner's approved "Discover" deck (shared /dimau-deck.js, byte-identical in every app; do not edit it here).
-   On Home, after the first-impression room, one big photo sits in front with smaller ones overlapping behind it:
+   On public Home and the signed-in feed, one big photo sits in front with smaller ones overlapping behind it:
    swipe, arrows, dots or arrow keys. The six public pages' own photos (assets/page-scenes-dec01b/*-1200.webp, all 1200x800),
    so the card shape is the photo shape and nothing is cropped. Words from sota-worlds.js. The app redraws Home, so the deck
    is put back whenever Home is drawn again; it never shows on other pages. */
@@ -14,7 +14,7 @@
   }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
   var dispose=null;
-  function films(box){
+  function films(box,member){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
     if(cards.length!==KEYS.length)return;
@@ -29,6 +29,12 @@
       controls.appendChild(b);return b;
     }
     var toggle=button(), audio=button(), caption=document.createElement('div');
+    if(member){
+      var music=document.createElement('a');
+      music.href='#music';music.textContent='Open Music ↗';
+      music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
+      controls.appendChild(music);
+    }
     caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
     var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=false;
@@ -122,34 +128,45 @@
       motion.removeEventListener('change',preference);dispose=null;
     };
   }
+  var mounted=null, controller=null;
+  function release(){
+    if(dispose)dispose();
+    if(controller)controller.destroy();
+    mounted=null;controller=null;
+  }
   function place(){
     var app=document.getElementById('app');
     if(!app||!window.DimauDeck)return;
     var home=app.getAttribute('data-world-page')==='home'&&app.getAttribute('data-front-page')==='home';
+    var member=app.dataset.worldPage==='pulse'&&app.dataset.frontPage==='pulse'&&document.body.classList.contains('sx-member');
     var box=document.getElementById('sota-deck'),first=window.SotaDeckBox;
     // First paint still showing: the app has not said which page this is yet, so leave the held box alone. Taking it out
     // here made the page jump up and down again when a script was late. The observer below calls back once it is known (no SotaWorlds: its script failed, so its mark never comes).
     if(first&&!(app.hasAttribute('data-front-page')&&(app.hasAttribute('data-world-page')||!window.SotaWorlds)))return;
     if(first){first.stop();window.SotaDeckBox=null;if(!box)box=first.box;} // the box the first paint already drew (index.html)
-    if(!home){if(dispose)dispose();if(box)box.remove();return;}
-    var main=app.querySelector('main.sx-content')||app.querySelector('main');
+    if(mounted&&box!==mounted)release();
+    if(!home&&!member){release();if(box)box.remove();return;}
+    var main=member?app.querySelector('main#view.sx-member-content'):app.querySelector('main.sx-content')||app.querySelector('main');
     if(!main)return;
-    var after=main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
+    var after=member?main.querySelector(':scope > .sx-member-world-heading'):main.querySelector(':scope > .sx-room-track')||main.querySelector(':scope > .sx-hero-room')||main.querySelector(':scope > .sx-hero');
+    if(member&&!after)return;
     if(box&&box.parentNode===main&&box.querySelector('.dd-stage')&&(!after||box.previousElementSibling===after))return;
     if(!box){
       box=document.createElement('section');box.id='sota-deck';box.className='sota-deck';box.setAttribute('aria-label','Explore Sota Kece');box.setAttribute('data-no-glow','');
       var deck=document.createElement('div');deck.className='dd';deck.setAttribute('data-dd-key','home');box.appendChild(deck);
     }
-    if(!box.querySelector('.dd-stage'))window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
+    if(member)box.style.cssText='grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
     if(after)after.after(box);else main.prepend(box);
-    if(!box.querySelector("[data-story-controls]") && window.IntersectionObserver)films(box);
+    if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
+    mounted=box;
+    if(!box.querySelector("[data-story-controls]") && window.IntersectionObserver)films(box,member);
   }
   var queued=false;
   function soon(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;place();});}
   function start(){
     place();
     var app=document.getElementById('app');
-    if(app)new MutationObserver(soon).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['data-world-page','data-front-page']});
+    if(app)new MutationObserver(function(){if(app.isConnected)soon();}).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['data-world-page','data-front-page']});
     addEventListener('hashchange',soon);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
