@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Member Home films
+Signed-in Home shows the public six-film ring below the greeting with a Music shortcut. Release v270. All 952 local tests passed including redraw, route changes and return to Home.
+
 ## 30 December 2026 · Codex · Live-action Discover replacement
 Six licensed live-action edits, 960 × 720, 24 fps. Retained all six English narration tracks byte for byte. Release v269 refreshes the player, worker and video URLs. See docs/discover-footage.md for sources. All 951 repository tests passed.
 
