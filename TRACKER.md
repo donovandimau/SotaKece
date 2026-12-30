@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Narrated Discover films
+Home deck only. Preserve shared deck, destinations, member music and offline posters.
+Six original 8.5-second 3D animations with synthetic English narration and captions. One active video, sound opt-in, automatic wrap, pause, reduced motion and poster fallback. Shared deck unchanged. Tested all six and wrap locally at 390, 768 and 1440 pixels.
 ## 2026-12-28 - Claude - One Dimau Group logo at the bottom of every page
 
 - Owner: only the Dimau Group logo, centred at the bottom, the same size on every app, phone and desktop. Branch `claude/one-group-logo`. Risk: low.
