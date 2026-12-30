@@ -30,6 +30,12 @@
     }
     var toggle=button(), audio=button(), caption=document.createElement('div');
     if(member){
+      // Volau can insert its own panel after the ring at any point.
+      ring.style.order='-3';
+      ring.style.width='100%';
+      controls.style.order='-1';
+      var dots=box.querySelector('.dd-dots');
+      if(dots)dots.style.order='-2';
       var music=document.createElement('a');
       music.href='#music';music.textContent='Open Music ↗';
       music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
@@ -107,6 +113,10 @@
       if(Array.from(document.querySelectorAll('audio,video')).some(function(m){return m!==video&&!m.paused&&!m.muted;})){
         caption.textContent='Pause your other audio to hear the story.';return;
       }
+      if(member){
+        var frame=ring.getBoundingClientRect();
+        if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
+      }
       sound=true;stopped=false;
       if(video){video.muted=false;video.currentTime=0;}
       update();
@@ -155,7 +165,7 @@
       box=document.createElement('section');box.id='sota-deck';box.className='sota-deck';box.setAttribute('aria-label','Explore Sota Kece');box.setAttribute('data-no-glow','');
       var deck=document.createElement('div');deck.className='dd';deck.setAttribute('data-dd-key','home');box.appendChild(deck);
     }
-    if(member)box.style.cssText='grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
+    if(member)box.style.cssText='display:flex;flex-direction:column;grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:8px 0 18px';
     if(after)after.after(box);else main.prepend(box);
     if(!box.querySelector('.dd-stage'))controller=window.DimauDeck.mount(box.querySelector('.dd'),items(),{ratio:800/1200,label:'Explore Sota Kece'});
     mounted=box;

@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Keep narration beside the member film
+Keep the video, controls and dots ahead of the late-loading guide on member Home.
+
 ## 30 December 2026 · Codex · Member Home films
 Signed-in Home shows the public six-film ring below the greeting with a Music shortcut. Release v270. All 952 local tests passed including redraw, route changes and return to Home.
 
