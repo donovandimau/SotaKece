@@ -358,7 +358,7 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 
 ## Current state
 
-- Release v273 bends the centre film and neighbouring posters around one continuous elliptical surface on guest and signed-in Home.
+- Release v275 keeps silent loops free of black frames and bends the centre film and neighbouring posters around one continuous elliptical surface on guest and signed-in Home.
 
 - Partial church catalogues can be retried without stopping playback.
 
@@ -494,6 +494,8 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-30 Codex – Prevent a blank frame on resize by painting the projected film synchronously when the canvas size changes. Regenerate the six silent previews from the existing full films between their fades (start 0.26s, duration 7.86s, 256 × 192, 15 fps, H.264). No change to the originals or narration. All six silent loops passed FFmpeg black-frame detection.
 
 - 2026-12-30 Codex – Curved Story Ring on guest and member Home. The earlier change only tilted side cards. Project the film and both adjacent posters along the same arc, with one link per sector. Retain the shared swipe, keyboard handling, six narrated videos, captions, pause, Music shortcut and reduced motion. Local checks cover all six films, wrap, playback controls and measured curvature at phone, tablet and desktop sizes. Branch `codex/sota-curved-story-ring-20261230`.
 

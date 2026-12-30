@@ -20,7 +20,7 @@
     var posters=cards.map(function(c){return c.querySelector('img');});
     var dims=cards.map(function(c){return c.querySelector('.dd-dim');});
     var frame=0, callback=0, fallback=0, movie=null, current=-1, active=false, disposed=false;
-    var lastPos=null;
+    var lastPos=null, sizePending=true;
     var sector=2*Math.PI/n, radius, limit, shade, shadow;
     surface.className='sota-ring-surface';
     surface.setAttribute('aria-hidden','true');
@@ -43,8 +43,11 @@
       if(!disposed&&active&&!frame)frame=requestAnimationFrame(draw);
     }
     function resize(){
+      sizePending=true;
+      if(disposed||!active)return;
       var width=stage.clientWidth, height=stage.clientHeight;
       if(!width||!height)return;
+      sizePending=false;
       var scale=Math.min(devicePixelRatio||1,2,1800/width);
       var w=surface.width=Math.round(width*scale), h=surface.height=Math.round(height*scale);
       lastPos=null;
@@ -59,7 +62,9 @@
       shadow=ctx.createLinearGradient(0,h*.61,0,h);
       shadow.addColorStop(0,'rgba(0,15,24,0)');
       shadow.addColorStop(1,'rgba(0,15,24,.82)');
-      request();
+      // Setting a canvas size clears its pixels. ResizeObserver runs just
+      // before paint, so finish this repaint in the same callback.
+      cancelAnimationFrame(frame);draw();
     }
     function draw(){
       frame=0;
@@ -149,6 +154,7 @@
       if(callback)movie.cancelVideoFrameCallback(callback);
       movie=v;current=index;active=visible;
       if(!active){cancelAnimationFrame(frame);frame=0;}
+      else if(sizePending)resize();
       onFrame();
     }
     var size=new ResizeObserver(resize), movement=new MutationObserver(request);
@@ -204,7 +210,7 @@
       preview.muted=true;preview.defaultMuted=true;preview.playsInline=true;preview.loop=true;
       preview.preload='none';preview.poster=card.querySelector('img').src;
       preview.setAttribute('aria-hidden','true');
-      preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4';
+      preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4?v=275';
       clip.append(preview,name);ring.appendChild(clip);
       clip.onpointerdown=function(e){e.stopPropagation();};
       clip.onclick=function(e){
