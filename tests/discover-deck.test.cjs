@@ -17,7 +17,7 @@ test('dimau-deck.js is the shared copy, unchanged (git blob 10d30a5)', () => {
 
 test('the page loads the deck after the shared files, preloads it and the worker keeps it', () => {
   const pre = html.match(/var pre="([^"]+)"/)[1];
-  for (const f of ['/dimau-deck.js?v=20261223-deck33', '/sota-deck-home.js?v=20261230-member-controls']) {
+  for (const f of ['/dimau-deck.js?v=20261223-deck33', '/sota-deck-home.js?v=20261230-top-ring']) {
     assert.ok(pre.split(' ').includes(f), f + ' is preloaded');
     assert.ok(html.includes('<script src="' + f + '" defer></script>'), f + ' is loaded');
   }
@@ -55,4 +55,15 @@ test('every Discover destination has a fast-start film with video, narration and
     assert.equal(lines[i].length, 2);
     assert.ok(lines[i].every(line => line.trim().length > 0));
   });
+});
+
+test('each signed-in preview is a silent fast-start clip with its own story key', () => {
+  const keys = JSON.parse(home.match(/var KEYS=(\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.equal(keys.length, 6);
+  for (const key of keys) {
+    const clip = fs.readFileSync(path.join(root, 'assets/discover/previews', key + '.mp4'));
+    assert.ok(clip.indexOf('moov') > 0 && clip.indexOf('moov') < clip.indexOf('mdat'), key);
+    assert.ok(clip.includes('avc1') && !clip.includes('soun'), key);
+    assert.ok(clip.length < 300000, key);
+  }
 });
