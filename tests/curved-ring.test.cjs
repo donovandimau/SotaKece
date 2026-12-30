@@ -9,11 +9,12 @@ const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
 // Use the real deck and media controller with a deterministic frame clock.
 // Record the Canvas draw calls so the test sees the film itself, not just
 // a decorative curve that could conceal a rectangular player.
-function home(t,width,member,reduced=false,start=0,blockSound=false){
+function home(t,width,member,reduced=false,start=0,blockSound=false,choice=null){
   const page=member?'pulse':'home';
   const dom=new JSDOM('<body class="'+(member?'sx-member':'sx-guest')+'"><div id="app" data-world-page="'+page+'" data-front-page="'+page+'"><main id="'+(member?'view':'sx-content')+'" class="'+(member?'sx-member-content':'sx-content')+'"><div class="sx-member-world-heading"></div></main></div>',{url:'https://sotakece.com/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document;
   t.after(()=>w.close());
+  if(choice)w.localStorage.setItem('sk-home-narration',choice);
   w.sessionStorage.setItem('dd:/:home',start);
   w.innerWidth=width;
   w.HTMLElement.prototype.scrollIntoView=function(options){this.lastScroll=options.block;};
@@ -90,7 +91,7 @@ function home(t,width,member,reduced=false,start=0,blockSound=false){
 
 for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768,true],[1440,false],[1440,true]]){
   test('the film and its neighbours form a single arc at '+width+'px on '+(member?'member':'guest')+' Home',async t=>{
-    const {ring,render,video,strips,movieFrames,visible,d}=home(t,width,member,false,5);
+    const {ring,render,video,strips,movieFrames,visible,d}=home(t,width,member,false,5,false,'on');
     assert.equal(d.querySelector('main').firstElementChild,ring.closest('.sk-orbit'));
     const centre=video();
     for(const name of ['world','people','talanoa','music','profile','skins','world']){
@@ -186,7 +187,7 @@ test('resizing a paused ring repaints the film before the browser paints',async 
 
 for(const member of [false,true]){
   test('one tap enables later stories after sound is blocked on '+(member?'member':'guest')+' Home',async t=>{
-    const {d,ring,video,render}=home(t,390,member,false,0,true);
+    const {d,ring,video,render}=home(t,390,member,false,0,true,'on');
     await render();
     const sound=d.querySelectorAll('[data-story-controls] button')[1];
     assert.equal(sound.textContent,'Hear narration');
@@ -284,3 +285,22 @@ test('reduced motion, side taps and horizontal swipes on the photo ring',async t
   assert.equal(photo().textContent,'People');
   assert.equal(video(),null);
 });
+
+for(const member of [true,false]){
+  test('automatic rotation cannot grant sound and explicit choices persist on '+(member?'member':'guest')+' Home',async t=>{
+    const {d,w,video,render}=home(t,390,member);
+    await render();
+    assert.equal(video().muted,true);
+    video().onended();await render();
+    assert.equal(video().muted,true);
+    assert.equal(w.localStorage.getItem('sk-home-narration'),null);
+    const sound=d.querySelectorAll('[data-story-controls] button')[1];
+    sound.click();
+    assert.equal(w.localStorage.getItem('sk-home-narration'),'on');
+    sound.click();
+    assert.equal(w.localStorage.getItem('sk-home-narration'),'off');
+    const next=home(t,768,!member,false,0,false,'off');
+    await next.render();
+    assert.equal(next.video().muted,true);
+  });
+}

@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · First tap and remembered narration
+Guest and signed-in Home share a browser sound preference. All 970 tests passed. Tested first tap, rotation and remembered mute across guest and member Home.
+
 ## 30 December 2026 · Codex · Automatic centre narration
 Shared guest and member Home player with six silent previews and browser fallback. All 965 local tests passed, including permission denial, mute and rotation.
 

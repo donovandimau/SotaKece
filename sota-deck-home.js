@@ -323,7 +323,11 @@
     }};
   }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
-  var dispose=null, userMuted=false;
+  var dispose=null, soundKey='sk-home-narration', savedSound=null;
+  function rememberSound(value){
+    savedSound=value;
+    try{localStorage.setItem(soundKey,value);}catch(e){/* Keep this page's choice in memory. */}
+  }
   function films(box){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
@@ -352,7 +356,15 @@
     controls.appendChild(music);
     caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
-    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=!userMuted;
+    try{savedSound=localStorage.getItem(soundKey)||savedSound;}catch(e){/* Storage is optional. */}
+    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches;
+    // A tap can precede the deferred Home scripts on a slow first paint.
+    if(window.SK&&window.SK.homeTap){
+      document.removeEventListener('click',window.SK.homeTap,true);
+      if(!stopped&&!savedSound&&window.SK.tappedHome)rememberSound('on');
+      delete window.SK.homeTap;
+    }
+    var sound=savedSound==='on', waitingForTap=!sound&&savedSound!=='off';
     // Keep the same media element across sources so one sound permission covers the ring.
     var player=document.createElement('video'), attempt=0;
     function otherAudio(){
@@ -459,7 +471,7 @@
       var id=++attempt;
       current.play().catch(function(e){
         if(id!==attempt||current!==video||!running()||e.name==='AbortError'||current.error)return;
-        if(sound){mute();update();}else{stopped=true;update();}
+        if(sound){waitingForTap=e.name==='NotAllowedError';mute();update();}else{stopped=true;update();}
       });
     }
     function select(){
@@ -468,9 +480,24 @@
       rotateClips();
       caption.textContent=lines[index][0];update();
     }
-    toggle.onclick=function(){stopped=!stopped;update();};
+    function startNarration(){
+      waitingForTap=false;
+      rememberSound('on');
+      sound=true;stopped=false;
+      if(video){video.muted=false;video.currentTime=0;}
+      update();
+    }
+    function firstTap(e){
+      // Ignore automatic next clicks. Never consume navigation or toggle a control twice.
+      if(!e.isTrusted||!waitingForTap||dead||stopped||document.hidden||!box.isConnected||audio.contains(e.target)||toggle.contains(e.target)||otherAudio())return;
+      startNarration();
+    }
+    toggle.onclick=function(){
+      if(stopped&&waitingForTap&&!otherAudio()){startNarration();return;}
+      stopped=!stopped;update();
+    };
     audio.onclick=function(){
-      if(sound){userMuted=true;mute();return;}
+      if(sound){waitingForTap=false;rememberSound('off');mute();return;}
       if(otherAudio()){
         caption.textContent='Pause your other audio to hear the story.';return;
       }
@@ -478,9 +505,7 @@
         var frame=ring.getBoundingClientRect();
         if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
       }
-      userMuted=false;sound=true;stopped=false;
-      if(video){video.muted=false;video.currentTime=0;}
-      update();
+      startNarration();
     };
     function preference(){stopped=motion.matches;update();}
     var removePhotos=photoRing(box,motion);
@@ -490,6 +515,7 @@
     ring.addEventListener('dd:change',select);
     document.addEventListener('visibilitychange',update);
     document.addEventListener('play',other,true);
+    document.addEventListener('click',firstTap,true);
     motion.addEventListener('change',preference);
     watch.observe(ring);select();
     dispose=function(){
@@ -499,6 +525,7 @@
       ring.removeEventListener('dd:change',select);
       document.removeEventListener('visibilitychange',update);
       document.removeEventListener('play',other,true);
+      document.removeEventListener('click',firstTap,true);
       motion.removeEventListener('change',preference);dispose=null;
     };
   }
