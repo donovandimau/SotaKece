@@ -203,7 +203,7 @@ for(const member of [false,true]){
 }
 
 for (const member of [false,true]) {
-  test('second deck cycles the six photos independently on '+(member?'member':'guest')+' Home',async t=>{
+  test('second deck plays the six films independently on '+(member?'member':'guest')+' Home',async t=>{
     const {w,d,ring,render,visible,observers,video}=home(t,390,member);
     const style=d.createElement('style');
     style.textContent=read('sota-front.css');
@@ -219,7 +219,7 @@ for (const member of [false,true]) {
     const order=el=>Number(w.getComputedStyle(el).order||0);
     assert.ok(order(ring)<order(controls)&&order(controls)<order(panel)&&order(panel)<order(guide));
     assert.equal(d.querySelectorAll('.sk-photos').length,1);
-    assert.equal(panel.querySelectorAll('video,canvas').length,0);
+    assert.equal(panel.querySelectorAll('video').length,6);
     assert.equal(panel.querySelectorAll('img').length,6);
     assert.equal(panel.querySelectorAll('.sk-rear').length,3);
     assert.equal(w.getComputedStyle(front()).width,'68%');
@@ -228,12 +228,14 @@ for (const member of [false,true]) {
     const originalTimeout=w.setTimeout,originalClear=w.clearTimeout;
     let id=0;
     w.setTimeout=(fn,delay,...rest)=>{
-      if(delay!==5200)return originalTimeout(fn,delay,...rest);
+      if(delay!==20000)return originalTimeout(fn,delay,...rest);
       clock.set(--id,fn);
       return id;
     };
     w.clearTimeout=key=>clock.delete(key)||originalClear(key);
     visible(true,stage);
+    panel.querySelector('.sk-film-footer button').click();
+    assert.ok(film.muted);
     for (const key of ['people','talanoa','music','profile','skins','world','people']) {
       assert.equal(front().hash,'#'+key);
       assert.ok(front().querySelector('span').dataset.detail);
@@ -245,12 +247,17 @@ for (const member of [false,true]) {
       assert.equal(front().querySelector('img').src,ring.querySelector('a[href="#'+key+'"] img').src);
       assert.equal(panel.querySelectorAll('a[tabindex="0"]').length,1);
       assert.equal(clock.size,1);
-      const [timer,fn]=clock.entries().next().value;
-      clock.delete(timer);fn();
+      const centre=front().querySelector('video');
+      assert.ok(centre.src.endsWith('/discover/'+key+'.mp4?v=269'));
+      assert.ok(!centre.muted&&!centre.loop&&!centre.paused);
+      assert.equal([...panel.querySelectorAll('video')].filter(v=>v.loop&&v.muted&&!v.paused).length,5);
+      centre.onended();
     }
     assert.equal(front().style.getPropertyValue('--angle'),'-360deg');
     assert.equal(panel.querySelector('.sk-photo-count').textContent,'2 / 6');
     play.click();assert.equal(clock.size,0);
+    assert.ok([...panel.querySelectorAll('video')].every(v=>v.paused));
+    assert.ok(!film.muted);
     prev.click();prev.click();assert.equal(front().hash,'#world');
     next.click();assert.equal(front().hash,'#people');
     front().focus();
