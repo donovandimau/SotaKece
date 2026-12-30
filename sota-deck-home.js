@@ -168,7 +168,7 @@
     }};
   }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
-  var dispose=null;
+  var dispose=null, userMuted=false;
   function films(box){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
@@ -197,7 +197,14 @@
     controls.appendChild(music);
     caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
-    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=false;
+    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=!userMuted;
+    // Keep the same media element across sources so one sound permission covers the ring.
+    var player=document.createElement('video'), attempt=0;
+    function otherAudio(){
+      return Array.from(document.querySelectorAll('audio,video')).some(function(m){
+        return m!==player&&!m.paused&&!m.muted&&m.volume>0;
+      });
+    }
     var visible=false, video=null, index=-1, timer, dead=false;
     // Small, silent derivatives keep all six moving without downloading six full films.
     var clips=[],position=null;
@@ -252,7 +259,7 @@
     }
     function running(){return !dead && visible && !document.hidden && !stopped && box.isConnected;}
     function clear(){
-      clearTimeout(timer);
+      attempt++;clearTimeout(timer);
       if(projection)projection.show(null,-1,false);
       if(video){
         var old=video;video=null;
@@ -260,6 +267,7 @@
       }
     }
     function update(){
+      if(sound&&otherAudio())mute();
       clearTimeout(timer);labels();
       clips.forEach(function(clip){
         if(!running())clip.video.pause();
@@ -271,7 +279,7 @@
         return;
       }
       if(!video){
-        var v=document.createElement('video');video=v;
+        var v=player;video=v;
         v.playsInline=true;v.muted=!sound;v.setAttribute('aria-hidden','true');
         v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .35s';
         cards[index].querySelector('img').after(v);
@@ -293,8 +301,9 @@
       if(current.ended)current.currentTime=0;
       if(!current.paused)return;
       timer=setTimeout(advance,15000);
+      var id=++attempt;
       current.play().catch(function(e){
-        if(current!==video||!running()||e.name==='AbortError'||current.error)return;
+        if(id!==attempt||current!==video||!running()||e.name==='AbortError'||current.error)return;
         if(sound){mute();update();}else{stopped=true;update();}
       });
     }
@@ -306,15 +315,15 @@
     }
     toggle.onclick=function(){stopped=!stopped;update();};
     audio.onclick=function(){
-      if(sound){mute();return;}
-      if(Array.from(document.querySelectorAll('audio,video')).some(function(m){return m!==video&&!m.paused&&!m.muted;})){
+      if(sound){userMuted=true;mute();return;}
+      if(otherAudio()){
         caption.textContent='Pause your other audio to hear the story.';return;
       }
       {
         var frame=ring.getBoundingClientRect();
         if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
       }
-      sound=true;stopped=false;
+      userMuted=false;sound=true;stopped=false;
       if(video){video.muted=false;video.currentTime=0;}
       update();
     };
