@@ -134,3 +134,74 @@
 @container (max-width:405px){
   :is(#view,#sx-content) .sk-orbit [data-story-controls] :is(a,button){padding-inline:8px!important;font-size:12px!important}
 }
+
+/* The second deck is a six-sided ring. Its radius makes the first side
+   centre 96% of one card width from the axis at a 60 degree turn. */
+#sota-deck .sk-photos {
+  order:-1; width:min(100%,1040px); padding:clamp(10px,2.1cqw,24px);
+  box-sizing:border-box; container-type:inline-size; margin:12px auto 16px;
+  border-radius:clamp(12px,2cqw,24px); color:#f7fbff; background:#091b25;
+}
+#sota-deck .sk-photo-bar {
+  display:flex; align-items:center; gap:clamp(3px,1cqw,10px); margin-bottom:10px;
+}
+#sota-deck #sk-photo-title {
+  margin:0 auto 0 0; font:900 clamp(18px,4cqw,32px)/1.12 Nunito,system-ui,sans-serif;
+  letter-spacing:-.035em; color:inherit; text-align:left; text-transform:none;
+}
+#sota-deck .sk-photo-count {
+  white-space:nowrap; text-align:center; min-width:3em; font:700 clamp(13px,2.3cqw,16px)/1.2 Nunito,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#sota-deck .sk-photo-bar button {
+  appearance:none; box-sizing:border-box; margin:0; padding:0; display:grid; place-items:center;
+  width:clamp(44px,5cqw,48px); height:clamp(44px,5cqw,48px); min-width:0; flex:none;
+  border:1px solid #f6ffff5e; border-radius:50%; background:#ffffff08; color:inherit; cursor:pointer;
+}
+#sota-deck .sk-photo-bar button:hover { background:#ffffff20 }
+#sota-deck .sk-photo-bar i {
+  display:block; width:10px; height:10px; box-sizing:border-box; pointer-events:none;
+  border:solid currentColor; border-width:2px 2px 0 0; transform:translateX(2px) rotate(-135deg);
+}
+#sota-deck .sk-photo-bar button:nth-of-type(2) i { transform:translateX(-2px) rotate(45deg) }
+#sota-deck .sk-photo-bar .sk-photo-play i { transform:none; border-width:0 3px; height:13px }
+#sota-deck .sk-photo-play[data-playing=false] i {
+  border-width:7px 0 7px 11px; border-color:transparent transparent transparent currentColor;
+  transform:translateX(1px);
+}
+#sota-deck .sk-photo-stage {
+  display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
+  position:relative; overflow:hidden; padding-block:clamp(12px,2.5cqw,25px);
+  border-radius:clamp(10px,2.4cqw,24px); background:radial-gradient(ellipse,#427275,#09141f 82%);
+  perspective:151.11cqw; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none;
+  cursor:pointer;
+}
+#sota-deck .sk-photo-face {
+  --rim:clamp(4px,1cqw,10px);
+  grid-area:1/1; min-width:0; width:68%; box-sizing:border-box; position:relative;
+  display:block; padding:var(--rim); border:0; border-radius:4px; color:#211e18;
+  background:#efe5cf; box-shadow:0 18px 38px #0008; text-align:center; text-decoration:none;
+  transform:translateZ(-75.38cqw) rotateY(var(--angle)) translateZ(75.38cqw);
+  transition:transform .65s cubic-bezier(.22,.65,.22,1),opacity .5s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+#sota-deck .sk-photo-face[aria-hidden=true] { pointer-events:none }
+#sota-deck .sk-photo-face img {
+  width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; display:block;
+  border-radius:0; margin:0; pointer-events:none;
+}
+#sota-deck .sk-photo-face img[hidden] { visibility:hidden }
+#sota-deck .sk-photo-face span {
+  display:block; padding:clamp(6px,1cqw,10px) 0 3px;
+  font:800 clamp(13px,2.8cqw,20px)/1.3 Nunito,system-ui,sans-serif; color:inherit;
+}
+#sota-deck .sk-photo-face.sk-rear img { transform:scaleX(-1) }
+#sota-deck .sk-photo-face.sk-rear span { visibility:hidden }
+#sota-deck .sk-drag .sk-photo-face { transition:none; cursor:grabbing }
+#sota-deck .sk-photos :is(button,a):focus-visible { outline:3px solid #9ce7ff; outline-offset:3px }
+@container (max-width:390px) {
+  #sota-deck #sk-photo-title span { display:none }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sota-deck .sk-photos .sk-photo-face { transition:none }
+}

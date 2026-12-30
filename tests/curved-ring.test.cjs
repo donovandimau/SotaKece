@@ -54,9 +54,11 @@ function home(t,width,member,reduced=false,start=0,blockSound=false){
         else strips.push({src:source.tagName,x:args[4],height:args[7],width:canvas.width});
       }};
   };
-  let intersection;
+  const observers=new Map();
   w.IntersectionObserver=class{
-    constructor(fn){intersection=fn;} observe(){} disconnect(){intersection=null;}
+    constructor(fn){this.fn=fn;}
+    observe(element){this.element=element;observers.set(element,this.fn);}
+    disconnect(){observers.delete(this.element);}
   };
   let resizeSurface;
   w.ResizeObserver=class{
@@ -81,9 +83,9 @@ function home(t,width,member,reduced=false,start=0,blockSound=false){
   w.eval(read('sota-deck-home.js'));
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   const ring=d.querySelector('#sota-deck .dd');
-  const visible=value=>intersection([{isIntersecting:value}]);
+  const visible=(value,element=ring)=>observers.get(element)([{target:element,isIntersecting:value}]);
   visible(true);
-  return {d,w,ring,render,visible,resizeTo,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
+  return {d,w,ring,render,visible,observers,resizeTo,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
 }
 
 for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768,true],[1440,false],[1440,true]]){
@@ -198,3 +200,87 @@ for(const member of [false,true]){
     }
   });
 }
+
+for (const member of [false,true]) {
+  test('second deck cycles the six photos independently on '+(member?'member':'guest')+' Home',async t=>{
+    const {w,d,ring,render,visible,observers,video}=home(t,390,member);
+    const style=d.createElement('style');
+    style.textContent=read('sota-front.css');
+    d.head.append(style);
+    const box=ring.parentElement, controls=box.querySelector('[data-story-controls]');
+    const panel=box.querySelector('.sk-photos'), stage=panel.querySelector('.sk-photo-stage');
+    const [prev,next,play]=panel.querySelectorAll('button');
+    const [film,initialSrc]=[video(),video().src];
+    const front=()=>panel.querySelector('.sk-photo-face[aria-hidden=false]');
+    const guide=d.createElement('div');
+    ring.after(guide);
+    await render();
+    const order=el=>Number(w.getComputedStyle(el).order||0);
+    assert.ok(order(ring)<order(controls)&&order(controls)<order(panel)&&order(panel)<order(guide));
+    assert.equal(d.querySelectorAll('.sk-photos').length,1);
+    assert.equal(panel.querySelectorAll('video,canvas').length,0);
+    assert.equal(panel.querySelectorAll('img').length,6);
+    assert.equal(panel.querySelectorAll('.sk-rear').length,3);
+    assert.equal(w.getComputedStyle(front()).width,'68%');
+    assert.equal(w.getComputedStyle(stage).perspective,'151.11cqw');
+    const clock=new Map();
+    const originalTimeout=w.setTimeout,originalClear=w.clearTimeout;
+    let id=0;
+    w.setTimeout=(fn,delay,...rest)=>{
+      if(delay!==5200)return originalTimeout(fn,delay,...rest);
+      clock.set(--id,fn);
+      return id;
+    };
+    w.clearTimeout=key=>clock.delete(key)||originalClear(key);
+    visible(true,stage);
+    for (const key of ['people','talanoa','music','profile','skins','world','people']) {
+      assert.equal(front().hash,'#'+key);
+      assert.equal(front().querySelector('img').src,ring.querySelector('a[href="#'+key+'"] img').src);
+      assert.equal(panel.querySelectorAll('a[tabindex="0"]').length,1);
+      assert.equal(clock.size,1);
+      const [timer,fn]=clock.entries().next().value;
+      clock.delete(timer);fn();
+    }
+    assert.equal(front().style.getPropertyValue('--angle'),'-360deg');
+    assert.equal(panel.querySelector('.sk-photo-count').textContent,'2 / 6');
+    play.click();assert.equal(clock.size,0);
+    prev.click();prev.click();assert.equal(front().hash,'#world');
+    next.click();assert.equal(front().hash,'#people');
+    front().focus();
+    front().dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+    assert.equal(d.activeElement,front());
+    assert.equal(front().hash,'#world');
+    assert.equal(video(),film);assert.equal(film.src,initialSrc);
+    assert.ok(!film.paused);
+    play.focus();play.click();assert.equal(clock.size,1);
+    visible(false,stage);assert.equal(clock.size,0);
+    visible(true,stage);assert.equal(clock.size,1);
+    d.querySelector('#app').dataset.worldPage='people';await render();
+    assert.equal(clock.size,0);assert.equal(observers.has(stage),false);
+    assert.ok(!panel.isConnected);
+  });
+}
+
+test('reduced motion, side taps and horizontal swipes on the photo ring',async t=>{
+  const {d,w,visible,video}=home(t,320,false,true);
+  const panel=d.querySelector('.sk-photos'),stage=panel.querySelector('.sk-photo-stage');
+  const photo=()=>stage.querySelector('[tabindex="0"]');
+  const play=panel.querySelector('.sk-photo-play');
+  visible(true,stage);
+  assert.equal(play.dataset.playing,'false');
+  stage.getBoundingClientRect=()=>({left:0,width:260});
+  stage.dispatchEvent(new w.MouseEvent('click',{clientX:5,bubbles:true,cancelable:true}));
+  assert.equal(photo().hash,'#world');
+  stage.setPointerCapture=()=>{};
+  const pointer=(type,x,y)=>stage['on'+type]({isPrimary:true,button:0,pointerId:4,clientX:x,clientY:y,type});
+  pointer('pointerdown',140,100);pointer('pointermove',135,70);pointer('pointerup',135,70);
+  assert.equal(photo().hash,'#world');
+  pointer('pointerdown',140,100);pointer('pointermove',48,100);pointer('pointerup',48,100);
+  assert.equal(photo().hash,'#people');
+  assert.equal(photo().dispatchEvent(new w.MouseEvent('click',{detail:1,cancelable:true,bubbles:true})),false);
+  const image=photo().querySelector('img');
+  image.onerror();assert.match(image.src,/people-640.webp$/);
+  image.onerror();assert.equal(image.hidden,true);
+  assert.equal(photo().textContent,'People');
+  assert.equal(video(),null);
+});
