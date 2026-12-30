@@ -70,7 +70,7 @@
           clearTimeout(timer);if(running())timer=setTimeout(advance,8500);
         };
         v.onwaiting=function(){if(v===video && running()){clearTimeout(timer);timer=setTimeout(advance,15000);}};
-        v.src='/assets/discover/'+KEYS[index]+'.mp4';
+        v.src='/assets/discover/'+KEYS[index]+'.mp4?v=269';
       }
       var current=video;
       if(current.error){current.onerror();return;}
