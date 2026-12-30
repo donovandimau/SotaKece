@@ -1,3 +1,6 @@
+## 30 December 2026 · Codex · Automatic centre narration
+Shared guest and member Home player with six silent previews and browser fallback. All 965 local tests passed, including permission denial, mute and rotation.
+
 ## 30 December 2026 · Codex · Public Home video ring
 Use the member orbit on guest Home with the same six previews and central narration. All 962 local tests passed. Guest Chromium playback, narration, pause and rotation passed at 390, 768 and 1440 pixels.
 

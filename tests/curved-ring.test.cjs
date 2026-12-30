@@ -9,7 +9,7 @@ const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
 // Use the real deck and media controller with a deterministic frame clock.
 // Record the Canvas draw calls so the test sees the film itself, not just
 // a decorative curve that could conceal a rectangular player.
-function home(t,width,member,reduced=false,start=0){
+function home(t,width,member,reduced=false,start=0,blockSound=false){
   const page=member?'pulse':'home';
   const dom=new JSDOM('<body class="'+(member?'sx-member':'sx-guest')+'"><div id="app" data-world-page="'+page+'" data-front-page="'+page+'"><main id="'+(member?'view':'sx-content')+'" class="'+(member?'sx-member-content':'sx-content')+'"><div class="sx-member-world-heading"></div></main></div>',{url:'https://sotakece.com/',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document;
@@ -32,7 +32,13 @@ function home(t,width,member,reduced=false,start=0){
     paused:{get(){return !this.running;}}
   });
   Object.assign(w.HTMLVideoElement.prototype,{
-    play(){this.running=true;this.onplaying?.();return Promise.resolve();},
+    play(){
+      if(blockSound&&!this.muted){
+        blockSound=false;
+        return Promise.reject(new w.DOMException('Gesture required','NotAllowedError'));
+      }
+      this.running=true;this.onplaying?.();return Promise.resolve();
+    },
     pause(){this.running=false;},load(){},
     requestVideoFrameCallback(fn){this.render=fn;return 1;},
     cancelVideoFrameCallback(){this.render=null;}
@@ -84,6 +90,7 @@ for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768
   test('the film and its neighbours form a single arc at '+width+'px on '+(member?'member':'guest')+' Home',async t=>{
     const {ring,render,video,strips,movieFrames,visible,d}=home(t,width,member,false,5);
     assert.equal(d.querySelector('main').firstElementChild,ring.closest('.sk-orbit'));
+    const centre=video();
     for(const name of ['world','people','talanoa','music','profile','skins','world']){
       await render();
       assert.ok(ring.hasAttribute('data-projected'));
@@ -95,6 +102,8 @@ for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768
       assert.equal(ring.querySelectorAll('[data-sector]').length,3);
       assert.equal(ring.querySelector('[data-sector=front]').hash,'#'+name);
       assert.equal(ring.querySelectorAll('.dd-stage video').length,1);
+      assert.equal(video(),centre);
+      assert.equal(video().muted,false);
       assert.ok(movieFrames.at(-1).endsWith('/'+name+'.mp4?v=269'));
       strips.sort((a,b)=>a.x-b.x);
       const at=fraction=>strips.find(s=>s.x>=s.width*fraction);
@@ -110,6 +119,8 @@ for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768
     visible(false);assert.ok(video().paused);assert.equal(video().render,null);
     visible(true);assert.ok(!video().paused);
     const [pause,sound]=d.querySelectorAll('[data-story-controls] button');
+    sound.click();assert.equal(video().muted,true);
+    video().onended();await render();assert.equal(video().muted,true);
     sound.click();assert.equal(video().muted,false);
     assert.equal(ring.lastScroll,"center");
     pause.click();assert.ok(video().paused);
@@ -170,3 +181,20 @@ test('resizing a paused ring repaints the film before the browser paints',async 
   assert.ok(strips.some(s=>s.width===245&&s.src==='CANVAS'));
   assert.ok(video().paused);
 });
+
+for(const member of [false,true]){
+  test('one tap enables later stories after sound is blocked on '+(member?'member':'guest')+' Home',async t=>{
+    const {d,ring,video,render}=home(t,390,member,false,0,true);
+    await render();
+    const sound=d.querySelectorAll('[data-story-controls] button')[1];
+    assert.equal(sound.textContent,'Hear narration');
+    assert.ok(video().muted&&!video().paused);
+    assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.muted&&!v.paused));
+    sound.click();
+    for(let i=0;i<6;i++){
+      video().onended();await render();
+      assert.ok(!video().muted&&!video().paused);
+      assert.equal(sound.textContent,'Mute narration');
+    }
+  });
+}
