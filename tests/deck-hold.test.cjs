@@ -18,7 +18,7 @@ test('the waiting photo is the first photo of the deck',()=>{
 test('the same box is kept when the app redraws, and the deck script fills it',()=>{
  assert.match(html,/if\(box\.isConnected\)return;/);assert.match(html,/window\.SotaDeckBox=\{box:box/);
  assert.match(home,/first\.stop\(\);window\.SotaDeckBox=null;if\(!box\)box=first\.box;/);
- assert.match(home,/if\(!box\.querySelector\('\.dd-stage'\)\)window\.DimauDeck\.mount\(box\.querySelector\('\.dd'\)/);
+ assert.match(home,/if\(!box\.querySelector\('\.dd-stage'\)\)controller=window\.DimauDeck\.mount\(box\.querySelector\('\.dd'\)/);
 });
 const deck=read('dimau-deck.js');
 test('the held deck height uses the same numbers as the shared deck', () => {

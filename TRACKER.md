@@ -1,3 +1,33 @@
+## 30 December 2026 · Codex · Narrated second Home ring
+Replace six static faces with moving previews and a narrated centre on member and guest Home.
+
+## 30 December 2026 · Codex · Reference photo carousel
+Match the second Home ring to the supplied framed photo layout on both homepages.
+
+## 30 December 2026 · Codex · First tap and remembered narration
+Guest and signed-in Home share a browser sound preference. All 970 tests passed. Tested first tap, rotation and remembered mute across guest and member Home.
+
+## 30 December 2026 · Codex · Automatic centre narration
+Shared guest and member Home player with six silent previews and browser fallback. All 965 local tests passed, including permission denial, mute and rotation.
+
+## 30 December 2026 · Codex · Public Home video ring
+Use the member orbit on guest Home with the same six previews and central narration. All 962 local tests passed. Guest Chromium playback, narration, pause and rotation passed at 390, 768 and 1440 pixels.
+
+## 30 December 2026 · Codex · First-screen member story ring
+First child of member Home, above the room setup, feed tabs and greeting. Six silent preview loops orbit a single narrated film. All 953 local tests passed. Chromium member fixture checked at 390, 768 and 1440 pixels.
+
+## 30 December 2026 · Codex · Keep narration beside the member film
+Keep the video, controls and dots ahead of the late-loading guide on member Home.
+
+## 30 December 2026 · Codex · Member Home films
+Signed-in Home shows the public six-film ring below the greeting with a Music shortcut. Release v270. All 952 local tests passed including redraw, route changes and return to Home.
+
+## 30 December 2026 · Codex · Live-action Discover replacement
+Six licensed live-action edits, 960 × 720, 24 fps. Retained all six English narration tracks byte for byte. Release v269 refreshes the player, worker and video URLs. See docs/discover-footage.md for sources. All 951 repository tests passed.
+
+## 30 December 2026 · Codex · Narrated Discover films
+Home deck only. Preserve shared deck, destinations, member music and offline posters.
+Six original 8.5-second 3D animations with synthetic English narration and captions. One active video, sound opt-in, automatic wrap, pause, reduced motion and poster fallback. Shared deck unchanged. Tested all six and wrap locally at 390, 768 and 1440 pixels.
 ## 2026-12-28 - Claude - One Dimau Group logo at the bottom of every page
 
 - Owner: only the Dimau Group logo, centred at the bottom, the same size on every app, phone and desktop. Branch `claude/one-group-logo`. Risk: low.
@@ -340,6 +370,10 @@ Added TRACKER.md merge=union while preserving other Git attributes. Git attribut
 
 ## Current state
 
+- Release v277 adds a separate rotating photo deck beneath the six narrated stories and their controls on guest and signed-in Home. The step-by-step guide follows it.
+
+- Release v275 keeps silent loops free of black frames and bends the centre film and neighbouring posters around one continuous elliptical surface on guest and signed-in Home.
+
 - Partial church catalogues can be retried without stopping playback.
 
 - Music opens in one tap from Home. The inline library holds the real search and song list. On phone and tablet, Visuals & controls opens the full display.
@@ -474,6 +508,12 @@ Do not carry over the prototype's dark theme, its invented village content or it
 - Testing: not tested
 
 ## Done — newest first
+
+- 2026-12-30 Codex – Match the supplied Fiji Homes layout with a 68% centre photo, two angled layers on either side, a single label and independent navigation. Reuse all six existing photos and links. Preserve v276 narration, avoid extra media, stop on interaction and honour reduced motion. Local Cloudflare asset build and 968 tests passed with no skips.
+
+- 2026-12-30 Codex – Prevent a blank frame on resize by painting the projected film synchronously when the canvas size changes. Regenerate the six silent previews from the existing full films between their fades (start 0.26s, duration 7.86s, 256 × 192, 15 fps, H.264). No change to the originals or narration. All six silent loops passed FFmpeg black-frame detection.
+
+- 2026-12-30 Codex – Curved Story Ring on guest and member Home. The earlier change only tilted side cards. Project the film and both adjacent posters along the same arc, with one link per sector. Retain the shared swipe, keyboard handling, six narrated videos, captions, pause, Music shortcut and reduced motion. Local checks cover all six films, wrap, playback controls and measured curvature at phone, tablet and desktop sizes. Branch `codex/sota-curved-story-ring-20261230`.
 
 - 2026-12-26 Codex - PR #701 deployed. Follow-up on codex/sota-catalogue-recovery-20261226 keeps songs usable during church catalogue delays.
 

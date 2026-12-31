@@ -184,3 +184,33 @@ browserTest('Music opens both Sere destinations directly and preserves the same 
   h.app.querySelector('a[href="#home"]').click();
  }
 });
+
+browserTest('member Home keeps one six-story deck across feed updates and releases it off Home',async t=>{
+ const {w,d,app}=harness(t);
+ let releases=0;
+ w.DimauDeck={mount(root,items){
+   assert.equal(root.isConnected,true);
+   assert.equal(items.length,6);
+   root.innerHTML='<div class="dd-stage"></div>';
+   return {destroy(){releases++;}};
+ }};
+ function visit(tab){
+   w.SotaExperience.stop();
+   app.innerHTML='<header class="top"></header><main id="view"><section class="tw-wrap"></section></main>';
+   w.SotaExperience.mountMember(app,{user:{id:'fixture'},me:{handle:'fixture'},tab});
+ }
+ const tick=()=>new Promise(resolve=>w.requestAnimationFrame(()=>w.requestAnimationFrame(resolve)));
+ visit('pulse');w.eval(source('sota-deck-home.js'));await tick();
+ const deck=d.querySelector('#view > #sota-deck:first-child');
+ assert.ok(deck);
+ d.querySelector('#view').prepend(d.createElement('aside'));await tick();
+ assert.equal(d.querySelector('#view').firstElementChild,deck);
+ d.querySelector('.tw-wrap').append(d.createElement('p'));await tick();
+ assert.equal(d.querySelector('#sota-deck'),deck);
+ visit('pulse');await tick();
+ assert.equal(releases,1);assert.equal(d.querySelectorAll('#sota-deck').length,1);
+ visit('moments');await tick();
+ assert.equal(releases,2);assert.equal(d.querySelector('#sota-deck'),null);
+ visit('pulse');await tick();
+ assert.equal(d.querySelectorAll('#sota-deck').length,1);
+});
