@@ -10,6 +10,230 @@
     var w=(window.SotaWorlds&&window.SotaWorlds.worlds)||{};
     return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f,src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
   }
+  // Keep the framed carousel independent of the orbit. Only its front
+  // card needs the full film. The others reuse the small silent loops.
+  function photoRing(box, motion, lines, mix, blocked) {
+    const panel = document.createElement('section');
+    panel.className = 'sk-photos';
+    panel.setAttribute('aria-labelledby', 'sk-photo-title');
+    panel.setAttribute('aria-roledescription', 'carousel');
+    panel.innerHTML = [
+      '<div class="sk-photo-bar">',
+        '<h2 id="sk-photo-title">Explore<span> Sota Kece</span></h2>',
+        '<button type="button" aria-label="Previous film"><i></i></button>',
+        '<span class="sk-photo-count" role="status"></span>',
+        '<button type="button" aria-label="Next film"><i></i></button>',
+        '<button type="button" class="sk-photo-play"><i></i></button>',
+      '</div>',
+      '<div class="sk-photo-stage"></div>',
+      '<div class="sk-film-footer"><button type="button">Hear narration</button><span></span></div>'
+    ].join('');
+    const [prev, next, play] = panel.querySelectorAll('button');
+    const stage = panel.querySelector('.sk-photo-stage');
+    const count = panel.querySelector('.sk-photo-count');
+    const voice = panel.querySelector('.sk-film-footer button');
+    const subtitles = panel.querySelector('.sk-film-footer span');
+    const movies = [];
+    let current = 0, disposed = false;
+    const photos = items();
+    const size = photos.length;
+    const step = 360 / size;
+    let turn = 0, timer, drag = null, suppressClick = false;
+    let rotating = !motion.matches, inView = false;
+    const details = ['Find friends','Join a conversation','Play songs','Personalise your room','Choose a look','Explore the islands'];
+    const faces = photos.map(function(item, index) {
+      const face = document.createElement('a');
+      const img = document.createElement('img');
+      const label = document.createElement('span');
+      face.href = item.href;
+      face.className = 'sk-photo-face';
+      face.draggable = false;
+      img.alt = item.alt;
+      img.draggable = false;
+      img.decoding = 'async';
+      img.src = item.src;
+      img.onerror = function() {
+        img.onerror = function(){ img.hidden = true; };
+        img.src = item.src.replace('-1200.webp','-640.webp');
+      };
+      label.textContent = item.title;
+      label.dataset.detail = details[index];
+      const movie = document.createElement('video');
+      movie.playsInline = true;
+      movie.defaultMuted = movie.muted = true;
+      movie.preload = 'none';
+      movie.poster = item.src;
+      movie.setAttribute('aria-hidden','true');
+      movie.onplaying = function(){ movie.style.opacity='1'; };
+      movie.ontimeupdate = function(){
+        if(index===current) subtitles.textContent=lines[index][movie.currentTime<3.8?0:1];
+      };
+      movie.onended = function(){
+        if(index===current && running()) select(turn+1);
+      };
+      movie.onerror = function(){
+        movie.style.opacity='0';
+        if(index===current && running()) fallback(8500);
+      };
+      movies.push(movie);
+      face.append(img, movie, label);
+      stage.appendChild(face);
+      return face;
+    });
+    // The angle is deliberately continuous, even when going from 6 to 1.
+    // Only the active link is reachable. The two exposed edges turn the ring.
+    function paint(offset) {
+      const position = turn + offset;
+      faces.forEach(function(face, i) {
+        const delta = i - position;
+        const side = delta - size * Math.round(delta / size);
+        const depth = Math.abs(side);
+        // Pull the back row inward, leaving a gap beside the edge-on cards.
+        const back = Math.min(1, Math.max(0, depth - 1));
+        face.style.setProperty('--inset', (-14.6 * Math.sign(side) * back) + 'cqw');
+        face.style.setProperty('--stretch', String(1 + .16 * back));
+        face.style.clipPath = 'inset(0 ' + (side > 0 ? 73 * back : 0) + '% 0 ' + (side < 0 ? 73 * back : 0) + '%)';
+        face.style.setProperty('--angle', (step * delta) + 'deg');
+        face.style.zIndex = String(100 - Math.round(depth * 10));
+        face.style.opacity = String(Math.max(0, 1 - depth * .30) * Math.min(1, Math.max(0, 5 - 2 * depth)));
+        face.classList.toggle('sk-rear', depth * step > 90);
+      });
+    }
+    function running(){
+      return !disposed && rotating && inView && !document.hidden && panel.isConnected && !drag;
+    }
+    function fallback(delay){
+      clearTimeout(timer);
+      timer=setTimeout(function(){ if(running())select(turn+1); },delay);
+    }
+    function schedule(reason) {
+      clearTimeout(timer);
+      play.dataset.playing = String(rotating);
+      play.setAttribute('aria-label', rotating ? 'Pause film rotation' : 'Start film rotation');
+      count.setAttribute('aria-live', rotating ? 'off' : 'polite');
+      const active=running();
+      movies.forEach(function(movie,i){
+        const front=i===current;
+        if(!front || !active)movie.muted=true;
+        if(!active){movie.pause();return;}
+        const path='/assets/discover/'+(front?'':'previews/')+KEYS[i]+(front?'.mp4?v=269':'.mp4?v=275');
+        if(movie.getAttribute('src')!==path){
+          movie.style.opacity='0';
+          movie.loop=!front;
+          movie.src=path;
+        }
+      });
+      mix(reason==='scroll'?'scroll':undefined);
+      if(!active)return;
+      // Ended is the clock. Only skip when the centre cannot load or stalls.
+      fallback(movies[current].error?8500:20000);
+      movies.forEach(function(movie){
+        if(!movie.paused || movie.error)return;
+        const src=movie.src;
+        movie.play().catch(function(e){
+          if(!running()||movie.src!==src||e.name==='AbortError')return;
+          if(!movie.muted){
+            blocked();
+            movie.play().catch(function(){movie.style.opacity='0';});
+          }else movie.style.opacity='0';
+        });
+      });
+    }
+    function select(value) {
+      const restore = stage.contains(document.activeElement);
+      turn = value;
+      const index = ((turn % size) + size) % size;
+      current=index;
+      subtitles.textContent=lines[index][0];
+      faces.forEach(function(face, i) {
+        face.tabIndex = i === index ? 0 : -1;
+        face.setAttribute('aria-hidden', String(i !== index));
+      });
+      paint(0);
+      count.textContent = (index + 1) + ' / ' + size;
+      count.setAttribute('aria-label', photos[index].title + ', ' + (index + 1) + ' of ' + size);
+      if (restore) faces[index].focus({preventScroll:true});
+      schedule();
+    }
+    function move(direction) {
+      select(turn + direction);
+    }
+    prev.onclick = function(){ move(-1); };
+    next.onclick = function(){ move(1); };
+    play.onclick = function(){ rotating = !rotating; schedule(); };
+    panel.onfocusin = function(e) {
+      if (stage.contains(e.target) && e.target.matches(':focus-visible') && rotating) { rotating = false; schedule(); }
+    };
+    panel.onkeydown = function(e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      e.stopPropagation();
+      move(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    stage.onpointerdown = function(e) {
+      if (e.button !== 0 || !e.isPrimary) return;
+      suppressClick = false;
+      drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0};
+      clearTimeout(timer);
+    };
+    stage.onpointermove = function(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = drag.x - e.clientX;
+      if (!suppressClick) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(drag.y - e.clientY)) return;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('sk-drag');
+        suppressClick = true;
+      }
+      drag.offset = Math.max(-1, Math.min(1, dx / (stage.clientWidth * .55)));
+      if (!motion.matches) paint(drag.offset);
+    };
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const offset = drag.offset;
+      drag = null;
+      stage.classList.remove('sk-drag');
+      if (suppressClick) move(e.type === 'pointerup' && Math.abs(offset) > .16 ? Math.sign(offset) : 0);
+      else schedule();
+    }
+    stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endDrag;
+    stage.onpointerleave = function(e){ if (!suppressClick) endDrag(e); };
+    stage.onclick = function(e) {
+      if (suppressClick && e.detail) { e.preventDefault(); suppressClick = false; return; }
+      if (e.target.closest('.sk-photo-face[aria-hidden="false"]')) return;
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      move(e.clientX < rect.left + rect.width / 2 ? -1 : 1);
+    };
+    function preference() {
+      if (motion.matches) { rotating = false; schedule(); }
+    }
+    const observer = new IntersectionObserver(function(entries) {
+      inView = entries[entries.length - 1].isIntersecting;
+      schedule('scroll');
+    });
+    box.appendChild(panel);
+    select(0);
+    observer.observe(stage);
+    document.addEventListener('visibilitychange', schedule);
+    motion.addEventListener('change', preference);
+    return {stage,voice,running,front:()=>movies[current],
+      resume(){rotating=true;schedule();},
+      destroy(){
+        disposed=true;
+        movies.forEach(function(movie){
+          movie.pause();movie.removeAttribute('src');movie.load();
+        });
+        clearTimeout(timer);
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', schedule);
+        motion.removeEventListener('change', preference);
+        panel.remove();
+      }
+    };
+  }
+
   // Wrap one moving image and its neighbouring posters around the same
   // elliptical surface. Keep the shared links, focus and swipe physics.
   function projectRing(ring,cards){
@@ -168,7 +392,11 @@
     }};
   }
   // Keep the shared ring in charge of gestures, focus, destinations and wrapping.
-  var dispose=null;
+  var dispose=null, soundKey='sk-home-narration', savedSound=null;
+  function rememberSound(value){
+    savedSound=value;
+    try{localStorage.setItem(soundKey,value);}catch(e){/* Keep this page's choice in memory. */}
+  }
   function films(box){
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
@@ -186,18 +414,33 @@
     }
     var toggle=button(), audio=button(), caption=document.createElement('div');
     // Volau can insert its own panel after the ring at any point.
-    ring.style.order='-3';
+    ring.style.order='-4';
     ring.style.width='100%';
-    controls.style.order='-1';
+    controls.style.order='-2';
     var dots=box.querySelector('.dd-dots');
-    if(dots)dots.style.order='-2';
+    if(dots)dots.style.order='-3';
     var music=document.createElement('a');
     music.href='#music';music.textContent='Open Music ↗';
     music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
     controls.appendChild(music);
     caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
-    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches, sound=false;
+    try{savedSound=localStorage.getItem(soundKey)||savedSound;}catch(e){/* Storage is optional. */}
+    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches;
+    // A tap can precede the deferred Home scripts on a slow first paint.
+    if(window.SK&&window.SK.homeTap){
+      document.removeEventListener('click',window.SK.homeTap,true);
+      if(!stopped&&!savedSound&&window.SK.tappedHome)rememberSound('on');
+      delete window.SK.homeTap;
+    }
+    var sound=savedSound==='on', waitingForTap=!sound&&savedSound!=='off';
+    // Keep the same media element across sources so one sound permission covers the ring.
+    var player=document.createElement('video'), attempt=0;
+    function otherAudio(){
+      return Array.from(document.querySelectorAll('audio,video')).some(function(m){
+        return m!==player&&!(lower&&lower.stage.contains(m))&&!m.paused&&!m.muted&&m.volume>0;
+      });
+    }
     var visible=false, video=null, index=-1, timer, dead=false;
     // Small, silent derivatives keep all six moving without downloading six full films.
     var clips=[],position=null;
@@ -243,8 +486,37 @@
       audio.textContent=sound?'Mute narration':'Hear narration';
       audio.setAttribute('aria-pressed',String(sound));
     }
-    function mute(){sound=false;if(video)video.muted=true;labels();}
-    function other(e){if(e.target!==video && e.target instanceof HTMLMediaElement && !e.target.muted)mute();}
+    var lower, lowerLeads=false;
+    function mix(prefer){
+      if(!lower||dead)return;
+      const front=lower.front();
+      const previous=lowerLeads;
+      if(!lower.running())lowerLeads=false;
+      else if(!running())lowerLeads=true;
+      else if(typeof prefer==='boolean')lowerLeads=prefer;
+      else if(prefer==='scroll'){
+        const distance=el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom-innerHeight)/2);};
+        lowerLeads=distance(lower.stage)<distance(ring);
+      }
+      // Mute the outgoing centre before enabling the incoming one.
+      if(video&&(!sound||lowerLeads))video.muted=true;
+      if(!sound||!lowerLeads)front.muted=true;
+      const lead=lowerLeads?front:video;
+      if(sound&&lead){
+        if(previous!==lowerLeads)lead.currentTime=0;
+        lead.muted=false;
+      }
+      const audible=sound&&lowerLeads;
+      const upper=sound&&!lowerLeads;
+      lower.voice.textContent=audible?'Mute narration':'Hear narration';
+      lower.voice.setAttribute('aria-pressed',String(audible));
+      audio.textContent=upper?'Mute narration':'Hear narration';
+      audio.setAttribute('aria-pressed',String(upper));
+    }
+    function followView(){if(lower.running()||lowerLeads)mix('scroll');}
+    function mute(){sound=false;if(video)video.muted=true;labels();mix();}
+    function blocked(){waitingForTap=true;mute();}
+    function other(e){if(e.target!==video && !(lower&&lower.stage.contains(e.target)) && e.target instanceof HTMLMediaElement && !e.target.muted)mute();}
     function advance(){
       if(!running())return;
       if(ring.classList.contains('dd-dragging')){timer=setTimeout(advance,500);return;}
@@ -252,7 +524,7 @@
     }
     function running(){return !dead && visible && !document.hidden && !stopped && box.isConnected;}
     function clear(){
-      clearTimeout(timer);
+      attempt++;clearTimeout(timer);
       if(projection)projection.show(null,-1,false);
       if(video){
         var old=video;video=null;
@@ -260,7 +532,8 @@
       }
     }
     function update(){
-      clearTimeout(timer);labels();
+      if(sound&&otherAudio())mute();
+      clearTimeout(timer);labels();mix();
       clips.forEach(function(clip){
         if(!running())clip.video.pause();
         else if(clip.video.paused)clip.video.play().catch(function(){/* Retain the poster when autoplay is unavailable. */});
@@ -271,8 +544,8 @@
         return;
       }
       if(!video){
-        var v=document.createElement('video');video=v;
-        v.playsInline=true;v.muted=!sound;v.setAttribute('aria-hidden','true');
+        var v=player;video=v;
+        v.playsInline=true;v.muted=!sound||lowerLeads;v.setAttribute('aria-hidden','true');
         v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .35s';
         cards[index].querySelector('img').after(v);
         v.onplaying=function(){if(v===video){v.style.opacity='1';clearTimeout(timer);if(projection)projection.request();}};
@@ -293,9 +566,10 @@
       if(current.ended)current.currentTime=0;
       if(!current.paused)return;
       timer=setTimeout(advance,15000);
+      var id=++attempt;
       current.play().catch(function(e){
-        if(current!==video||!running()||e.name==='AbortError'||current.error)return;
-        if(sound){mute();update();}else{stopped=true;update();}
+        if(id!==attempt||current!==video||!running()||e.name==='AbortError'||current.error)return;
+        if(sound){waitingForTap=e.name==='NotAllowedError';mute();update();}else{stopped=true;update();}
       });
     }
     function select(){
@@ -304,36 +578,71 @@
       rotateClips();
       caption.textContent=lines[index][0];update();
     }
-    toggle.onclick=function(){stopped=!stopped;update();};
+    function startNarration(second){
+      waitingForTap=false;
+      rememberSound('on');
+      sound=true;
+      if(second){
+        lower.resume();
+        lower.front().currentTime=0;
+      }else{
+        stopped=false;
+        if(video)video.currentTime=0;
+      }
+      mix(!!second);
+      update();
+    }
+    function firstTap(e){
+      // Ignore automatic next clicks. Never consume navigation or toggle a control twice.
+      if(!e.isTrusted||!waitingForTap||dead||document.hidden||!box.isConnected||audio.contains(e.target)||toggle.contains(e.target)||lower.voice.contains(e.target)||otherAudio())return;
+      const second=lower.stage.parentElement.contains(e.target)||
+        (lowerLeads&&!controls.contains(e.target)&&!ring.contains(e.target));
+      if(second&&!lower.running()||!second&&stopped)return;
+      startNarration(second||(!visible&&lower.running()));
+    }
+    toggle.onclick=function(){
+      if(stopped&&waitingForTap&&!otherAudio()){startNarration();return;}
+      stopped=!stopped;update();
+    };
     audio.onclick=function(){
-      if(sound){mute();return;}
-      if(Array.from(document.querySelectorAll('audio,video')).some(function(m){return m!==video&&!m.paused&&!m.muted;})){
+      if(sound&&!lowerLeads){waitingForTap=false;rememberSound('off');mute();return;}
+      if(otherAudio()){
         caption.textContent='Pause your other audio to hear the story.';return;
       }
       {
         var frame=ring.getBoundingClientRect();
         if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
       }
-      sound=true;stopped=false;
-      if(video){video.muted=false;video.currentTime=0;}
-      update();
+      startNarration();
     };
     function preference(){stopped=motion.matches;update();}
+    lower=photoRing(box,motion,lines,mix,blocked);
+    lower.voice.onclick=function(){
+      if(sound&&lowerLeads){waitingForTap=false;rememberSound('off');mute();return;}
+      if(otherAudio()){lower.voice.nextElementSibling.textContent='Pause your other audio to hear the story.';return;}
+      startNarration(true);
+    };
+    window.addEventListener('scroll',followView,{passive:true,capture:true});
+    window.addEventListener('resize',followView);
     var watch=new IntersectionObserver(function(entries){
       visible=entries[entries.length-1].isIntersecting;update();
     });
     ring.addEventListener('dd:change',select);
     document.addEventListener('visibilitychange',update);
     document.addEventListener('play',other,true);
+    document.addEventListener('click',firstTap,true);
     motion.addEventListener('change',preference);
     watch.observe(ring);select();
     dispose=function(){
-      dead=true;watch.disconnect();clear();controls.remove();
+      dead=true;watch.disconnect();clear();controls.remove();lower.destroy();
+      window.removeEventListener('scroll',followView,true);
+      window.removeEventListener('resize',followView);
       if(projection)projection.destroy();
       clips.forEach(function(clip){clip.video.pause();clip.video.removeAttribute('src');clip.video.load();clip.button.remove();});
       ring.removeEventListener('dd:change',select);
       document.removeEventListener('visibilitychange',update);
       document.removeEventListener('play',other,true);
+      document.removeEventListener('click',firstTap,true);
       motion.removeEventListener('change',preference);dispose=null;
     };
   }
