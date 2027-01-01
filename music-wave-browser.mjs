@@ -1,4 +1,4 @@
-import {sleeve} from './music-sleeves.mjs?v=1';
+import {sleeve} from './music-sleeves.mjs?v=2';
 export function waveBrowser(field) {
   const row=document.createElement('div');row.className='sk-display-cards sk-wave-fan';
   row.setAttribute('role','group');row.setAttribute('aria-label','Browse song sleeves');

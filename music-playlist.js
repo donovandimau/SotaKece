@@ -51,7 +51,9 @@ if(!title){title=lines.shift()||String(raw??'').trim();}
 return {title,artist:lines.join(' · ')};
 }
 function tidy(track){const d=describe(track.title);return {...track,rawTitle:track.title,title:d.title||track.title,artist:d.artist};}
-let ext=null,catalogue=[];
+// Static builds bundle music-playlist.json. Raw source retains the JSON fallback.
+const bundledTracks=[];
+let ext=null,catalogue=[],showingStarter=false,refreshTimer;
 const view=()=>ext?.items?.()||catalogue;
 let dialog=null,audio=null,tracks=[],current=-1,selectedTrack=null,authoritative=false,catalogueState='idle',loading=null,attempt=0,beforePlay=()=>{},focusBefore=null,inlineHost=null,message='Choose a song to start listening.';
 root.SotaPlayback?.register('playlist',pause);
@@ -277,7 +279,8 @@ async function readCatalogue(){
 try{
 const shared=await import('/shared-music/core.mjs?v=20261226-library');
 const result=await shared.loadCatalogue({force:authoritative,onMain(primary){
-  if(catalogue.length||selectedTrack)return;
+  if((catalogue.length&&!showingStarter)||selectedTrack)return;
+  showingStarter=false;
   catalogue=primary.map(t=>({...tidy(t),key:'mix:'+t.id}));
   tracks=catalogue.slice();
   message='Choose a song now. Church songs are still loading.';
@@ -286,17 +289,30 @@ const result=await shared.loadCatalogue({force:authoritative,onMain(primary){
 authoritative=true;return result;
 }catch(error){
 if(authoritative)throw error;
+if(bundledTracks.length)return {tracks:validateCatalog(bundledTracks),source:'fallback',stale:true};
 const response=await root.fetch('/music-playlist.json?v=20261026-shared-music',{credentials:'omit',cache:'no-cache'});
 if(!response.ok)throw Error('Playlist unavailable.');
 return {tracks:validateCatalog(await response.json()),source:'fallback',stale:true};
 }
 }
-async function load(){
+async function load(automatic=false){
 if(loading)return loading;
-catalogueState='loading';retry.hidden=true;message='Loading playlist…';render();
+root.clearTimeout(refreshTimer);
+catalogueState='loading';retry.hidden=true;
+if(!catalogue.length&&!selectedTrack&&bundledTracks.length){
+  try{
+    catalogue=validateCatalog(bundledTracks).map(t=>({...tidy(t),key:'mix:'+t.id}));
+    tracks=catalogue.slice();
+    showingStarter=true;
+  }catch(_){/* A bad starter list must not block the shared catalogue. */}
+}
+if(!selectedTrack)message=showingStarter?'Choose a song now. The full list is loading.':'Loading playlist…';
+render();
 loading=(async()=>{
 try{
 const result=await readCatalogue();
+if(!root.document)return;
+showingStarter=result.source==='fallback';
 catalogue=result.tracks.map(t=>({...tidy(t),key:'mix:'+t.id}));
 if(!selectedTrack)tracks=catalogue.slice();
 else{
@@ -304,7 +320,13 @@ else{
   tracks=tracks.map(track=>fresh.get(track.key)||track);
   selectedTrack=tracks[current]||selectedTrack;
 }
-message=result.stale?'Saved playlist · Connection unavailable. Music needs an internet connection.':selectedTrack?(live()?'Playing · ':'Paused · ')+selectedTrack.title:'Choose a song to start listening.';
+if(!selectedTrack)message=result.stale?'Saved playlist · The full list is unavailable.':'Choose a song to start listening.';
+if(showingStarter&&automatic!==true&&root.navigator?.onLine!==false){
+  // Recover a timed-out first visit once, without interrupting a selection.
+  refreshTimer=root.setTimeout(()=>{
+    if(showingStarter&&dialog?.open&&dialog.isConnected&&root.navigator?.onLine!==false)load(true);
+  },2500);
+}
 if(result.partial&&!result.stale&&!selectedTrack)message='Music is ready. Church songs could not load.';
 catalogueState='ready';
 retry.textContent=result.partial&&!result.stale?'Retry church songs':'Retry playlist';
@@ -346,7 +368,7 @@ results.append(search,queue,list);browser.append(extras,results);
 dialog.append(head,hero,audio,transport,upNext.box,visuals,status,retry,browser);root.document.body.append(dialog);
 const docHead=root.document.head;
 if(root.SotaMusicLibrary)extend(root.SotaMusicLibrary);
-else if(docHead){const s=el('script');s.src='/music-library.js?v=20261226-music';s.async=true;docHead.append(s);}
+else if(docHead){const s=el('script');s.src='/music-library.js?v=20270101-art';s.async=true;docHead.append(s);}
 audio.addEventListener('play',()=>{
 root.SotaPlayback?.activate('playlist',audio);
 beforePlay();root.document.querySelectorAll('audio').forEach(other=>{if(other!==audio)other.pause();});
@@ -361,7 +383,7 @@ dialog.addEventListener('close',()=>{sync();if(dialog.open)return;stopVisuals();
 function extend(addon){
 if(!dialog||ext||!addon?.attach)return;
 ext=addon.attach({dialog,audio,host:dialog.querySelector('.sk-lib-host'),catalogue:()=>catalogue,tracks:()=>tracks,index:()=>current,selected:()=>tracks[current]||selectedTrack,live,playTrack,playKey,move,queueEdited:upNext.edited,upcoming:upNext.items,resetOrder(){if(!upNext.edited())resetOrder();},playUpcoming(track){upNext.remove(track);return playQueued(track);},select(key){const i=catalogue.findIndex(t=>t.key===key);if(i<0)return;tracks=catalogue.slice();current=i;selectedTrack=tracks[i];playingView='mix';if(!upNext.edited())resetOrder();render();},pause,load,render,sync,say(text){message=text;sync();},clear(){filter.value='';}})||null;
-render();if(catalogue.length)ext?.loaded?.();
+render();if(catalogue.length&&catalogueState==='ready')ext?.loaded?.();
 }
 function stopVisuals(){const visual=dialog?.querySelector('dimau-music-visualiser');visual?.finishRecording?.();visual?.stop?.();}
 function relocate(parent){
@@ -384,7 +406,7 @@ inlineHost=host;dialog.classList.add('sk-playlist-inline');dialog.querySelector(
 relocate(host);dialog.show();sync();
 if(active&&active!==root.document.body&&active.isConnected)active.focus({preventScroll:true});
 dialog.querySelector('dimau-music-visualiser')?.wake?.();
-if(!tracks.length)load();
+if(!tracks.length||(showingStarter&&!selectedTrack&&bundledTracks.length))load();
 return dialog;
 }
 function hideInline(){

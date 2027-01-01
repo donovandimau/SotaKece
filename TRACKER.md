@@ -1,3 +1,7 @@
+## 1 January 2027 · Codex · Music while the full list loads
+
+The Cloudflare build bundles the existing public starter catalogue in the player. Show selectable songs on the first Music render, then replace those rows with the validated shared library. Retry a failed initial refresh once while the player is open. Queued songs use explicit artwork or generated sleeves. Remote audio tags are read only for a track the listener starts. Release v282.
+
 ## 1 January 2027 · Codex · Six paired Home stories
 
 Guest and member Home share one media clock. Matched scene and demonstration views, six new English voice tracks, linked controls, no background previews, low-data opt-in and poster fallback. Local media preflight and source notes in docs/discover-footage.md. Talanoa uses a new silent Canva H3 Max generation of four friends around a tanoa, paired with the locally produced narration. Walkthroughs are examples, with no real member data or music embedded. Release v281.
