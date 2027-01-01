@@ -93,18 +93,18 @@
 }
 #sota-deck .dd:focus-visible { outline: 3px solid #098079; outline-offset: 2px; border-radius: 24px }
 
-/* Public and member Home. The six silent clips travel around one narrated film. */
+/* Public and member Home. Six poster links orbit one narrated film. */
 :is(#view,#sx-content) #sota-deck.sk-orbit {
   container-type:inline-size;isolation:isolate;align-items:center;
   background:radial-gradient(ellipse at 50% 40%,#20565a,#092d35 64%,#071f2b);
   border-radius:24px;margin:0 auto 16px;color:white;overflow:hidden;
 }
 :is(#view,#sx-content) .sk-orbit > .dd {
-  max-width:870px;min-height:min(84cqw,510px)!important;max-height:min(84cqw,510px)!important;
+  max-width:870px;min-height:min(84cqw,456px)!important;max-height:min(84cqw,456px)!important;
   container-type:inline-size;
 }
 :is(#view,#sx-content) .sk-orbit .dd-stage {
-  --w:min(55cqw,465px);width:var(--w);height:min(35cqw,260px);
+  --w:min(55cqw,430px);width:var(--w);height:min(35cqw,268px);
   inset:50% auto auto 50%;transform:translate(-50%,-50%);overflow:hidden;
   border-radius:50%;
 }
@@ -116,14 +116,14 @@
   border-radius:50%;box-shadow:0 0 0 6px #61c7c610,0 0 0 14px #61c7c609;pointer-events:none;
 }
 :is(#view,#sx-content) .sk-orbit button.sk-clip {
-  position:absolute;z-index:3;width:clamp(48px,19cqw,112px);aspect-ratio:1;
+  position:absolute;z-index:3;width:clamp(46px,18cqw,96px);aspect-ratio:1;
   height:auto;min-height:0;min-width:0;padding:0;overflow:visible;display:block;
   border:2px solid #c1ece6;background:#122f3a;border-radius:50%;box-sizing:border-box;
   box-shadow:0 5px 14px #00182199;transform:translate(-50%,-50%);cursor:pointer;
 }
 :is(#view,#sx-content) .sk-orbit button.sk-clip[aria-pressed=true]{border-color:#ffdc96;box-shadow:0 0 0 3px #fea64688,0 0 18px #ffa73b70}
 :is(#view,#sx-content) .sk-orbit button.sk-clip:focus-visible{outline:3px solid white;outline-offset:5px}
-:is(#view,#sx-content) .sk-orbit .sk-clip video{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+:is(#view,#sx-content) .sk-orbit .sk-clip img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
 :is(#view,#sx-content) .sk-orbit .sk-clip span{
   position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border-radius:20px;
   padding:3px 6px;background:#08222eee;color:white;white-space:nowrap;
@@ -138,7 +138,7 @@
 /* The centre takes 68% of the stage. The next two faces on each side
    form separate near and far planes, with the sixth hidden at the back. */
 #sota-deck .sk-photos {
-  order:-1; width:min(100%,1040px); padding:clamp(10px,1.6cqw,16px) clamp(10px,2.1cqw,24px) 6px;
+  order:-1; width:min(100%,860px); padding:clamp(10px,1.6cqw,16px) clamp(10px,2.1cqw,24px) 6px;
   box-sizing:border-box; container-type:inline-size; margin:12px auto 16px;
   border-radius:clamp(12px,2cqw,24px); color:#f7fbff; background:#091b25;
 }
@@ -181,13 +181,13 @@
   grid-area:1/1; min-width:0; width:68%; box-sizing:border-box; position:relative;
   display:block; padding:var(--rim); border:0; border-radius:4px; color:#211e18;
   background:#efe5cf; box-shadow:0 18px 38px #0008; text-align:center; text-decoration:none;
-  transform:translate3d(var(--inset),0,-76.4cqw) rotateY(var(--angle)) translateZ(76.4cqw) scaleY(var(--stretch));
-  transition:transform .65s cubic-bezier(.22,.65,.22,1),clip-path .65s ease,opacity .5s ease;
+  transform:translate3d(var(--x),0,var(--z)) rotateY(var(--angle));
+  transition:transform .65s cubic-bezier(.22,.65,.22,1),opacity .5s ease;
   -webkit-tap-highlight-color:transparent;
 }
 #sota-deck .sk-photo-face[aria-hidden=true] { pointer-events:none }
 #sota-deck .sk-photo-face img {
-  width:100%; height:auto; aspect-ratio:1.895; object-fit:cover; display:block;
+  width:100%; height:auto; aspect-ratio:16 / 9; object-fit:cover; display:block;
   border-radius:0; margin:0; pointer-events:none;
 }
 #sota-deck .sk-photo-face img[hidden] { visibility:hidden }
@@ -200,7 +200,7 @@
   content:'·  ' attr(data-detail); font:400 .95em/1.2 system-ui,sans-serif;
 }
 #sota-deck .sk-photo-face.sk-rear { background:transparent; box-shadow:none }
-#sota-deck .sk-photo-face.sk-rear img { transform:scale(-1.04,1.18) translateY(7.5%) }
+#sota-deck .sk-photo-face.sk-rear img { visibility:hidden }
 #sota-deck .sk-photo-face.sk-rear span { visibility:hidden }
 @container (max-width:520px) {
   #sota-deck .sk-photo-face span { flex-direction:column; gap:1px; padding-top:3px }
@@ -215,12 +215,11 @@
   #sota-deck .sk-photos .sk-photo-face { transition:none }
 }
 
-#sota-deck .sk-photo-face video{
+#sota-deck .sk-photo-face canvas{
   position:absolute;top:var(--rim);left:var(--rim);width:calc(100% - 2 * var(--rim));
-  aspect-ratio:1.895;height:auto;object-fit:cover;display:block;opacity:0;
-  pointer-events:none;border-radius:0;transition:opacity .2s;
+  aspect-ratio:16 / 9;height:auto;object-fit:cover;display:block;
+  pointer-events:none;border-radius:0;opacity:1;
 }
-#sota-deck .sk-photo-face.sk-rear video{transform:scale(-1.04,1.18) translateY(7.5%)}
 #sota-deck .sk-film-footer{
   display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
   padding:12px 0 10px;font:500 15px/1.4 system-ui;text-align:center;color:white;
@@ -230,3 +229,30 @@
   color:white;background:#122c3c;font:650 14px system-ui;cursor:pointer;
 }
 #sota-deck .sk-film-footer span{flex:0 1 380px}
+
+/* Never expose the two stacked views, including while the canvas starts up. */
+#sota-deck .sk-story-source {
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;
+}
+#sota-deck .sk-photo-face canvas[hidden]{display:none}
+#sota-deck .sk-photo-face canvas {object-fit:contain}
+#sota-deck .sk-photo-face img {object-fit:contain}
+#sota-deck .sk-film-footer span{min-height:2.8em;align-content:center}
+#sota-deck .sk-photo-face.sk-rear{visibility:hidden}
+#sota-deck .sk-clip img {background:#123341}
+#sota-deck .sk-photo-face span{padding-top:5px}
+#sota-deck .sk-photo-face span::after{white-space:normal}
+#sota-deck .sk-photo-bar{min-height:44px}
+#sota-deck .sk-photo-play {flex:none}
+@container (max-width:350px){
+  #sota-deck #sk-photo-title{font-size:15px}
+  #sota-deck .sk-photo-bar{gap:2px}
+}
+html.sk-viewing-story [data-dimau-butterfly]{display:none!important;opacity:0!important;clip-path:inset(100%)!important}
+#sota-deck .sk-film-footer button[hidden]{display:none}
+#sota-deck .sk-film-footer button:last-child{order:1}
+#sota-deck .sk-film-footer span{order:2;flex-basis:100%}
+#sota-deck .sk-photo-face[aria-hidden=true] span{visibility:hidden}
+#sota-deck.sk-orbit .dd{background:transparent!important}
+#sota-deck.sk-orbit .dd::before{background:none!important;filter:none!important}
+#sota-deck.sk-orbit .dd i[style*="blur"]{display:none!important}

@@ -5,21 +5,22 @@
   'use strict';
   var KEYS=['people','talanoa','music','profile','skins','world'];
   var FALLBACK={people:'People',talanoa:'Talanoa',music:'Music',profile:'My space',skins:'Skins & Room Studio',world:'3D world'};
-  var ALT={people:'Two friends hug at an airport welcome, with flower garlands and smiling family around them',talanoa:'Friends sit together on mats at night, sharing a kava bowl by lamplight',music:'Friends play guitars and a drum on the beach at dusk under palm trees',profile:'A young woman with headphones smiles in her bright room, with art and fairy lights on the wall',skins:'A waterfall in a green rainforest pool',world:'A small island in a turquoise lagoon from above'};
+  var ALT={people:'Two friends embracing outside a thatched lodge',talanoa:'Friends gathered around a kava bowl',music:'A listener dancing outdoors in blue headphones',profile:'Two friends posing for a selfie',skins:'A woman twirling on the beach',world:'A paddleboarder crossing the lagoon beside an island'};
+  function cover(key,view){return '/assets/discover/covers/'+key+'-'+view+'.webp';}
   function items(){
-    var w=(window.SotaWorlds&&window.SotaWorlds.worlds)||{};
-    return KEYS.map(function(k){var x=w[k]||{},f=FALLBACK[k];return {title:x.label||f,src:'/assets/page-scenes-dec01b/'+k+'-1200.webp',alt:ALT[k],href:'#'+k,track:'home-deck-'+k};});
+    const worlds=window.SotaWorlds?.worlds||{};
+    return KEYS.map(k=>({title:worlds[k]?.label||FALLBACK[k],src:cover(k,'scene'),alt:ALT[k],href:'#'+k,track:'home-deck-'+k}));
   }
-  // Keep the framed carousel independent of the orbit. Only its front
-  // card needs the full film. The others reuse the small silent loops.
-  function photoRing(box, motion, lines, mix, blocked) {
+
+  // Both views use the shared deck's selection, including its saved start position.
+  function photoRing(box,motion,go,pause,observe){
     const panel = document.createElement('section');
     panel.className = 'sk-photos';
     panel.setAttribute('aria-labelledby', 'sk-photo-title');
     panel.setAttribute('aria-roledescription', 'carousel');
     panel.innerHTML = [
       '<div class="sk-photo-bar">',
-        '<h2 id="sk-photo-title">Explore<span> Sota Kece</span></h2>',
+        '<h2 id="sk-photo-title">How it works</h2>',
         '<button type="button" aria-label="Previous film"><i></i></button>',
         '<span class="sk-photo-count" role="status"></span>',
         '<button type="button" aria-label="Next film"><i></i></button>',
@@ -33,14 +34,14 @@
     const count = panel.querySelector('.sk-photo-count');
     const voice = panel.querySelector('.sk-film-footer button');
     const subtitles = panel.querySelector('.sk-film-footer span');
-    const movies = [];
-    let current = 0, disposed = false;
-    const photos = items();
-    const size = photos.length;
-    const step = 360 / size;
-    let turn = 0, timer, drag = null, suppressClick = false;
-    let rotating = !motion.matches, inView = false;
-    const details = ['Find friends','Join a conversation','Play songs','Personalise your room','Choose a look','Explore the islands'];
+
+    const demo=document.createElement('canvas');
+    demo.width=704;demo.height=396;
+    demo.setAttribute('aria-hidden','true');
+    const context=demo.getContext('2d');
+    let current=-1, turn=0, drag=null, suppressClick=false;
+    const photos=items(),size=photos.length;
+    const details=['Find a friend','Send a message','Play a song','Edit your bio','Preview a skin','Rotate connections'];
     const faces = photos.map(function(item, index) {
       const face = document.createElement('a');
       const img = document.createElement('img');
@@ -48,39 +49,19 @@
       face.href = item.href;
       face.className = 'sk-photo-face';
       face.draggable = false;
-      img.alt = item.alt;
+      img.alt = details[index]+' demonstration';
       img.draggable = false;
       img.decoding = 'async';
-      img.src = item.src;
-      img.onerror = function() {
-        img.onerror = function(){ img.hidden = true; };
-        img.src = item.src.replace('-1200.webp','-640.webp');
-      };
-      label.textContent = item.title;
-      label.dataset.detail = details[index];
-      const movie = document.createElement('video');
-      movie.playsInline = true;
-      movie.defaultMuted = movie.muted = true;
-      movie.preload = 'none';
-      movie.poster = item.src;
-      movie.setAttribute('aria-hidden','true');
-      movie.onplaying = function(){ movie.style.opacity='1'; };
-      movie.ontimeupdate = function(){
-        if(index===current) subtitles.textContent=lines[index][movie.currentTime<3.8?0:1];
-      };
-      movie.onended = function(){
-        if(index===current && running()) select(turn+1);
-      };
-      movie.onerror = function(){
-        movie.style.opacity='0';
-        if(index===current && running()) fallback(8500);
-      };
-      movies.push(movie);
-      face.append(img, movie, label);
+      img.src = cover(KEYS[index],'demo');
+
+      img.onerror=()=>{img.hidden=true;};
+      label.textContent=item.title;
+      label.dataset.detail=details[index];
+      face.append(img,label);
       stage.appendChild(face);
       return face;
     });
-    // The angle is deliberately continuous, even when going from 6 to 1.
+    // Periodic positions keep the wrap from 6 to 1 continuous.
     // Only the active link is reachable. The two exposed edges turn the ring.
     function paint(offset) {
       const position = turn + offset;
@@ -88,63 +69,24 @@
         const delta = i - position;
         const side = delta - size * Math.round(delta / size);
         const depth = Math.abs(side);
-        // Pull the back row inward, leaving a gap beside the edge-on cards.
-        const back = Math.min(1, Math.max(0, depth - 1));
-        face.style.setProperty('--inset', (-14.6 * Math.sign(side) * back) + 'cqw');
-        face.style.setProperty('--stretch', String(1 + .16 * back));
-        face.style.clipPath = 'inset(0 ' + (side > 0 ? 73 * back : 0) + '% 0 ' + (side < 0 ? 73 * back : 0) + '%)';
-        face.style.setProperty('--angle', (step * delta) + 'deg');
+        // Follow an ellipse, showing the adjacent cards in perspective
+        // without reflecting the walkthrough text on the back of the ring.
+        const t=side*2*Math.PI/size;
+        face.style.setProperty('--x', (63*Math.sin(t))+'cqw');
+        face.style.setProperty('--z', (42*(Math.cos(t)-1))+'cqw');
+        face.style.setProperty('--angle', (-52*Math.sin(t))+'deg');
         face.style.zIndex = String(100 - Math.round(depth * 10));
         face.style.opacity = String(Math.max(0, 1 - depth * .30) * Math.min(1, Math.max(0, 5 - 2 * depth)));
-        face.classList.toggle('sk-rear', depth * step > 90);
+        face.classList.toggle('sk-rear', depth>1.5);
       });
     }
-    function running(){
-      return !disposed && rotating && inView && !document.hidden && panel.isConnected && !drag;
-    }
-    function fallback(delay){
-      clearTimeout(timer);
-      timer=setTimeout(function(){ if(running())select(turn+1); },delay);
-    }
-    function schedule(reason) {
-      clearTimeout(timer);
-      play.dataset.playing = String(rotating);
-      play.setAttribute('aria-label', rotating ? 'Pause film rotation' : 'Start film rotation');
-      count.setAttribute('aria-live', rotating ? 'off' : 'polite');
-      const active=running();
-      movies.forEach(function(movie,i){
-        const front=i===current;
-        if(!front || !active)movie.muted=true;
-        if(!active){movie.pause();return;}
-        const path='/assets/discover/'+(front?'':'previews/')+KEYS[i]+(front?'.mp4?v=269':'.mp4?v=275');
-        if(movie.getAttribute('src')!==path){
-          movie.style.opacity='0';
-          movie.loop=!front;
-          movie.src=path;
-        }
-      });
-      mix(reason==='scroll'?'scroll':undefined);
-      if(!active)return;
-      // Ended is the clock. Only skip when the centre cannot load or stalls.
-      fallback(movies[current].error?8500:20000);
-      movies.forEach(function(movie){
-        if(!movie.paused || movie.error)return;
-        const src=movie.src;
-        movie.play().catch(function(e){
-          if(!running()||movie.src!==src||e.name==='AbortError')return;
-          if(!movie.muted){
-            blocked();
-            movie.play().catch(function(){movie.style.opacity='0';});
-          }else movie.style.opacity='0';
-        });
-      });
-    }
-    function select(value) {
-      const restore = stage.contains(document.activeElement);
-      turn = value;
-      const index = ((turn % size) + size) % size;
+
+    function select(index){
+      const restore=stage.contains(document.activeElement);
+      turn+=current<0?index:((index-current+size+size/2)%size)-size/2;
       current=index;
-      subtitles.textContent=lines[index][0];
+      demo.hidden=true;
+      faces[index].appendChild(demo);
       faces.forEach(function(face, i) {
         face.tabIndex = i === index ? 0 : -1;
         face.setAttribute('aria-hidden', String(i !== index));
@@ -153,17 +95,14 @@
       count.textContent = (index + 1) + ' / ' + size;
       count.setAttribute('aria-label', photos[index].title + ', ' + (index + 1) + ' of ' + size);
       if (restore) faces[index].focus({preventScroll:true});
-      schedule();
     }
-    function move(direction) {
-      select(turn + direction);
+    function move(direction){
+      if(direction)go(current+direction);
+      else paint(0);
     }
-    prev.onclick = function(){ move(-1); };
-    next.onclick = function(){ move(1); };
-    play.onclick = function(){ rotating = !rotating; schedule(); };
-    panel.onfocusin = function(e) {
-      if (stage.contains(e.target) && e.target.matches(':focus-visible') && rotating) { rotating = false; schedule(); }
-    };
+    prev.onclick=()=>move(-1);
+    next.onclick=()=>move(1);
+    panel.onfocusin=e=>{if(stage.contains(e.target)&&e.target.matches(':focus-visible'))pause();};
     panel.onkeydown = function(e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -175,7 +114,7 @@
       if (e.button !== 0 || !e.isPrimary) return;
       suppressClick = false;
       drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0};
-      clearTimeout(timer);
+
     };
     stage.onpointermove = function(e) {
       if (!drag || e.pointerId !== drag.id) return;
@@ -195,7 +134,7 @@
       drag = null;
       stage.classList.remove('sk-drag');
       if (suppressClick) move(e.type === 'pointerup' && Math.abs(offset) > .16 ? Math.sign(offset) : 0);
-      else schedule();
+      else paint(0);
     }
     stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endDrag;
     stage.onpointerleave = function(e){ if (!suppressClick) endDrag(e); };
@@ -206,37 +145,29 @@
       const rect = stage.getBoundingClientRect();
       move(e.clientX < rect.left + rect.width / 2 ? -1 : 1);
     };
-    function preference() {
-      if (motion.matches) { rotating = false; schedule(); }
-    }
-    const observer = new IntersectionObserver(function(entries) {
-      inView = entries[entries.length - 1].isIntersecting;
-      schedule('scroll');
-    });
+
+    const observer=new IntersectionObserver(entries=>observe(entries[entries.length-1].isIntersecting));
     box.appendChild(panel);
-    select(0);
     observer.observe(stage);
-    document.addEventListener('visibilitychange', schedule);
-    motion.addEventListener('change', preference);
-    return {stage,voice,running,front:()=>movies[current],
-      resume(){rotating=true;schedule();},
-      destroy(){
-        disposed=true;
-        movies.forEach(function(movie){
-          movie.pause();movie.removeAttribute('src');movie.load();
-        });
-        clearTimeout(timer);
-        observer.disconnect();
-        document.removeEventListener('visibilitychange', schedule);
-        motion.removeEventListener('change', preference);
-        panel.remove();
-      }
+    return {stage,voice,play,subtitles,select,panel,
+      dragging:()=>!!drag,
+      draw(movie){
+        if(!context||!movie){demo.hidden=true;return;}
+        context.drawImage(movie,0,528,704,396,0,0,704,396);
+        demo.hidden=false;
+      },
+      state(playing){
+        play.dataset.playing=String(playing);
+        play.setAttribute('aria-label',playing?'Pause film rotation':'Start film rotation');
+        count.setAttribute('aria-live',playing?'off':'polite');
+      },
+      destroy(){observer.disconnect();panel.remove();}
     };
   }
 
   // Wrap one moving image and its neighbouring posters around the same
   // elliptical surface. Keep the shared links, focus and swipe physics.
-  function projectRing(ring,cards){
+  function projectRing(ring,cards,drawDemo){
     var stage=ring.querySelector('.dd-stage'), n=cards.length;
     var surface=document.createElement('canvas'), buffer=document.createElement('canvas');
     var ctx=surface.getContext('2d'), copy=buffer.getContext('2d');
@@ -275,8 +206,8 @@
       var scale=Math.min(devicePixelRatio||1,2,1800/width);
       var w=surface.width=Math.round(width*scale), h=surface.height=Math.round(height*scale);
       lastPos=null;
-      // Keep the centre close to the original 4:3 film on narrow screens.
-      radius=w*Math.min(.76,Math.max(.63,1.31*h/w));
+      // Match the central film to the 4:3 view on narrow screens.
+      radius=w*.85;
       limit=Math.asin(w*.5/radius);
       shade=ctx.createLinearGradient(0,0,w,0);
       shade.addColorStop(0,'rgba(0,23,34,.54)');
@@ -296,18 +227,19 @@
       var pos=turn(), w=surface.width, h=surface.height;
       var playing=movie&&movie.readyState>=2&&movie.videoWidth&&!movie.error;
       if(playing){
-        // Decode once per frame, never once per strip.
-        if(buffer.width!==movie.videoWidth||buffer.height!==movie.videoHeight){
-          buffer.width=movie.videoWidth;buffer.height=movie.videoHeight;
+        // Keep the upper view separate from the walkthrough.
+        if(buffer.width!==movie.videoWidth||buffer.height!==528){
+          buffer.width=movie.videoWidth;buffer.height=528;
         }
-        copy.drawImage(movie,0,0);
+        copy.drawImage(movie,0,0,704,528,0,0,buffer.width,528);
       }
+      drawDemo(playing?movie:null);
       var middle=wrap(Math.round(pos));
       if(!(middle===current&&playing)&&!posters[middle].naturalWidth){
         ring.removeAttribute('data-projected');
         return;
       }
-      var step=w>1100?3:2, span=sector*.977;
+      var span=sector*.977;
       function xAt(a){return w*.5+radius*Math.sin(a);}
       function heightAt(x){
         var u=(x/w-.5)/.522;
@@ -343,17 +275,12 @@
         ctx.closePath();ctx.clip();
         ctx.fillStyle='#10353a';ctx.fillRect(lo,0,hi-lo,h);
         if(sw&&sh){
-          var ratio=radius*span/(.98*h);
-          var cw=Math.min(sw,sh*ratio), ch=Math.min(sh,sw/ratio);
-          var sx=(sw-cw)/2, sy=(sh-ch)/2;
-          // Map longitude to pixels and taper every column towards both rims.
-          for(x=lo;x<hi;x+=step){
-            var right=Math.min(x+step,hi);
-            var a=Math.asin((x-w/2)/radius), b=Math.asin((right-w/2)/radius);
-            var half=heightAt((x+right)/2);
-            ctx.drawImage(src,sx+(a-start)*cw/span,sy,(b-a)*cw/span,ch,
-              x,h/2-half-1,right-x+.35,2*half+2);
-          }
+          // Only the outer rim curves. Preserve natural faces and straight lines
+          // across the front instead of stretching each column separately.
+          var left=xAt(Math.max(-Math.PI/2,start)),right=xAt(Math.min(Math.PI/2,end));
+          var width=Math.max(right-left,h*sw/sh);
+          var height=width*sh/sw;
+          ctx.drawImage(src,0,0,sw,sh,(left+right-width)/2,(h-height)/2,width,height);
         }
         ctx.fillStyle=shade;ctx.fillRect(lo,0,hi-lo,h);
         ctx.fillStyle=shadow;ctx.fillRect(lo,0,hi-lo,h);
@@ -401,8 +328,8 @@
     if(dispose)dispose();
     var ring=box.querySelector('.dd'), cards=Array.from(ring.querySelectorAll('.dd-card'));
     if(cards.length!==KEYS.length)return;
-    var projection=projectRing(ring,cards);
-    var lines=[["Remember a face from school?","Open People, find a friend, and say hello."],["Pull up a seat in the circle.","Open Talanoa and share a story from your day."],["What does home sound like to you?","Choose a song from the Island Mix and watch the colours dance."],["Let friends see a little of your world.","Open My Space and make your profile your own."],["Imagine waking up beside a waterfall.","Choose a new look for your room in the studio."],["There’s an island waiting beyond the waves.","Step into the three dimensional world and look around."]];
+    var projection=projectRing(ring,cards,drawDemo);
+    var lines=[["Want to reconnect with a friend?","In People, type their handle, tap Find, then Ask."],["Pull up a seat in the circle.","Open Talanoa and share a story from your day."],["Find your song in Island Mix.","Tap play and watch the colours move with the beat."],["What would you like friends to know?","In My Space, edit your profile and add a short bio."],["Give your room a fresh look.","In Room Studio, try a skin and preview the change."],["Explore your connections in three dimensions.","Drag to turn the view, then select a group."]];
     var controls=document.createElement('div');
     controls.setAttribute('data-story-controls','');
     controls.style.cssText='display:flex;flex-wrap:wrap;max-width:570px;margin:auto;justify-content:center;gap:8px;padding:8px 4px';
@@ -420,40 +347,43 @@
     var dots=box.querySelector('.dd-dots');
     if(dots)dots.style.order='-3';
     var music=document.createElement('a');
-    music.href='#music';music.textContent='Open Music ↗';
+    music.href='#music';music.textContent='Open Music';
     music.style.cssText='display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:24px;background:#e1f8f5;color:#083a46;font:600 14px system-ui';
     controls.appendChild(music);
-    caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:500 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
+    caption.style.cssText='flex:1 0 100%;min-height:3em;text-align:center;font:600 15px/1.5 system-ui;color:white;background:#083a46;box-sizing:border-box;padding:7px 14px;border-radius:14px;max-width:550px';
     controls.appendChild(caption);box.appendChild(controls);
     try{savedSound=localStorage.getItem(soundKey)||savedSound;}catch(e){/* Storage is optional. */}
-    var motion=matchMedia('(prefers-reduced-motion: reduce)'), stopped=motion.matches;
-    // A tap can precede the deferred Home scripts on a slow first paint.
+
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const lowData=()=>document.documentElement.classList.contains('sk-low-data')||!!window.SotaLowData?.isOn();
+    let stopped=motion.matches||lowData(), dead=false, timer, attempt=0;
+    let visible=false,lowerVisible=false,index=-1,video=null,lower;
     if(window.SK&&window.SK.homeTap){
       document.removeEventListener('click',window.SK.homeTap,true);
       if(!stopped&&!savedSound&&window.SK.tappedHome)rememberSound('on');
       delete window.SK.homeTap;
     }
-    var sound=savedSound==='on', waitingForTap=!sound&&savedSound!=='off';
-    // Keep the same media element across sources so one sound permission covers the ring.
-    var player=document.createElement('video'), attempt=0;
+    let sound=savedSound==='on', waitingForTap=!sound&&savedSound!=='off';
+    const player=document.createElement('video');
+    player.playsInline=true;
+    player.preload='none';
+    player.disablePictureInPicture=true;
+    player.setAttribute('aria-hidden','true');
+    player.className='sk-story-source';
+    function drawDemo(movie){if(lower&&lowerVisible)lower.draw(movie);}
     function otherAudio(){
-      return Array.from(document.querySelectorAll('audio,video')).some(function(m){
-        return m!==player&&!(lower&&lower.stage.contains(m))&&!m.paused&&!m.muted&&m.volume>0;
-      });
+      return Array.from(document.querySelectorAll('audio,video')).some(m=>m!==player&&!m.paused&&!m.muted&&m.volume>0);
     }
-    var visible=false, video=null, index=-1, timer, dead=false;
-    // Small, silent derivatives keep all six moving without downloading six full films.
-    var clips=[],position=null;
+    const clips=[];
+    let position=null;
     cards.forEach(function(card,k){
-      var clip=document.createElement('button'),preview=document.createElement('video'),name=document.createElement('span');
-      clip.type='button';clip.className='sk-clip';
+      var clip=document.createElement('button'),preview=document.createElement('img'),name=document.createElement('span');
+      clip.type="button";clip.className="sk-clip";
       clip.setAttribute('aria-label','Watch '+FALLBACK[KEYS[k]]);
       name.textContent=['People','Talanoa','Music','My space','Studio','3D world'][k];
       card.querySelector('b').style.setProperty('font-size','clamp(13px,4cqw,25px)','important');
-      preview.muted=true;preview.defaultMuted=true;preview.playsInline=true;preview.loop=true;
-      preview.preload='none';preview.poster=card.querySelector('img').src;
-      preview.setAttribute('aria-hidden','true');
-      preview.src='/assets/discover/previews/'+KEYS[k]+'.mp4?v=275';
+      preview.alt='';
+      preview.src=cover(KEYS[k],'scene');
       clip.append(preview,name);ring.appendChild(clip);
       clip.onpointerdown=function(e){e.stopPropagation();};
       clip.onclick=function(e){
@@ -461,7 +391,7 @@
         if(k!==index)controller.go(k);
         else if(video)video.currentTime=0;
       };
-      clips.push({button:clip,video:preview});
+      clips.push({button:clip});
     });
     function rotateClips(){
       var start=position;
@@ -481,152 +411,160 @@
         }
       });
     }
+    // Each nine-second H.264 frame contains the 4:3 scene above a 16:9
+    // walkthrough. Both are drawn on the same decoded frame and AAC clock.
     function labels(){
       toggle.textContent=stopped?'Play stories':'Pause stories';
-      audio.textContent=sound?'Mute narration':'Hear narration';
-      audio.setAttribute('aria-pressed',String(sound));
-    }
-    var lower, lowerLeads=false;
-    function mix(prefer){
-      if(!lower||dead)return;
-      const front=lower.front();
-      const previous=lowerLeads;
-      if(!lower.running())lowerLeads=false;
-      else if(!running())lowerLeads=true;
-      else if(typeof prefer==='boolean')lowerLeads=prefer;
-      else if(prefer==='scroll'){
-        const distance=el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom-innerHeight)/2);};
-        lowerLeads=distance(lower.stage)<distance(ring);
+      lower.state(!stopped);
+      for(const voice of [audio,lower.voice]){
+        voice.textContent=sound?'Mute narration':'Hear narration';
+        voice.setAttribute('aria-pressed',String(sound));
       }
-      // Mute the outgoing centre before enabling the incoming one.
-      if(video&&(!sound||lowerLeads))video.muted=true;
-      if(!sound||!lowerLeads)front.muted=true;
-      const lead=lowerLeads?front:video;
-      if(sound&&lead){
-        if(previous!==lowerLeads)lead.currentTime=0;
-        lead.muted=false;
-      }
-      const audible=sound&&lowerLeads;
-      const upper=sound&&!lowerLeads;
-      lower.voice.textContent=audible?'Mute narration':'Hear narration';
-      lower.voice.setAttribute('aria-pressed',String(audible));
-      audio.textContent=upper?'Mute narration':'Hear narration';
-      audio.setAttribute('aria-pressed',String(upper));
     }
-    function followView(){if(lower.running()||lowerLeads)mix('scroll');}
-    function mute(){sound=false;if(video)video.muted=true;labels();mix();}
-    function blocked(){waitingForTap=true;mute();}
-    function other(e){if(e.target!==video && !(lower&&lower.stage.contains(e.target)) && e.target instanceof HTMLMediaElement && !e.target.muted)mute();}
+    function describe(text){
+      if(caption.textContent!==text)caption.textContent=text;
+      if(lower.subtitles.textContent!==text)lower.subtitles.textContent=text;
+    }
+    function running(){
+      return !dead&&!stopped&&(visible||lowerVisible)&&!document.hidden&&box.isConnected;
+    }
     function advance(){
       if(!running())return;
-      if(ring.classList.contains('dd-dragging')){timer=setTimeout(advance,500);return;}
+      if(ring.classList.contains('dd-dragging')||lower.dragging()){
+        timer=setTimeout(advance,300);return;
+      }
       ring.querySelector('.dd-next').click();
     }
-    function running(){return !dead && visible && !document.hidden && !stopped && box.isConnected;}
     function clear(){
       attempt++;clearTimeout(timer);
-      if(projection)projection.show(null,-1,false);
+      projection?.show(null,-1,false);
       if(video){
-        var old=video;video=null;
-        old.pause();old.remove();old.removeAttribute('src');old.load();
+        video.pause();video.remove();video.removeAttribute('src');video.load();video=null;
       }
     }
     function update(){
-      if(sound&&otherAudio())mute();
-      clearTimeout(timer);labels();mix();
-      clips.forEach(function(clip){
-        if(!running())clip.video.pause();
-        else if(clip.video.paused)clip.video.play().catch(function(){/* Retain the poster when autoplay is unavailable. */});
-      });
+      if(dead||index<0)return;
+      positionHelp();
+      if(sound&&otherAudio())sound=false;
+      labels();
+      if(video)video.muted=!sound;
       if(!running()){
-        if(video)video.pause();
-        if(projection)projection.show(video,index,visible&&!document.hidden);
+        clearTimeout(timer);
+        video?.pause();
+        projection?.show(video,index,(visible||lowerVisible)&&!document.hidden);
         return;
       }
       if(!video){
-        var v=player;video=v;
-        v.playsInline=true;v.muted=!sound||lowerLeads;v.setAttribute('aria-hidden','true');
-        v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .35s';
+        const v=video=player;
+        v.muted=!sound;
         cards[index].querySelector('img').after(v);
-        v.onplaying=function(){if(v===video){v.style.opacity='1';clearTimeout(timer);if(projection)projection.request();}};
-        v.ontimeupdate=function(){if(v===video)caption.textContent=lines[index][v.currentTime<3.8?0:1];};
-        v.onended=function(){if(v===video)advance();};
-        v.onerror=function(){
-          if(v!==video)return;
-          if(projection)projection.request();
-          v.style.opacity='0';caption.textContent=lines[index].join(' ');
-          clearTimeout(timer);if(running())timer=setTimeout(advance,8500);
+        v.onplaying=()=>{clearTimeout(timer);projection?.request();};
+        v.ontimeupdate=()=>{
+          if(v===video&&!v.error)describe(lines[index][v.currentTime<4.4?0:1]);
         };
-        v.onwaiting=function(){if(v===video && running()){clearTimeout(timer);timer=setTimeout(advance,15000);}};
-        v.src='/assets/discover/'+KEYS[index]+'.mp4?v=269';
+        v.onended=()=>{if(v===video)advance();};
+        v.onerror=()=>{
+          if(v!==video)return;
+          lower.draw(null);projection?.request();
+          describe(lines[index].join(' '));
+          clearTimeout(timer);
+          if(running())timer=setTimeout(advance,9000);
+        };
+        v.onwaiting=()=>{
+          if(v===video&&running()){clearTimeout(timer);timer=setTimeout(advance,15000);}
+        };
+        v.src='/assets/discover/'+KEYS[index]+'.mp4?v=281';
       }
-      if(projection)projection.show(video,index,true);
-      var current=video;
-      if(current.error){current.onerror();return;}
-      if(current.ended)current.currentTime=0;
-      if(!current.paused)return;
+      projection?.show(video,index,true);
+      if(video.error){video.onerror();return;}
+      if(video.ended)video.currentTime=0;
+      if(!video.paused)return;
+      clearTimeout(timer);
       timer=setTimeout(advance,15000);
-      var id=++attempt;
-      current.play().catch(function(e){
-        if(id!==attempt||current!==video||!running()||e.name==='AbortError'||current.error)return;
-        if(sound){waitingForTap=e.name==='NotAllowedError';mute();update();}else{stopped=true;update();}
+      const id=++attempt;
+      video.play().catch(e=>{
+        if(id!==attempt||!running()||e.name==='AbortError'||video?.error)return;
+        if(sound){waitingForTap=e.name==='NotAllowedError';sound=false;}
+        else stopped=true;
+        update();
       });
     }
     function select(){
-      clear();index=cards.findIndex(function(c){return c.classList.contains('dd-active');});
+      clear();
+      index=cards.findIndex(c=>c.classList.contains('dd-active'));
       if(index<0)return;
-      rotateClips();
-      caption.textContent=lines[index][0];update();
+      lower.select(index);rotateClips();
+      describe(lines[index][0]);
+      update();
     }
-    function startNarration(second){
+    function enableVoice(){
+      if(otherAudio()){describe('Pause your other audio to hear the story.');return;}
       waitingForTap=false;
-      rememberSound('on');
-      sound=true;
-      if(second){
-        lower.resume();
-        lower.front().currentTime=0;
-      }else{
-        stopped=false;
-        if(video)video.currentTime=0;
-      }
-      mix(!!second);
+      rememberSound('on');sound=true;stopped=false;
+      if(video)video.currentTime=0;
       update();
     }
     function firstTap(e){
-      // Ignore automatic next clicks. Never consume navigation or toggle a control twice.
-      if(!e.isTrusted||!waitingForTap||dead||document.hidden||!box.isConnected||audio.contains(e.target)||toggle.contains(e.target)||lower.voice.contains(e.target)||otherAudio())return;
-      const second=lower.stage.parentElement.contains(e.target)||
-        (lowerLeads&&!controls.contains(e.target)&&!ring.contains(e.target));
-      if(second&&!lower.running()||!second&&stopped)return;
-      startNarration(second||(!visible&&lower.running()));
+      if(!e.isTrusted||dead||!waitingForTap||stopped||document.hidden||!box.isConnected||otherAudio())return;
+      if([audio,toggle,lower.voice,lower.play].some(b=>b.contains(e.target)))return;
+      enableVoice();
     }
-    toggle.onclick=function(){
-      if(stopped&&waitingForTap&&!otherAudio()){startNarration();return;}
+    function other(e){
+      if(e.target!==player&&e.target instanceof HTMLMediaElement&&!e.target.muted&&sound){
+        sound=false;player.muted=true;labels();
+      }
+    }
+    function pause(){stopped=true;update();}
+    function preference(){if(motion.matches||lowData())pause();}
+    lower=photoRing(box,motion,value=>controller.go(value),pause,inView=>{
+      lowerVisible=inView;update();
+    });
+    toggle.onclick=lower.play.onclick=()=>{
+      if(stopped&&waitingForTap&&!otherAudio()){enableVoice();return;}
       stopped=!stopped;update();
     };
-    audio.onclick=function(){
-      if(sound&&!lowerLeads){waitingForTap=false;rememberSound('off');mute();return;}
-      if(otherAudio()){
-        caption.textContent='Pause your other audio to hear the story.';return;
-      }
-      {
-        var frame=ring.getBoundingClientRect();
-        if(frame.top<50||frame.bottom>innerHeight)ring.scrollIntoView({block:'center',behavior:'instant'});
-      }
-      startNarration();
+    audio.onclick=lower.voice.onclick=e=>{
+      if(sound){waitingForTap=false;rememberSound('off');sound=false;update();return;}
+      const target=e.currentTarget===audio?ring:lower.stage;
+      const frame=target.getBoundingClientRect();
+      if(frame.top<50||frame.bottom>innerHeight)target.scrollIntoView({block:'center',behavior:'instant'});
+      enableVoice();
     };
-    function preference(){stopped=motion.matches;update();}
-    lower=photoRing(box,motion,lines,mix,blocked);
-    lower.voice.onclick=function(){
-      if(sound&&lowerLeads){waitingForTap=false;rememberSound('off');mute();return;}
-      if(otherAudio()){lower.voice.nextElementSibling.textContent='Pause your other audio to hear the story.';return;}
-      startNarration(true);
-    };
-    window.addEventListener('scroll',followView,{passive:true,capture:true});
-    window.addEventListener('resize',followView);
-    var watch=new IntersectionObserver(function(entries){
+    // Offer the assistant beside the walkthrough instead of overlaying the
+    // media. Keep the original button and its own dialog/focus behaviour.
+    const help=document.createElement('button');
+    help.type='button';help.textContent='Ask Volau';help.hidden=true;
+    lower.voice.parentElement.appendChild(help);
+    const hideFab=document.createElement('style');
+    const clearFlight=document.createElement('style');
+    clearFlight.textContent='.vbf,.vbf .bfly{display:none!important;opacity:0!important}';
+    hideFab.textContent='.fab.volau{visibility:hidden!important}';
+    let fab;
+    function positionHelp(){
+      const active=!dead&&(visible||lowerVisible);
+      document.documentElement.classList.toggle('sk-viewing-story',active);
+      const butterfly=document.querySelector('[data-dimau-butterfly]')?.shadowRoot;
+      if(!active)clearFlight.remove();
+      else if(butterfly&&!clearFlight.isConnected)butterfly.appendChild(clearFlight);
+      const root=document.querySelector('[data-dimau-super-app]')?.shadowRoot;
+      fab=root?.querySelector('button.fab.volau');
+      help.hidden=!(active&&fab);
+      if(help.hidden)hideFab.remove();
+      else if(!hideFab.isConnected)root.appendChild(hideFab);
+    }
+    help.onclick=()=>fab?.click();
+    const widgets=new MutationObserver(positionHelp);
+    widgets.observe(document.body,{childList:true});
+    const watch=new IntersectionObserver(entries=>{
       visible=entries[entries.length-1].isIntersecting;update();
     });
+    let saving=lowData();
+    const dataWatch=new MutationObserver(()=>{
+      if(saving===lowData())return;
+      saving=lowData();
+      if(saving){stopped=true;clear();lower.draw(null);update();}
+    });
+    dataWatch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     ring.addEventListener('dd:change',select);
     document.addEventListener('visibilitychange',update);
     document.addEventListener('play',other,true);
@@ -634,11 +572,9 @@
     motion.addEventListener('change',preference);
     watch.observe(ring);select();
     dispose=function(){
-      dead=true;watch.disconnect();clear();controls.remove();lower.destroy();
-      window.removeEventListener('scroll',followView,true);
-      window.removeEventListener('resize',followView);
-      if(projection)projection.destroy();
-      clips.forEach(function(clip){clip.video.pause();clip.video.removeAttribute('src');clip.video.load();clip.button.remove();});
+      dead=true;widgets.disconnect();positionHelp();watch.disconnect();dataWatch.disconnect();clear();controls.remove();lower.destroy();
+      projection?.destroy();
+      clips.forEach(clip=>clip.button.remove());
       ring.removeEventListener('dd:change',select);
       document.removeEventListener('visibilitychange',update);
       document.removeEventListener('play',other,true);
