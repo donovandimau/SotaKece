@@ -10,7 +10,7 @@ const extra={id:'fiji-song-2026-82',title:'New central recording',path:'fiji-son
 const tick=async()=>{for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));};
 const domTest=(name,fn)=>test(name,{skip:!JSDOM?'Install jsdom or set JSDOM_MODULE for DOM integration':false},fn);
 let serial=0;
-async function harness(){
+async function harness(bundled=[]){
   const dom=new JSDOM('<!doctype html><body><button data-playlist-open>Music</button><audio id="local"></audio>',{url:'https://sotakece.test/',runScripts:'outside-only'}),w=dom.window,calls=[],bible=[],plays=[],state=new WeakMap(),storage=new Map(),old={fetch:global.fetch,localStorage:Object.getOwnPropertyDescriptor(global,'localStorage')};
   let value=remote(),offline=false,clock=Date.now();const oldNow=Date.now;Date.now=()=>clock;
   Object.defineProperty(global,'localStorage',{configurable:true,value:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
@@ -22,7 +22,7 @@ async function harness(){
   w.HTMLMediaElement.prototype.play=function(){media(this).paused=false;plays.push(this.getAttribute('src'));this.dispatchEvent(new w.Event('play'));this.dispatchEvent(new w.Event('playing'));return Promise.resolve();};
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
   const core=await import(coreUrl+'?native-test='+ ++serial);w.__sharedImport=async()=>core;
-  w.eval(source.replace(boundary,'root.__sharedImport()'));w.SotaPlaylist.mount(w.document);
+  w.eval(source.replace(boundary,'root.__sharedImport()').replace('const bundledTracks=[];',()=> 'const bundledTracks='+JSON.stringify(bundled)+';'));w.SotaPlaylist.mount(w.document);
   return{w,calls,bible,plays,storage,core,set value(v){value=v;},set offline(v){offline=v;},async open(){w.SotaPlaylist.open();await tick();},async refresh(){w.document.querySelector('.sk-playlist-close').click();clock+=300001;await this.open();},close(){w.close();Date.now=oldNow;global.fetch=old.fetch;if(old.localStorage)Object.defineProperty(global,'localStorage',old.localStorage);else delete global.localStorage;}};
 }
 domTest('native playlist stays silent before intent and accepts central additions exactly once',async()=>{
@@ -93,5 +93,49 @@ domTest('a slow church feed leaves main songs playable and retry restores hymns 
     assert.equal(audio,doc.querySelector('#sota-playlist-audio'));
     assert.equal(audio.currentTime,41);assert.equal(h.plays.length,1);
     assert.equal(doc.querySelector('[data-track-index][aria-current]').dataset.trackIndex,'0');
+  }finally{h.close();}
+});
+
+domTest('built Music shows starter rows immediately and updates without interrupting a choice',async()=>{
+  const h=await harness(fallback);
+  try{
+    let finish;
+    const request=new Promise(resolve=>{finish=resolve;});
+    const real=global.fetch;
+    global.fetch=(url,opts)=>String(url).startsWith('https://fijihistory.com/')?request:real(url,opts);
+    h.w.SotaPlaylist.open();
+    const doc=h.w.document,first=doc.querySelector('[data-track-index="0"]');
+    assert.equal(doc.querySelectorAll('[data-track-index]').length,82);
+    assert.equal(h.plays.length,0);
+    assert.match(doc.querySelector('.sk-playlist-status').textContent,/full list is loading/);
+    first.click();await tick();
+    const audio=doc.querySelector('#sota-playlist-audio');
+    audio.currentTime=29;
+    finish({ok:true,json:async()=>remote([extra,rows()[0]])});await tick();
+    assert.equal(doc.querySelectorAll('[data-track-index]').length,2);
+    assert.equal(doc.querySelector('[data-track-index][aria-current]').dataset.trackIndex,'1');
+    assert.equal(audio,doc.querySelector('#sota-playlist-audio'));
+    assert.equal(audio.currentTime,29);assert.equal(h.plays.length,1);
+    assert.match(doc.querySelector('.sk-playlist-status').textContent,/Playing/);
+  }finally{h.close();}
+});
+
+domTest('built Music retries one cold failure with no media requests or endless retry',async()=>{
+  const h=await harness(fallback);
+  try{
+    const pending=[],timer=h.w.setTimeout.bind(h.w);
+    h.w.setTimeout=(fn,ms,...args)=>ms===2500?pending.push(fn):timer(fn,ms,...args);
+    h.offline=true;await h.open();
+    assert.equal(pending.length,1);
+    const doc=h.w.document;
+    assert.equal(doc.querySelectorAll('[data-track-index]').length,82);
+    assert.match(doc.querySelector('.sk-playlist-status').textContent,/full list is unavailable/);
+    pending.shift()();await tick();
+    assert.equal(h.calls.length,2);assert.equal(pending.length,0);
+    assert.equal(h.plays.length,0);
+    h.offline=false;h.value=remote([extra]);
+    Array.from(doc.querySelectorAll('button')).find(b=>b.textContent==='Retry playlist').click();await tick();
+    assert.equal(doc.querySelectorAll('[data-track-index]').length,1);
+    assert.equal(h.plays.length,0);
   }finally{h.close();}
 });

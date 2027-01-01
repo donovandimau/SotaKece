@@ -78,7 +78,7 @@ async function embedded(track){
   }
   return null;
 }
-async function resolveCover(track) {
+async function resolveCover(track,allowRemote) {
   if(track.artworkUrl){
     const url=new URL(track.artworkUrl,location.href);
     if(url.protocol==='https:'||url.origin===location.origin){
@@ -86,6 +86,9 @@ async function resolveCover(track) {
       try{await img.decode();return url.href;}catch{}
     }
   }
+  // Queue cards can use explicit artwork and local files. Only inspect
+  // remote audio tags after the listener starts that particular song.
+  if(!track.blob&&!allowRemote)return null;
   const blob=await embedded(track);
   if(!blob)return null;
   const src=URL.createObjectURL(blob);
@@ -97,14 +100,18 @@ async function resolveCover(track) {
     return canvas.toDataURL('image/webp',.9);
   }finally{URL.revokeObjectURL(src);}
 }
-export function sleeve(node,track){
+export function sleeve(node,track,allowRemote=false){
   if(!track){node.style.removeProperty('--photo');assigned.delete(node);return;}
-  const key=track.key||track.id||track.title;
+  const key=JSON.stringify([track.key||track.id||track.title,track.artworkUrl,track.url]);
   assigned.set(node,key);
   let entry=sleeves.get(key);
   if(!entry){
-    entry={fallback:poster(track),actual:resolveCover(track).catch(()=>null)};
+    entry={fallback:poster(track),allowRemote,actual:resolveCover(track,allowRemote).catch(()=>null)};
     sleeves.set(key,entry);if(sleeves.size>40)sleeves.delete(sleeves.keys().next().value);
+  }
+  if(allowRemote&&!entry.allowRemote){
+    entry.allowRemote=true;
+    entry.actual=entry.actual.then(url=>url||resolveCover(track,true)).catch(()=>null);
   }
   const apply=url=>node.style.setProperty('--photo','url('+JSON.stringify(url)+')');
   apply(entry.fallback);
