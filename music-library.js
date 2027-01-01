@@ -140,7 +140,7 @@ async function openDisplay(){
   if(!api.dialog.open || display || loadingDisplay)return;
   loadingDisplay=true;
   try{
-    const {mountDisplays}=await import('/music-displays.mjs?v=20261122-phone1');
+    const {mountDisplays}=await import('/music-displays.mjs?v=20270101-art');
     display=mountDisplays({api,deck,main,time,clock,queue});
     display.sync();
     watchDisplay.disconnect();
