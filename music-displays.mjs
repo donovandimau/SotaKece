@@ -1,5 +1,5 @@
-import {sleeve} from './music-sleeves.mjs?v=1';
-import {waveBrowser} from './music-wave-browser.mjs?v=1';
+import {sleeve} from './music-sleeves.mjs?v=2';
+import {waveBrowser} from './music-wave-browser.mjs?v=2';
 const layouts = [
   ['wings', 'Equalizer Wings'], ['arc', 'Arc Control'], ['wave', 'Wave Stage'],
   ['glass', 'Frosted Glass'], ['studio', 'Pro Studio EQ']
@@ -146,10 +146,11 @@ export function mountDisplays({api, deck, main, time, clock, queue}) {
     const track = selected || entries[0]?.track;
     title.textContent = track?.title || 'Your island soundtrack';
     credit.textContent = track?.artist || track?.playlist || (track?.key?.startsWith('dev:') ? 'My music' : 'Island Mix');
-    const signature = JSON.stringify([layout, selected?.key, track?.key, ...entries.map(e=>e.track.key)]);
+    const started = !!selected && !!selected.url && audio.getAttribute('src')===selected.url;
+    const signature = JSON.stringify([layout, started, selected?.key, track?.key, track?.artworkUrl, ...entries.map(e=>e.track.key)]);
     if (signature !== lastKey) {
       lastKey = signature;
-      sleeve(stage,track);
+      sleeve(stage,track,started);
       arc?.setTrack(track);
       if(fan){
         const choices=selected?[{track:selected,pick:()=>{if(!api.live())api.playTrack(api.index());}},...entries.filter(item=>item.track.key!==selected.key)]:entries;
