@@ -5,7 +5,7 @@
   'use strict';
   var KEYS=['people','talanoa','music','profile','skins','world'];
   var FALLBACK={people:'People',talanoa:'Talanoa',music:'Music',profile:'My space',skins:'Skins & Room Studio',world:'3D world'};
-  var ALT={people:'Two friends embracing outside a thatched lodge',talanoa:'Friends gathered around a kava bowl',music:'A listener dancing outdoors in blue headphones',profile:'Two friends posing for a selfie',skins:'A woman twirling on the beach',world:'A paddleboarder crossing the lagoon beside an island'};
+  var ALT={people:'Two friends embracing outside a thatched lodge',talanoa:'Four friends share a laugh around a kava bowl on a seaside veranda',music:'A listener dancing outdoors in blue headphones',profile:'Two friends posing for a selfie',skins:'A woman twirling on the beach',world:'A paddleboarder crossing the lagoon beside an island'};
   function cover(key,view){return '/assets/discover/covers/'+key+'-'+view+'.webp';}
   function items(){
     const worlds=window.SotaWorlds?.worlds||{};

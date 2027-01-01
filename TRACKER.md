@@ -1,6 +1,6 @@
 ## 1 January 2027 · Codex · Six paired Home stories
 
-Guest and member Home share one media clock. Matched scene and demonstration views, six new English voice tracks, linked controls, no background previews, low-data opt-in and poster fallback. Local media preflight and source notes in docs/discover-footage.md. The Talanoa gathering uses an existing photo with a live-action phone reaction. Walkthroughs are examples, with no real member data or music embedded. Release v281.
+Guest and member Home share one media clock. Matched scene and demonstration views, six new English voice tracks, linked controls, no background previews, low-data opt-in and poster fallback. Local media preflight and source notes in docs/discover-footage.md. Talanoa uses a new silent Canva H3 Max generation of four friends around a tanoa, paired with the locally produced narration. Walkthroughs are examples, with no real member data or music embedded. Release v281.
 
 ## 30 December 2026 · Codex · Narrated second Home ring
 Replace six static faces with moving previews and a narrated centre on member and guest Home.

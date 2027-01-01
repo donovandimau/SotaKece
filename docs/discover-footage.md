@@ -7,7 +7,7 @@ Each 9-second master carries one silent visual pair and one English voiceover. T
 The walkthroughs are illustrative examples made locally with the site's controls, icons, example name, artwork and labels. They use no real member data, send no requests or messages and do not claim that a profile was saved. The connections example uses the site's WebGL renderer with a subset of categories. The skin choices use the artwork and names from skins.js.
 
 - People. One continuous reunion outside the lodge with the handle search and Ask action.
-- Talanoa. A photographed gathering on a woven background, followed by a phone reaction. The print uses the existing talanoa-kava-jam artwork. The people in the photograph are still. The message example describes the shared moment.
+- Talanoa. An original synthetic scene of four friends sharing a story around a tanoa, made with Canva H3 Max (VAHfYoiH7FA). The original audio stream was discarded. The message example describes the shared moment.
 - Music. A single listener in blue headphones with the Island Mix transport, elapsed time and a visual example.
 - My Space. A pair posing for a selfie with the profile bio field.
 - Room Studio. A single beach shot paired with Coconut Coast, Island Weave and Coral Coast.
@@ -17,7 +17,7 @@ Run `node scripts/check-story-media.cjs` with FFmpeg and FFprobe before publishi
 
 ## Sources for the original edits
 
-The following is the original source inventory. The paired edit uses 44526, 39782, 4886, 12125, 1306 and 1579, respectively.
+The following is the original source inventory. The paired edit uses 44526 for People, 4886 for Music, 12125 for My Space, 1306 for Room Studio and 1579 for 3D World.
 
 30 December 2026. Source clips from Mixkit. Each clip page specified the [Stock Video Free License](https://mixkit.co/license/modal/videoFree/) for commercial and personal use at the time of editing. Footage is illustrative. No claim is made about filming in Fiji or the actors using Sota Kece. All source audio is excluded. English narration retained from release v268.
 
