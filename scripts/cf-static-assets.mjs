@@ -61,6 +61,15 @@ if (flag('--copy')) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   copyPublic(root, out);
+  // Ship the existing public starter list alongside the player so tapping
+  // Music needs no second request for the first selectable rows.
+  const player = join(out, 'music-playlist.js');
+  const starter = join(out, 'music-playlist.json');
+  if (existsSync(player) && existsSync(starter)) {
+    const script = readFileSync(player, 'utf8');
+    const rows = JSON.parse(readFileSync(starter, 'utf8')).map(({id,title,path}) => ({id,title,path}));
+    writeFileSync(player, script.replace('const bundledTracks=[];', () => 'const bundledTracks='+JSON.stringify(rows)+';'));
+  }
 }
 if (!existsSync(out)) {
   console.error(`cf-static-assets: output folder ${out} does not exist (run the site build first)`);
