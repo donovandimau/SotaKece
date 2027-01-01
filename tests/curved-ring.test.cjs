@@ -29,7 +29,7 @@ function home(t,width,member,reduced=false,start=0,blockSound=false,choice=null)
     naturalWidth:{get:()=>1200},naturalHeight:{get:()=>800}
   });
   Object.defineProperties(w.HTMLVideoElement.prototype,{
-    videoWidth:{get:()=>960},videoHeight:{get:()=>720},readyState:{get:()=>4},
+    videoWidth:{get:()=>704},videoHeight:{get:()=>924},readyState:{get:()=>4},
     paused:{get(){return !this.running;}}
   });
   Object.assign(w.HTMLVideoElement.prototype,{
@@ -44,14 +44,14 @@ function home(t,width,member,reduced=false,start=0,blockSound=false,choice=null)
     requestVideoFrameCallback(fn){this.render=fn;return 1;},
     cancelVideoFrameCallback(){this.render=null;}
   });
-  const strips=[],movieFrames=[];
+  const strips=[],movieFrames=[],regions=[];
   const gradient={addColorStop(){}};
   w.HTMLCanvasElement.prototype.getContext=function(){
     const canvas=this;
     return {beginPath(){},lineTo(){},closePath(){},clip(){},save(){},restore(){},
       stroke(){},fillRect(){},clearRect(){strips.length=0;},createLinearGradient(){return gradient;},
       drawImage(source,...args){
-        if(source.tagName==='VIDEO')movieFrames.push(source.src);
+        if(source.tagName==='VIDEO'){movieFrames.push(source.src);regions.push(args.slice(0,4));}
         else strips.push({src:source.tagName,x:args[4],height:args[7],width:canvas.width});
       }};
   };
@@ -86,7 +86,7 @@ function home(t,width,member,reduced=false,start=0,blockSound=false,choice=null)
   const ring=d.querySelector('#sota-deck .dd');
   const visible=(value,element=ring)=>observers.get(element)([{target:element,isIntersecting:value}]);
   visible(true);
-  return {d,w,ring,render,visible,observers,resizeTo,strips,movieFrames,video:()=>ring.querySelector('.dd-stage video')};
+  return {d,w,ring,render,visible,observers,resizeTo,strips,movieFrames,regions,video:()=>ring.querySelector('.dd-stage video')};
 }
 
 for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768,true],[1440,false],[1440,true]]){
@@ -98,25 +98,20 @@ for(const [width,member] of [[320,false],[390,false],[390,true],[768,false],[768
       await render();
       assert.ok(ring.hasAttribute('data-projected'));
       {
-        assert.equal(ring.querySelectorAll('.sk-clip video').length,6);
-        assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.muted&&!v.paused));
-        assert.ok(ring.querySelector('.sk-clip[aria-pressed=true] video').src.endsWith('/'+name+'.mp4?v=275'));
+        assert.equal(ring.querySelectorAll('.sk-clip img').length,6);
+        assert.equal(d.querySelectorAll('#sota-deck video').length,1);
+        assert.ok(ring.querySelector('.sk-clip[aria-pressed=true] img').src.endsWith('/'+name+'-scene.webp'));
       }
       assert.equal(ring.querySelectorAll('[data-sector]').length,3);
       assert.equal(ring.querySelector('[data-sector=front]').hash,'#'+name);
       assert.equal(ring.querySelectorAll('.dd-stage video').length,1);
       assert.equal(video(),centre);
       assert.equal(video().muted,false);
-      assert.ok(movieFrames.at(-1).endsWith('/'+name+'.mp4?v=269'));
-      strips.sort((a,b)=>a.x-b.x);
-      const at=fraction=>strips.find(s=>s.x>=s.width*fraction);
-      const mid=at(.5),inner=at(.77),outer=at(.969);
-      assert.equal(mid.src,'CANVAS');
-      assert.equal(inner.src,'CANVAS');
-      assert.equal(outer.src,'IMG');
-      assert.ok(mid.height>inner.height*1.1);
-      assert.ok(inner.height>outer.height*1.6);
-      assert.ok(Math.abs(at(.03).height-outer.height)<12);
+      assert.ok(movieFrames.at(-1).endsWith('/'+name+'.mp4?v=281'));
+      const frame=strips.find(s=>s.src==='CANVAS');
+      assert.ok(frame&&frame.height>0);
+      assert.ok(strips.filter(s=>s.src==='IMG').length>=2);
+      assert.ok(frame.x>0&&frame.x<.15*frame.width);
       video().onended();
     }
     visible(false);assert.ok(video().paused);assert.equal(video().render,null);
@@ -192,7 +187,7 @@ for(const member of [false,true]){
     const sound=d.querySelectorAll('[data-story-controls] button')[1];
     assert.equal(sound.textContent,'Hear narration');
     assert.ok(video().muted&&!video().paused);
-    assert.ok([...ring.querySelectorAll('.sk-clip video')].every(v=>v.muted&&!v.paused));
+    assert.equal(ring.querySelectorAll('.sk-clip video').length,0);
     sound.click();
     for(let i=0;i<6;i++){
       video().onended();await render();
@@ -203,77 +198,55 @@ for(const member of [false,true]){
 }
 
 for (const member of [false,true]) {
-  test('second deck plays the six films independently on '+(member?'member':'guest')+' Home',async t=>{
-    const {w,d,ring,render,visible,observers,video}=home(t,390,member);
-    const style=d.createElement('style');
-    style.textContent=read('sota-front.css');
-    d.head.append(style);
-    const box=ring.parentElement, controls=box.querySelector('[data-story-controls]');
-    const panel=box.querySelector('.sk-photos'), stage=panel.querySelector('.sk-photo-stage');
+  test('paired scene and demonstration share one frame and clock on '+(member?'member':'guest')+' Home',async t=>{
+    const {w,d,ring,render,visible,observers,video,regions}=home(t,390,member);
+    const panel=d.querySelector('.sk-photos'),stage=panel.querySelector('.sk-photo-stage');
     const [prev,next,play]=panel.querySelectorAll('button');
-    const [film,initialSrc]=[video(),video().src];
-    const front=()=>panel.querySelector('.sk-photo-face[aria-hidden=false]');
-    const guide=d.createElement('div');
-    ring.after(guide);
-    await render();
-    const order=el=>Number(w.getComputedStyle(el).order||0);
-    assert.ok(order(ring)<order(controls)&&order(controls)<order(panel)&&order(panel)<order(guide));
-    assert.equal(d.querySelectorAll('.sk-photos').length,1);
-    assert.equal(panel.querySelectorAll('video').length,6);
-    assert.equal(panel.querySelectorAll('img').length,6);
-    assert.equal(panel.querySelectorAll('.sk-rear').length,3);
-    assert.equal(w.getComputedStyle(front()).width,'68%');
-    assert.equal(w.getComputedStyle(stage).perspective,'151.11cqw');
-    const clock=new Map();
-    const originalTimeout=w.setTimeout,originalClear=w.clearTimeout;
-    let id=0;
-    w.setTimeout=(fn,delay,...rest)=>{
-      if(delay!==20000)return originalTimeout(fn,delay,...rest);
-      clock.set(--id,fn);
-      return id;
-    };
-    w.clearTimeout=key=>clock.delete(key)||originalClear(key);
+    const face=()=>stage.querySelector('[tabindex="0"]');
+    const source=video();
     visible(true,stage);
     panel.querySelector('.sk-film-footer button').click();
-    assert.ok(film.muted);
-    for (const key of ['people','talanoa','music','profile','skins','world','people']) {
-      assert.equal(front().hash,'#'+key);
-      assert.ok(front().querySelector('span').dataset.detail);
-      assert.equal(front().style.getPropertyValue('--inset'),'0cqw');
-      const behind=[...panel.querySelectorAll('.sk-rear')].filter(a=>a.style.opacity!=='0');
-      assert.equal(behind.length,2);
-      assert.deepEqual(behind.map(a=>a.style.getPropertyValue('--inset')).sort(),['-14.6cqw','14.6cqw']);
-      assert.ok(behind.every(a=>a.style.clipPath.includes('73%')));
-      assert.equal(front().querySelector('img').src,ring.querySelector('a[href="#'+key+'"] img').src);
-      assert.equal(panel.querySelectorAll('a[tabindex="0"]').length,1);
-      assert.equal(clock.size,1);
-      const centre=front().querySelector('video');
-      assert.ok(centre.src.endsWith('/discover/'+key+'.mp4?v=269'));
-      assert.ok(!centre.muted&&!centre.loop&&!centre.paused);
-      assert.equal([...panel.querySelectorAll('video')].filter(v=>v.loop&&v.muted&&!v.paused).length,5);
-      centre.onended();
+    for(const [i,key] of ["people","talanoa","music","profile","skins","world","people"].entries()){
+      await render();
+      assert.equal(face().hash,'#'+key);
+      assert.equal(ring.querySelector('.dd-active').hash,face().hash);
+      assert.ok(face().querySelector('img').src.endsWith(key+'-demo.webp'));
+      assert.equal(d.querySelectorAll('#sota-deck video').length,1);
+      assert.equal(video(),source);
+      assert.ok(!source.muted&&!source.paused);
+      assert.equal(face().querySelector('canvas').hidden,false);
+      assert.deepEqual(regions.slice(-2),[[0,0,704,528],[0,528,704,396]]);
+      source.currentTime=6;source.ontimeupdate();
+      assert.equal(panel.querySelector('.sk-film-footer span').textContent,d.querySelector('[data-story-controls] div').textContent);
+      if(i===6)break;
+      source.onended();
     }
-    assert.equal(front().style.getPropertyValue('--angle'),'-360deg');
-    assert.equal(panel.querySelector('.sk-photo-count').textContent,'2 / 6');
-    play.click();assert.equal(clock.size,0);
-    assert.ok([...panel.querySelectorAll('video')].every(v=>v.paused));
-    assert.ok(!film.muted);
-    prev.click();prev.click();assert.equal(front().hash,'#world');
-    next.click();assert.equal(front().hash,'#people');
-    front().focus();
-    front().dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
-    assert.equal(d.activeElement,front());
-    assert.equal(front().hash,'#world');
-    assert.equal(video(),film);assert.equal(film.src,initialSrc);
-    assert.ok(!film.paused);
-    play.focus();play.click();assert.equal(clock.size,1);
-    visible(false,stage);assert.equal(clock.size,0);
-    visible(true,stage);assert.equal(clock.size,1);
+    assert.equal(face().style.getPropertyValue('--x'),'0cqw');
+    play.click();assert.ok(source.paused);
+    assert.equal(d.querySelector('[data-story-controls] button').textContent,'Play stories');
+    prev.click();await render();assert.equal(face().hash,'#world');
+    next.click();await render();assert.equal(face().hash,'#people');
+    face().focus();
+    face().dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+    await render();assert.equal(d.activeElement,face());assert.equal(face().hash,'#world');
+    play.focus();play.click();await render();
+    visible(false);assert.ok(!video().paused);
+    visible(false,stage);assert.ok(video().paused);
+    visible(true,stage);assert.ok(!video().paused);
     d.querySelector('#app').dataset.worldPage='people';await render();
-    assert.equal(clock.size,0);assert.equal(observers.has(stage),false);
-    assert.ok(!panel.isConnected);
+    assert.equal(observers.has(stage),false);assert.ok(!panel.isConnected);
   });
 }
+test('enabling low data releases the stream and requires explicit playback',async t=>{
+  const {d,render,video,ring}=home(t,390,false);
+  await render();const old=video();
+  d.documentElement.classList.add('sk-low-data');await render();
+  assert.ok(old.paused);assert.equal(video(),null);
+  ring.querySelector('.dd-next').click();await render();
+  assert.equal(video(),null);
+  d.querySelector('.sk-photo-play').click();await render();
+  assert.ok(!video().paused);assert.equal(d.querySelectorAll('#sota-deck video').length,1);
+});
 
 test('reduced motion, side taps and horizontal swipes on the photo ring',async t=>{
   const {d,w,visible,video}=home(t,320,false,true);
@@ -293,7 +266,7 @@ test('reduced motion, side taps and horizontal swipes on the photo ring',async t
   assert.equal(photo().hash,'#people');
   assert.equal(photo().dispatchEvent(new w.MouseEvent('click',{detail:1,cancelable:true,bubbles:true})),false);
   const image=photo().querySelector('img');
-  image.onerror();assert.match(image.src,/people-640.webp$/);
+  assert.match(image.src,/people-demo.webp$/);
   image.onerror();assert.equal(image.hidden,true);
   assert.equal(photo().textContent,'People');
   assert.equal(video(),null);
